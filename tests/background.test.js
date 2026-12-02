@@ -79,6 +79,8 @@ const sandbox = {
         },
         runtime: {
             getManifest() { return manifest; },
+            getURL(file) { return 'chrome-extension://roomy/' + file; },
+            onMessage: { addListener(listener) { listeners.onMessage = listener; } },
             onStartup: { addListener(listener) { listeners.onStartup = listener; } },
             onInstalled: { addListener(listener) { listeners.onInstalled = listener; } }
         },
@@ -303,6 +305,31 @@ function filesFor(tabId, type) {
     assert.deepStrictEqual(flagged(), plain(optional.map(site => site.id)));
     assert.strictEqual(badgeText, 'NEW');
     assert.deepStrictEqual(typesFor(1), ['check']);
+
+    const request = { action: 'restoreSiteScript', site: 'notebooklm' };
+    const popup = { url: sandbox.chrome.runtime.getURL('src/popup/popup.html?site=notebooklm') };
+    const restore = () => new Promise(resolve => {
+        assert.strictEqual(listeners.onMessage(request, popup, resolve), true);
+    });
+    assert.strictEqual(listeners.onMessage(request, { url: registry.get('notebooklm').url }, () => {}), undefined);
+    const notebook = tabsById.get(siteTabs.notebooklm[0]);
+    notebook.loaded = false;
+    calls.length = 0;
+    await restore();
+    assert.deepStrictEqual(calls, [], 'popup recovery cannot inject without site permission');
+    granted.notebooklm = true; // Permission exists, but its registration event was missed.
+    const registrationsBeforeRestore = registrations;
+    const replies = await Promise.all([restore(), restore()]);
+    assert(replies.every(reply => reply.ok));
+    assert.strictEqual(registrations, registrationsBeforeRestore + 1);
+    assert.deepStrictEqual(typesFor(notebook.id), ['check', 'css', 'js', 'check']);
+    assert(registered.some(script => script.id === 'wider-notebooklm'));
+    assert(calls.every(call => siteTabs.notebooklm.includes(call.tabId)));
+    calls.length = 0;
+    notebook.loaded = false;
+    await restore();
+    assert.strictEqual(registrations, registrationsBeforeRestore + 1, 'existing registration is reused');
+    assert.deepStrictEqual(typesFor(notebook.id), ['check', 'css', 'js'], 'the already open tab still gets its receiver');
 
     console.log(`background tests passed (${optional.length} optional sites)`);
 })().catch(error => {

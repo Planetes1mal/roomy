@@ -79,8 +79,14 @@ importScripts('shared/sites.js');
         await injectIntoOpenTabs([sites.getContentScript(site.id)]);
     }
 
+    function queuePermissionUpdate(operation) {
+        const run = permissionUpdate.then(operation);
+        permissionUpdate = run.catch(() => {});
+        return run;
+    }
+
     function updateOptionalPermissions() {
-        permissionUpdate = permissionUpdate.then(async () => {
+        return queuePermissionUpdate(async () => {
             for (const site of sites.optional()) {
                 try {
                     await updateSitePermission(site);
@@ -89,7 +95,6 @@ importScripts('shared/sites.js');
                 }
             }
         });
-        return permissionUpdate;
     }
 
     async function onStart() {
@@ -162,4 +167,18 @@ importScripts('shared/sites.js');
     chrome.runtime.onInstalled.addListener(onInstalled);
     chrome.permissions.onAdded.addListener(onPermissionsChanged);
     chrome.permissions.onRemoved.addListener(onPermissionsChanged);
+    chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+        if (message.action !== 'restoreSiteScript' ||
+            sender.url?.split('?')[0] !== chrome.runtime.getURL('src/popup/popup.html')) return;
+        const site = sites.sites.find(site => site.id === message.site);
+        if (!site) return;
+        const restore = site.access === 'optional'
+            ? queuePermissionUpdate(() => updateSitePermission(site))
+            : injectIntoOpenTabs([sites.getContentScript(site.id)]);
+        restore.then(() => sendResponse({ ok: true }), error => {
+            console.error(`[Roomy] Could not restore ${site.name} content script:`, error);
+            sendResponse({ ok: false });
+        });
+        return true;
+    });
 })();

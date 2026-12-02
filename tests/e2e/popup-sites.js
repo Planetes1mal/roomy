@@ -233,6 +233,8 @@
             assert.strictEqual(list.states.alpha, '');
             assert.strictEqual(list.version, manifest.version);
             assert(list.fits, 'list fits the popup width');
+            // The following assertions check English copy, including on non-English Windows.
+            await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: 'en' })`);
             await popup.evaluate(`chrome.storage.local.set({ alphaIntroPending: 'update', betaIntroPending: 'install' })`);
             await popup.close();
             popup = await openPopup();
@@ -333,6 +335,40 @@
             assert(Math.abs(centered[1] - 200) <= 0.5 && centered[2], 'ChatGPT stays centered with both header controls visible');
             await popup.close();
             console.log(`PASS: optional grant, current site first, ChatGPT title center at ${centered[1]} px`);
+
+            popup = await openPopup('?site=chatgpt');
+            await popup.ready();
+            const recovery = await popup.evaluate(`(async () => {
+                const tab = { id: 5, url: 'https://chatgpt.com/' };
+                let connected = false, restores = 0, reloads = 0;
+                chrome.permissions.contains = async () => true;
+                chrome.tabs.query = async () => [tab];
+                chrome.tabs.reload = async () => { reloads++; };
+                chrome.tabs.sendMessage = async () => {
+                    if (!connected) throw Error('Could not establish connection. Receiving end does not exist.');
+                    return { site:'chatgpt', protocolVersion:2, capabilities:{}, siteEnabled:true, widthEnabled:true, status:'active' };
+                };
+                chrome.runtime.sendMessage = async request => {
+                    if (request.action !== 'restoreSiteScript' || request.site !== 'chatgpt') throw Error('Unexpected request');
+                    restores++;
+                    connected = true;
+                    return {ok:true};
+                };
+                await refreshPermissions();
+                await refreshLayoutStatus();
+                const recovered = connected && document.getElementById('siteStatus').hidden;
+                connected = false;
+                await notifySiteTabs('chatgpt', { action:'updateWidthEnabled', enabled:true });
+                const recoveredOnSave = connected;
+                connected = false;
+                chrome.runtime.sendMessage = async () => ({ok:false});
+                await refreshLayoutStatus();
+                return { recovered, recoveredOnSave, restores, reloads, failure:document.getElementById('siteStatusText').textContent };
+            })()`);
+            assert.deepStrictEqual(recovery, { recovered:true, recoveredOnSave:true, restores:2, reloads:0,
+                failure:dictionaries.en.layoutUnavailable.message });
+            await popup.close();
+            console.log('PASS: popup restores a missing receiver on open and save without reloading the page');
 
             popup = await openPopup('?site=gemini');
             await popup.ready();

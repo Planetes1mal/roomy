@@ -38,9 +38,6 @@
   "userFullWidthLabel": {
     "message": "내 메시지를 전체 너비로 표시"
   },
-  "refreshing": {
-    "message": "페이지 새로고침 중…"
-  },
   "widthUnit": {
     "message": "너비 단위"
   },

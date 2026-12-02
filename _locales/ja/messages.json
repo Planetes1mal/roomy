@@ -38,9 +38,6 @@
   "userFullWidthLabel": {
     "message": "自分のメッセージを全幅にする"
   },
-  "refreshing": {
-    "message": "ページを再読み込みしています…"
-  },
   "widthUnit": {
     "message": "幅の単位"
   },

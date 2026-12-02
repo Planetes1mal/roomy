@@ -57,7 +57,6 @@ h2 { font-size: 14px; font-weight: 600; }
 .band { padding: 8px 20px; margin: 0; color: var(--warn); background: var(--warn-bg); font-size: 13px; }
 #introLine { color: var(--accent); background: var(--soft); }
 #siteStatus[data-kind=error], #listStatus[data-kind=error], .error { color: var(--err); }
-#refreshNotice { position: absolute; bottom: 44px; width: 100%; padding: 8px 20px; background: var(--soft); }
 .site-list { padding: 0 20px; margin: 0; list-style: none; }
 .group-title { margin: 20px 20px 4px; font-size: 13px; color: var(--sub); }
 .site-row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--line); }
