@@ -1,0 +1,41 @@
+module.exports = {
+    scenario: `
+        q('main.dframe-content').hidden = true;
+        q('#grid-home').hidden = false;
+        await width({ widthEnabled:true, chatWidthSetting:{ value:1100, unit:'px' } });
+        const form = q('#grid-home form');
+        out.gridHome = { kind:status().surface.kind, width:form.offsetWidth };
+        await width({ widthEnabled:false });
+        out.gridHome.native = form.offsetWidth;
+        q('#grid-home').hidden = true;
+        const pane = q('#split-pane');
+        pane.hidden = false;
+        const answer = pane.querySelector('.standard-markdown');
+        const composer = pane.querySelector('form');
+        async function splitState() {
+            status();
+            await wait();
+            return { rail:rails(), gap:pane.getBoundingClientRect().right - answer.getBoundingClientRect().right,
+                width:answer.offsetWidth, composer:composer.offsetWidth };
+        }
+        await reading({ userFullWidth:true });
+        out.splitWidthOff = await splitState();
+        await width({ widthEnabled:true });
+        out.splitActive = await splitState();
+        await save(K.navigation, false);
+        out.splitNavigationOff = await splitState();
+        await save(K.navigation, true);
+        pane.style.width = '1200px';
+        out.splitWide = await splitState();`,
+    check(out, expected, { assert }) {
+        assert.deepStrictEqual(out.gridHome, { kind:'home', width:1100, native:656 });
+        for (const state of [out.splitWidthOff, out.splitActive]) {
+            assert.strictEqual(state.rail, 1, 'navigation is visible in the narrow Artifacts split');
+            assert.ok(state.gap >= 24 && state.composer === state.width, 'messages and composer clear the rail together');
+        }
+        assert.strictEqual(out.splitNavigationOff.rail, 0);
+        assert.ok(out.splitNavigationOff.width > out.splitActive.width, 'disabling navigation returns its gutter');
+        assert.strictEqual(out.splitWide.rail, 1);
+        assert.ok(out.splitWide.width > out.splitActive.width, 'widening the split lets the chat use more space');
+    }
+};

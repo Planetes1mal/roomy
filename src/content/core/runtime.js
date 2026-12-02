@@ -93,6 +93,7 @@
             reading: {
                 assistantRoot: reading.assistantRoot || selectors.assistantRoot || null,
                 userBubble: reading.userBubble || selectors.userBubble || null,
+                fullWidthBoundary: reading.fullWidthBoundary || null,
                 exclude: reading.exclude || selectors.exclude || '',
                 fontTarget: reading.fontTarget || '',
                 fixedLine: reading.fixedLine || ''
@@ -183,6 +184,7 @@
                 pane: next.pane || null,
                 host: next.host || null,
                 navigationContainer: next.navigationContainer || null,
+                fullNavigationGutter: next.fullNavigationGutter === true,
                 nativeWidth: next.nativeWidth === true,
                 widthOwners: (next.widthOwners || []).map(owner => owner && owner.element
                     ? { element: owner.element, strategy: owner.strategy || 'maxWidth' }

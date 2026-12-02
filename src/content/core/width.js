@@ -112,8 +112,11 @@
                     ctx.reading.markFullPaths(surface.column.querySelectorAll(ctx.reading.USER_BUBBLE));
                 }
             }
-            const gutter = !railWanted ? 0 : module.active ? navigation.neededGutter()
-                : gutterOnly ? Math.ceil(RAIL - nativeFree) + 1 : 0;
+            let gutter = 0;
+            if (reserve && railWanted) {
+                if (surface.fullNavigationGutter) gutter = RAIL;
+                else gutter = module.active ? navigation.neededGutter() : Math.ceil(RAIL - nativeFree) + 1;
+            }
             if (gutter) {
                 gutterProperty = ctx.writeProperty(gutterProperty, root, '--wgx-gutter', `${gutter}px`);
             } else {

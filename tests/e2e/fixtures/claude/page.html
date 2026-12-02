@@ -139,5 +139,28 @@
         </div></div></div>
     </div>
 </div></div></main>
+<div id="grid-home" data-new-page-scroll-column hidden>
+    <div data-chat-input-container style="display:grid;grid-template-columns:minmax(0,41rem);justify-content:center;padding-inline:64px">
+        <form data-composer-card-holder><div data-testid="chat-input" contenteditable="true"></div></form>
+    </div>
+</div>
+<div id="split-pane" style="width:428px" hidden>
+    <main data-testid="chat-column" style="max-width:none;padding:0">
+        <div data-claude-chat-column data-autoscroll-container style="height:600px;flex:none;scrollbar-gutter:auto;padding:0">
+            <div data-testid="transcript-list" style="width:100%;max-width:none;padding-inline:12px">
+                <article data-transcript-row style="max-width:var(--transcript-width,48rem);margin-inline:auto">
+                    <div data-testid="user-message">First question</div>
+                    <div data-testid="assistant-message"><div class="standard-markdown" style="height:700px">Answer</div></div>
+                </article>
+                <article data-transcript-row style="max-width:var(--transcript-width,48rem);margin-inline:auto">
+                    <div data-testid="user-message">Second question</div>
+                </article>
+            </div>
+            <div data-chat-input-container style="padding-inline:max(12px,50% - var(--transcript-width,48rem)/2)">
+                <form data-composer-card-holder><div data-testid="chat-input"></div></form>
+            </div>
+        </div>
+    </main>
+</div>
 </body>
 </html>

@@ -14,6 +14,9 @@
         messageActions: '[data-testid="message-actions"], [data-testid="user-message-actions"]',
         editor: '[data-testid="chat-input"]',
         homeSlot: '[data-chorus-card-slot]',
+        homeGrid: '[data-new-page-scroll-column] [data-chat-input-container]:has(> form[data-composer-card-holder])',
+        chatScroller: '[data-claude-chat-column][data-autoscroll-container]',
+        messageRow: 'article[data-transcript-row]',
         markers: '[data-testid="chat-column"], [data-testid="transcript-list"], [data-autoscroll-container], ' +
             '[data-chat-input-container], [data-testid="chat-column-body"], [data-chorus-card-slot], ' +
             '[data-testid="transcript-row"], [data-testid="chat-input"], main'
@@ -32,11 +35,16 @@
                 return {
                     kind: 'chat', root: transcript, column: transcript, scroll, footer,
                     pane: column ? column.parentElement : scroll,
+                    fullNavigationGutter: scroll.matches(selectors.chatScroller),
                     widthOwners: column ? [{ element: column, strategy: 'variable' }] : []
                 };
             }
             const editor = ctx.findVisible(selectors.editor);
             if (editor) {
+                const grid = editor.closest(selectors.homeGrid);
+                if (grid) {
+                    return { kind: 'home', pane: grid, widthOwners: [{ element: grid, strategy: 'variable' }] };
+                }
                 const slot = editor.closest(selectors.homeSlot);
                 let owner = null;
                 for (let el = editor; slot && el && el !== slot; el = el.parentElement) {
@@ -52,6 +60,7 @@
         reading: {
             assistantRoot: selectors.assistantBody,
             userBubble: selectors.userMessage,
+            fullWidthBoundary: selectors.messageRow,
             exclude: `${selectors.messageActions}, .sr-only`
         },
         turnKey: element => {

@@ -97,10 +97,11 @@
             for (const node of bubbles) {
                 const bubble = outerBubble(node);
                 if (!bubble || bubble.hasAttribute(PATH_ATTR) || ctx.isExcluded(bubble)) continue;
+                const boundary = site.reading.fullWidthBoundary && bubble.closest(site.reading.fullWidthBoundary) || column;
                 const path = [];
                 let reachedColumn = false;
                 for (let el = bubble; el && path.length < 10; el = el.parentElement) {
-                    if (el === column) {
+                    if (el === boundary) {
                         reachedColumn = true;
                         break;
                     }
