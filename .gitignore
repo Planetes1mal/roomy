@@ -2,6 +2,7 @@
 .opencode/
 .zcode/
 .claude/
+/.agents/skills/
 *.zip
 .DS_Store
 Thumbs.db
