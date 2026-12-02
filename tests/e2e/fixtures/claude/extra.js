@@ -15,7 +15,9 @@ module.exports = {
         async function splitState() {
             status();
             await wait();
-            return { rail:rails(), gap:pane.getBoundingClientRect().right - answer.getBoundingClientRect().right,
+            const scroll = pane.querySelector('[data-autoscroll-container]');
+            const right = scroll.getBoundingClientRect().left + scroll.clientLeft + scroll.clientWidth;
+            return { rail:rails(), gap:right - answer.getBoundingClientRect().right,
                 width:answer.offsetWidth, composer:composer.offsetWidth };
         }
         await reading({ userFullWidth:true });
@@ -30,7 +32,7 @@ module.exports = {
     check(out, expected, { assert }) {
         assert.deepStrictEqual(out.gridHome, { kind:'home', width:1100, native:656 });
         for (const state of [out.splitWidthOff, out.splitActive]) {
-            assert.strictEqual(state.rail, 1, 'navigation is visible in the narrow Artifacts split');
+            assert.strictEqual(state.rail, 1, `navigation is visible in the narrow Artifacts split: ${JSON.stringify(state)}`);
             assert.ok(state.gap >= 24 && state.composer === state.width, 'messages and composer clear the rail together');
         }
         assert.strictEqual(out.splitNavigationOff.rail, 0);

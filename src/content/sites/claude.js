@@ -31,11 +31,12 @@
                 const column = transcript.closest(selectors.chatColumn);
                 const scroll = transcript.closest(selectors.scroll) || ctx.scrollOwner(transcript, document.body) ||
                     transcript.parentElement;
+                const innerScroller = scroll.matches(selectors.chatScroller);
                 const footer = column ? ctx.findVisible(selectors.footer, column) : null;
                 return {
                     kind: 'chat', root: transcript, column: transcript, scroll, footer,
-                    pane: column ? column.parentElement : scroll,
-                    fullNavigationGutter: scroll.matches(selectors.chatScroller),
+                    pane: column && !innerScroller ? column.parentElement : scroll,
+                    fullNavigationGutter: innerScroller,
                     widthOwners: column ? [{ element: column, strategy: 'variable' }] : []
                 };
             }
