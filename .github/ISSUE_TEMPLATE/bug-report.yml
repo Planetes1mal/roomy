@@ -4,7 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        English or 中文 are welcome. Please remove private conversation text, account details, and conversation URLs from screenshots and reports.
+        You can report the issue in English or Chinese. Please remove private conversation text, account details, and conversation URLs from screenshots and reports.
         欢迎使用中文或英文。请先移除截图和描述中的私人对话、账号信息及会话链接。
   - type: textarea
     id: problem

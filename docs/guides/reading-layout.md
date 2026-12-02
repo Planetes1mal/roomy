@@ -4,7 +4,7 @@
 
 The steps below use Gemini as the example; the ChatGPT, Claude and DeepSeek sections at the end cover what differs on those sites. Open a conversation on **gemini.google.com**, then open Roomy from Chrome's extensions menu or its pinned toolbar icon. Keep an existing answer visible while changing a setting: you do not need to ask Gemini to generate it again. Changes are saved and applied to open Gemini tabs; cross-device synchronization depends on your browser's sync settings.
 
-The steps below use individual controls. They also work when your installed version does not have newer task presets or help features. Suggested values are starting points, not a claim that one layout suits every screen.
+These steps use individual controls and also work in older versions that lack task presets or help. Use the suggested settings as starting points.
 
 ## A comparison table is too narrow
 
@@ -13,9 +13,9 @@ Use an answer with several columns, such as a comparison of three tools by purpo
 1. Open the popup and choose **px** under **Width unit**.
 2. Set **Chat width** to **1200 px**, using the slider or a matching preset. If your presets were renamed, use the numeric width instead.
 3. Close the popup and inspect the same table. Compare whether headings are easier to scan and whether fewer cells wrap across multiple lines.
-4. If you frequently resize the window, try **%** and **90%** instead. The percentage is based on the browser viewport width; sidebars, padding, and the available content area can make the visible result narrower.
+4. If you frequently resize the window, try **%** and set it to **90%**. Roomy calculates this percentage from the browser viewport width.
 
-The width is a requested layout limit, not a promise of 1200 visible pixels inside a smaller window. Very wide tables can still require horizontal scrolling within the table. Making the browser window wider or closing Gemini's sidebar may help; increasing the setting beyond the available space cannot create more screen area.
+The sidebar and page padding limit how much of the window the chat can use. A wide table can still scroll horizontally. For more room, widen the window or close Gemini's sidebar.
 
 Keep the font at 100% for the first comparison. Once the columns fit as well as the window permits, adjust the text size separately so you can tell which change helped.
 
@@ -63,7 +63,7 @@ If your version includes **Help & feedback**, open it and choose **Generate repo
 | Long prose | 1000 px, font 110%, density 0 | Comfortable line length and paragraph separation |
 | Resizable window | 90%, font 100% | Fit after changing window size and sidebar state |
 
-Fresh installs start at **1000 px**, **100% font**, **density 0**, **custom spacing off**, and **code wrapping off**. Existing installations retain their saved settings. These suggestions do not change the defaults or claim verified behavior on every operating system.
+Fresh installs start at **1000 px**, **100% font**, **density 0**, **custom spacing off**, and **code wrapping off**. Existing installations retain their saved settings.
 
 ## Task presets
 

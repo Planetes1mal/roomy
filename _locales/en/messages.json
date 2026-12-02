@@ -100,7 +100,7 @@
     "message": "Adjust message text from 75% to 200% with the − and + buttons. The site’s menus and composer keep their own text size."
   },
   "helpLiveSettings": {
-    "message": "Changes are saved automatically and apply live to open tabs of that website. Each website keeps separate settings; the popup language is shared. Sync across devices depends on your browser’s sync settings."
+    "message": "Roomy saves changes and applies them to open tabs for that site. Each site keeps its own settings. The popup language applies to every site. Your browser's sync settings determine whether preferences sync across devices."
   },
   "helpTroubleshooting": {
     "message": "Settings not taking effect"
@@ -109,7 +109,7 @@
     "message": "Check that you are on a supported website ({sites}) and Roomy is enabled with access to that website. Chrome-installed web apps (PWAs) use the same webpages. Native desktop apps and Chrome’s built-in Gemini panel are not supported."
   },
   "helpTroubleshootRefresh": {
-    "message": "If a setting does not appear after installing or updating the extension, reload the affected page once. If the popup says the page runs an older version, reload the extension on chrome://extensions first. An unsupported-layout notice means widening is not applied to the current page. Use the switch beside the website name to pause everything on that website; saved settings are kept."
+    "message": "If you updated the files of an unpacked extension or the popup reports an older version, reload Roomy at chrome://extensions/. If a setting still does not appear after installation or an update, refresh the affected page once. An unsupported-layout notice means the page keeps its original width. To pause Roomy on a site, turn off the switch next to its name. Roomy keeps your settings."
   },
   "helpTroubleshootReport": {
     "message": "If the problem continues, note the website, steps to reproduce it, and window size. A screenshot with private content removed can help; mention other extensions that change the page layout."
@@ -121,7 +121,7 @@
     "message": "Settings report"
   },
   "helpDiagnosticsPrivacy": {
-    "message": "Generate a report to preview before sharing it in an issue. It includes only the extension version, browser name and major version, platform, interface language, and each website's Enable switch, width, range, and reading settings. It contains no chats, page URLs, titles, or custom preset names. Nothing is sent automatically."
+    "message": "Preview the report before sharing it in an issue. It lists the extension version, browser name and major version, platform, and interface language. For each site it shows access status, the Enable switch, width and range, and any reading or message navigation settings for that site. The report excludes chats, page URLs, titles, and custom preset names. Roomy does not send it automatically."
   },
   "helpGenerateReport": {
     "message": "Generate report"

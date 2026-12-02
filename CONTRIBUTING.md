@@ -61,7 +61,9 @@ For layout changes, also try the affected flow on the affected live website. Rec
 
 Do not include private conversations, account details, tokens, or local diagnostic archives in an issue or commit. Keep local diagnostics and experimental browser scripts in the ignored `local/` folder.
 
-The repository holds only the extension, its tests and build scripts, and the public documentation. Keep research, metrics, verification logs, experiments and other working notes in the ignored `local/` folder. `tests/repository-files.test.js` checks every tracked path against its public rules, each an exact file name, a directory, or a pattern, and fails when a tracked path matches none of them. The `tests/` directory rule already covers a new standalone script under `tests/e2e/`, but the root `.gitignore` ignores that folder's files by default: allow the script there with its own `!tests/e2e/<name>.js` line, as the existing scripts do. Extend the rules in the repository test, in the same PR, only when a genuinely public file falls outside them.
+For a new standalone browser test, add `!tests/e2e/<name>.js` to the root `.gitignore`. The repository file check already allows `tests/`.
+
+Track the extension, its tests, build scripts, and public documentation. Keep research, metrics, verification logs, experiments, and other working notes in the ignored `local/` folder. If a new public file falls outside the paths allowed by `tests/repository-files.test.js`, update that check in the same PR.
 
 ## Translations
 
@@ -69,7 +71,7 @@ Locale dictionaries live in `_locales/<locale>/messages.json`; use the English k
 
 The [Korean](./_locales/ko/messages.json), [Japanese](./_locales/ja/messages.json), and [Spanish](./_locales/es/messages.json) dictionaries are machine-assisted internal drafts awaiting native-speaker review. Review natural phrasing, technical terms, help text, and fit at the popup's actual size before treating them as release-ready. They do not include localized store materials or additional READMEs in this iteration.
 
-Messages are site-independent: use `{site}` or `{sites}` placeholders instead of naming a website, for lists in the UI. The localized manifest title and description name the supported sites explicitly. `tests/locales.test.js` checks that all six dictionaries have the same keys and placeholders, that store and manifest strings fit their length limits, and that every key is used somewhere under `src/`. `node tests/e2e/popup-language.js` checks manual language switching and browser-language matching in a real popup. These checks establish loading and layout, not translation quality; native-speaker review is still pending.
+Use `{site}` or `{sites}` placeholders for website names in UI messages. Keep site names out of the manifest title. Each localized description may mention up to five supported sites, once each. Link to the full list of supported sites in the store listing. `tests/locales.test.js` checks that all six dictionaries have the same keys and placeholders, that store and manifest strings fit their length limits, and that every key is used somewhere under `src/`. `node tests/e2e/popup-language.js` checks manual language switching and browser-language matching in a real popup. Native-speaker review is still pending.
 
 ## Releases
 

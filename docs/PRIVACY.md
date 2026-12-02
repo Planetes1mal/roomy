@@ -18,13 +18,15 @@ The Extension **does not** collect, sell, or transmit your personal data, chat c
 
 **Local settings.** The Extension uses the browser’s extension storage API (`chrome.storage`, including sync where your browser profile supports it) only to save **your preferences**, such as each site's width, limits, preset buttons, reading settings, Enable switch and message navigation, plus Gemini's code-wrap option and your interface language. That data is managed by your browser and remains under your control.
 
-Applying a task preset on a site that offers presets also saves that site's previous layout in device-local extension storage (`chrome.storage.local`) so you can restore it after reopening the popup. Each site keeps one snapshot, which contains layout preferences only, is replaced by the next task-preset application on that site, and is removed when restored. It does not contain conversation content or sync as part of this undo feature. After installing or updating, the Extension also stores one small marker per newly supported website in `chrome.storage.local`, noting whether it came from a new install or an update, so that the notice and toolbar badge appear once; a marker is removed when you open the popup or allow that website's access.
+When you apply a task preset, the Extension saves the site's previous layout on this device in `chrome.storage.local`. You can restore it after reopening the popup. Each site keeps one snapshot containing only layout preferences. The next preset you apply on that site replaces the snapshot. Restoring it removes the snapshot. This undo feature does not save conversation content or sync the snapshot across devices.
+
+After installation or an update, the Extension also saves a marker in `chrome.storage.local` for each newly supported website that still needs access. The marker records whether it came from an installation or an update so the notice and toolbar badge appear once. Opening the popup or granting access to the site clears its marker.
 
 **Site access.** Gemini access (`https://gemini.google.com/*`) is required. Roomy requests optional access to ChatGPT (`https://chatgpt.com/*`), Claude (`https://claude.ai/*`), DeepSeek (`https://chat.deepseek.com/*`), Google AI Mode (`https://www.google.com/*`) or NotebookLM (`https://notebook.google.com/*`) when you click **Allow** for that site. The Extension inspects page structure and applies CSS only on permitted sites. `activeTab` identifies the current site when you open the toolbar popup. The `scripting` permission restores missing content scripts when the extension starts, installs, or updates; `storage` saves preferences. No browsing-history `tabs` permission is requested. On Google, Roomy checks the Search homepage and results page for an AI conversation layout. Ordinary search keeps its original appearance.
 
 **Message previews.** On Gemini, ChatGPT, Claude and NotebookLM, message navigation reads text from your own messages and displays a preview in the same page. Roomy does not save that text, transmit page content, or keep a history of the pages you visit. Roomy uses this data only for its conversation layout and navigation features. Its use of user data complies with the Chrome Web Store User Data Policy, including the [Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use/).
 
-**Optional diagnostic copy.** The help page can display the extension version, browser name and version, platform, interface language, which optional websites have access, and each website's Enable switch, width, range, and reading settings on your device. It excludes conversations, page URLs, titles, browsing history, and custom preset names. Nothing is sent automatically: copying only puts the displayed text on your clipboard. You choose whether to share it in a public GitHub issue.
+**Optional diagnostic copy.** The help page can display the extension version, browser name and version, platform, interface language, which optional websites have access, and each website's Enable switch, width, range, and reading settings on your device. It excludes conversations, page URLs, titles, browsing history, and custom preset names. Roomy sends nothing automatically. **Copy report** puts the displayed text on your clipboard. You choose whether to share it in a public GitHub issue.
 
 ### 3. Third parties
 
@@ -40,7 +42,7 @@ We may update this policy when the Extension’s behavior or legal requirements 
 
 ### 6. Contact
 
-Questions about this policy or the Extension may be reported via the GitHub repository’s issue tracker maintained by the project.
+If you have questions about this policy or the Extension, open an issue in the project's GitHub repository.
 
 ---
 

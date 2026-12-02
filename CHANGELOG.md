@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Roomy (formerly Wider Gemini) are documented in this file.
+Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 

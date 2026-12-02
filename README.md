@@ -10,7 +10,7 @@ A Chrome extension for adjusting the width and reading layout of Gemini, ChatGPT
 [![GitHub Release 3.4.1](https://img.shields.io/badge/release-v3.4.1-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v3.4.1)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-The same full Gemini conversation at the same window size, with the conversation width set to 700px and then 1200px using Roomy.
+Both screenshots show the same full Gemini conversation at the same window size. The chat width is 700 px on the left and 1200 px on the right.
 
 | 700px | 1200px |
 | :---: | :---: |
@@ -20,8 +20,8 @@ The same full Gemini conversation at the same window size, with the conversation
 
 - **Adjust the width**: On Gemini, ChatGPT, Claude, DeepSeek, Google AI Mode or NotebookLM, set pixels (`px`) or a percentage of the window (`%`), and save separate limits and presets for each site.
 - **Enable or pause by site**: The switch beside the site name pauses every effect on that site and restores the original page, while all settings stay editable and saved. A separate width switch turns off only widening. Unrecognized layouts keep their original width, with a notice in the popup for the current page.
-- **Adjust text size and spacing**: On Gemini, ChatGPT, Claude and DeepSeek, scale message text from 75% to 200% while keeping headings, code, and tables in proportion, tighten spacing with reading density, or set line height and paragraph spacing manually.
-- **Message navigation**: A thin column of ticks beside the conversation jumps to your messages on Gemini, ChatGPT, Claude and NotebookLM, with a short preview and keyboard support. Long conversations show at most 20 ticks around the current message. ChatGPT and Claude remember messages with stable keys as you scroll, without scanning history automatically. Turn it off per site in the popup. DeepSeek uses its own navigation.
+- **Adjust text size and spacing**: On Gemini, ChatGPT, Claude and DeepSeek, set message text size from 75% to 200%. Headings, code and tables scale with it. Use reading density to tighten spacing, or set line height and paragraph spacing separately.
+- **Message navigation**: On Gemini, ChatGPT, Claude and NotebookLM, click a tick beside the conversation to jump to one of your messages. The ticks also support short previews and keyboard navigation. Long conversations show up to 20 ticks around the current message. ChatGPT and Claude remember messages with stable keys as you scroll, without scanning your history automatically. You can turn navigation off for each site in the popup. DeepSeek uses its own navigation.
 - **Task presets**: Apply a reading, wide, or large-text setup in one step and restore the previous settings for that site.
 - **Wrap Gemini code**: Keep long lines of code within the conversation area. ChatGPT keeps its own per-block wrap button; Claude has no wrap button, so long lines scroll inside the code block; DeepSeek wraps code lines itself.
 - **Full-width user messages**: Left-align your messages and give them the full conversation width, just like the replies.
@@ -51,7 +51,7 @@ If you manually installed a release candidate, replace its files with the stable
 
 1. Open [Gemini](https://gemini.google.com/), [ChatGPT](https://chatgpt.com/), [Claude](https://claude.ai/), [DeepSeek](https://chat.deepseek.com/), [Google AI Mode](https://www.google.com/), or [NotebookLM](https://notebook.google.com/) and click the Roomy icon in your browser toolbar.
 2. On a supported site the popup opens that site's settings; elsewhere it lists all sites, and each row opens its page. Choose `px` or `%`, then move the width slider or click a preset.
-3. Use **−** and **+** on the site page to adjust font size. Open **Reading settings** to change spacing. On Gemini you can also turn on code wrapping; ChatGPT keeps its own wrap button on each code block, and Claude's and DeepSeek's code blocks are left as they are.
+3. On Gemini, ChatGPT, Claude and DeepSeek, use **−** and **+** on the site's settings page to adjust font size. Open **Reading settings** to change spacing. On Gemini you can also turn on code wrapping. ChatGPT has its own wrap button on each code block. Roomy leaves Claude and DeepSeek code wrapping unchanged.
 
 In NotebookLM, Roomy widens the messages and aligns the input with their content. Opening Sources or Studio reduces the space available for chat. The navigation markers jump to questions in the notebook.
 
