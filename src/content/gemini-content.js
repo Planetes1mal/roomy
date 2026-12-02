@@ -68,6 +68,7 @@
 
     function getLayoutStatus() {
         const widthEnabled = currentRangeSettings.widthEnabled !== false;
+        const navigationEnabled = storedSettings[settingsUtils.NAVIGATION_KEYS.gemini] !== false;
         const supported = !!document.querySelector(WIDTH_LAYOUT_SELECTOR);
         const pauseReason = !siteEnabled ? 'site' : !widthEnabled ? 'width' : null;
         const status = !isInitialized || !settingsLoaded ? (widthEnabled ? 'loading' : 'paused') :
@@ -76,7 +77,10 @@
         return {
             site: 'gemini', protocolVersion: settingsUtils.PROTOCOL_VERSION,
             siteEnabled, widthEnabled, enabled: widthEnabled, supported, status, pauseReason,
-            width: { active: widthActive }, reading: { active: siteActive }
+            width: { active: widthActive }, reading: { active: siteActive },
+            capabilities: {
+                navigation: !siteEnabled ? 'paused' : !navigationEnabled ? 'off' : navigation?.visible ? 'active' : 'idle'
+            }
         };
     }
 

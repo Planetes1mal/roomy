@@ -469,7 +469,8 @@
                 const out = { errors:window.pageErrors || [] };
                 const scroller = q('infinite-scroller');
                 if (!q('.wg-nav')) { report({ error:'no Gemini rail; errors=' + JSON.stringify(out.errors) }); return; }
-                out.rail = { ticks:qa('.wg-nav-tick').length, visible:!q('.wg-nav').hidden };
+                out.rail = { ticks:qa('.wg-nav-tick').length, visible:!q('.wg-nav').hidden,
+                    navigation:status().capabilities?.navigation };
                 out.defaultMarkers = qa('[data-wg-typography]').length;
                 await save('messageFontSize', 125);
                 out.activatedFont = px('#c2 model-response p', 'fontSize');
@@ -526,7 +527,8 @@
                 out.gutter = { railLeft:nav.left, columnRight:rect('#c1').right,
                     width:getComputedStyle(document.documentElement).getPropertyValue('--gemini-chat-width').trim() };
                 await save('geminiMessageNavigationEnabled', false);
-                out.off = { rail:qa('.wg-nav').length, width:getComputedStyle(document.documentElement).getPropertyValue('--gemini-chat-width').trim() };
+                out.off = { rail:qa('.wg-nav').length, navigation:status().capabilities?.navigation,
+                    width:getComputedStyle(document.documentElement).getPropertyValue('--gemini-chat-width').trim() };
                 await save('geminiMessageNavigationEnabled', true);
                 q('chat-window').style.width = '640px';
                 await save('widthEnabled', false);
@@ -548,7 +550,7 @@
                 await save('geminiEnabled', false);
                 out.pausedGutter = { padding:scroller.style.getPropertyValue('padding-inline-end'),
                     input:q('input-container').style.getPropertyValue('padding-inline-start') };
-                out.paused = { rail:qa('.wg-nav').length };
+                out.paused = { rail:qa('.wg-nav').length, navigation:status().capabilities?.navigation };
                 report(out);
             });
         `)}</body></html>`;
@@ -713,7 +715,8 @@
         `jumping to an unmounted turn relocates it by key: ${JSON.stringify(v.relocated)}`);
 
     const g = run('gemini', gemini);
-    assert.deepStrictEqual(g.rail, { ticks: 3, visible: true }, 'one tick per outer user-query');
+    assert.deepStrictEqual(g.rail, { ticks: 3, visible: true, navigation: 'active' },
+        'Gemini reports navigation support to the popup when the rail is visible');
     assert.strictEqual(g.defaultMarkers, 0, 'default Gemini reading settings do not sample text metrics');
     near(g.activatedFont, 20, 'activating reading samples the existing Gemini text');
     assert.strictEqual(g.resetMarkers, 0, 'returning to default reading clears Gemini text metrics');
@@ -732,8 +735,8 @@
     assert(g.edit.saved.endsWith(': Saved Gemini question'), 'saving replaces the remembered prompt preview');
     assert(/^min\(100vw, \d+px\)$/.test(g.gutter.width), `Gemini caps width for the rail: ${g.gutter.width}`);
     assert(g.gutter.railLeft >= g.gutter.columnRight - 0.5, `rail clears the column: ${JSON.stringify(g.gutter)}`);
-    assert.deepStrictEqual(g.off, { rail: 0, width: '100vw' }, 'navigation off removes the rail and releases the gutter');
-    assert.strictEqual(g.paused.rail, 0);
+    assert.deepStrictEqual(g.off, { rail: 0, navigation: 'off', width: '100vw' }, 'navigation off removes the rail and releases the gutter');
+    assert.deepStrictEqual(g.paused, { rail: 0, navigation: 'paused' });
     assert(g.widthOffNative.free < 23, `fixture: native Gemini column leaves no room for the rail: ${JSON.stringify(g.widthOffNative)}`);
     assert(g.widthOff.rail && !g.widthOff.widthClass && g.widthOff.railLeft >= g.widthOff.columnRight - 0.5,
         `width off keeps a navigation-only gutter in Gemini: ${JSON.stringify(g.widthOff)}`);
