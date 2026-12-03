@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
   workflow_call:
 
 permissions:
@@ -15,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [unit-and-layout, sites-and-popup]
+        suite: [unit-and-popup, layout, sites]
     steps:
       - uses: actions/checkout@v7
 
@@ -25,7 +26,7 @@ jobs:
           package-manager-cache: false
 
       - name: Run unit and packaging tests
-        if: matrix.suite == 'unit-and-layout'
+        if: matrix.suite == 'unit-and-popup'
         run: node scripts/test.js
 
       - name: Locate Chrome
@@ -37,7 +38,7 @@ jobs:
           "WG_CHROME=$chromePath" >> $env:GITHUB_ENV
 
       - name: Check message width, reading and navigation
-        if: matrix.suite == 'unit-and-layout'
+        if: matrix.suite == 'layout'
         shell: pwsh
         run: |
           node tests/e2e/message-width.js
@@ -48,10 +49,10 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/e2e/navigation-surfaces.js
 
-      - name: Check site adapters and popup
-        if: matrix.suite == 'sites-and-popup'
-        shell: pwsh
-        run: |
-          node tests/e2e/sites.js
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          node tests/e2e/popup-sites.js . popup-sites-check
+      - name: Check site adapters
+        if: matrix.suite == 'sites'
+        run: node tests/e2e/sites.js
+
+      - name: Check popup
+        if: matrix.suite == 'unit-and-popup'
+        run: node tests/e2e/popup-sites.js . local/popup-sites-check

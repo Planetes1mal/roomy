@@ -7,7 +7,7 @@ Bug reports, translations, and focused fixes are welcome. Start with a reproduci
 1. Clone this repository.
 2. Open `chrome://extensions/` in Chrome and enable **Developer mode**.
 3. Choose **Load unpacked** and select the repository folder.
-4. Open [Gemini](https://gemini.google.com/), [ChatGPT](https://chatgpt.com/), [Claude](https://claude.ai/), [DeepSeek](https://chat.deepseek.com/), [Google AI Mode](https://www.google.com/), or [NotebookLM](https://notebook.google.com/). After changing extension files, reload the extension and then reload the affected page.
+4. Open [Gemini](https://gemini.google.com/), [ChatGPT](https://chatgpt.com/), [Claude](https://claude.ai/), [DeepSeek](https://chat.deepseek.com/), [Google AI Mode](https://www.google.com/), or [NotebookLM](https://notebook.google.com/). After changing extension files, reload the extension. For an upgrade check, try the already-open page first, then open a fresh tab and repeat the action.
 
 The extension uses vanilla JavaScript, HTML, and CSS. There is no build step or npm install.
 
@@ -38,7 +38,7 @@ node tests/e2e/message-width.js
 WG_CHROME="/path/to/chrome" node tests/e2e/message-width.js
 ```
 
-Optional popup checks can also use the repository root directly:
+To run the popup checks from the repository root, use these commands.
 
 ```sh
 node tests/e2e/package-load.js .
@@ -46,7 +46,7 @@ node tests/e2e/popup-language.js . local/popup-language-check
 node tests/e2e/popup-sites.js . local/popup-sites-check
 ```
 
-These use isolated browser profiles. Despite its name, `package-load.js` accepts any unpacked extension directory, including the source tree; the language and site-list checks store diagnostic screenshots under the ignored `local/` folder. None of these commands builds a ZIP.
+All three use isolated browser profiles. Tests runs `popup-sites.js` on every CI run. The Release workflow runs `package-load.js` on the extracted ZIP. Use `popup-language.js` for an additional language check. The language and site-list checks save diagnostic screenshots under `local/`.
 
 For layout changes, also try the affected flow on the affected live website. Record the site, browser, OS, extension version, and steps in the PR. The existing Gemini fixtures do not establish ChatGPT compatibility, compatibility with every live site rollout, or macOS acceptance. See [engineering and compatibility notes](docs/engineering.md) for the supported boundaries and manual scenarios.
 

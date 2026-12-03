@@ -151,7 +151,7 @@ node tests/e2e/popup-sites.js . local/popup-sites-check
 
 `WG_CHROME` selects the browser executable; the local default is Chrome's standard Windows installation path. The layout script prints the temporary fixture directory and retains the synthetic HTML and measurements for inspection.
 
-For full release validation, `node scripts/test.js` also runs packaging tests and therefore needs PowerShell 7 or Windows PowerShell 5.1. `WG_POWERSHELL` selects PowerShell; the default is `powershell.exe` on Windows and `pwsh` elsewhere. CI runs two Windows jobs in parallel. One runs the unit and packaging suite, then message width, reading, and navigation. The other runs the site adapter and popup checks. Both use Node 24 and the preinstalled Chrome. Release packaging waits for both jobs to pass.
+For full release validation, `node scripts/test.js` also runs packaging tests and needs PowerShell 7 or Windows PowerShell 5.1. `WG_POWERSHELL` overrides the default executable, `powershell.exe` on Windows and `pwsh` elsewhere. Three Windows jobs run in parallel on Node 24 with the preinstalled Chrome. One runs unit, packaging and popup tests. The second checks width, reading and navigation. The third runs all site adapter fixtures. Release packaging waits for all three.
 
 | Check | What it establishes |
 |---|---|
@@ -170,7 +170,9 @@ For full release validation, `node scripts/test.js` also runs packaging tests an
 | `e2e/sites.js` | Browser scenarios for the capabilities of each core site, plus the shared reference fixture |
 | `e2e/popup-sites.js` | The popup with a fake registry: list grouping and order, New markers, Allow requesting only that site's hosts synchronously, capability-gated controls, the intro line, and six languages within 400px, with screenshots |
 
-The Tests workflow runs these checks on PRs and pushes to `main`, including `e2e/sites.js` and `e2e/popup-sites.js`. The Release workflow calls the same workflow, then builds the ZIP and loads that exact ZIP in Chrome on Windows with `e2e/package-load.js`, and only then creates the GitHub Release. Running the Release workflow manually rehearses everything except publishing. These checks exercise local fixtures and mocked extension APIs, not a signed-in Gemini or ChatGPT account.
+The Tests workflow runs on PRs, pushes to `main`, manual dispatch and calls from the Release workflow. For a reported site change or a release check, use the [manual compatibility checklist](#manual-compatibility-checklist) to choose the affected flows and record the results locally.
+
+The Release workflow calls Tests, builds one ZIP and loads its extracted contents in Chrome on Windows. The verification summary records the revision, archive name, SHA-256 and Chrome version. A manual rehearsal ends after verification, including when run on a tag. Pushing a release tag publishes the verified archive.
 
 The public layout fixture retains the overlay/menu and message-width checks. It excludes two earlier experimental assumptions about fixed-width wrapper shells around nested dialog markup: those structures were not confirmed in a real Gemini failure, so preserving their arbitrary widths is not a release requirement. A reproduced live-page regression would be evaluated on its own evidence.
 

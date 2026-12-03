@@ -71,10 +71,23 @@ jobs:
           $env:WG_CHROME = $chromePath
           node tests/e2e/package-load.js package-check
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $archive = Get-Item -LiteralPath $zip
+          $sha256 = (Get-FileHash -LiteralPath $archive.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          @(
+            '### Verified release ZIP'
+            ""
+            '| Check | Result |'
+            '| --- | --- |'
+            "| Revision | $env:GITHUB_SHA |"
+            "| Archive | $($archive.Name) |"
+            "| SHA-256 | $sha256 |"
+            "| Chrome on Windows | $((Get-Item -LiteralPath $chromePath).VersionInfo.ProductVersion) |"
+            '| Popup, help page and settings report | Passed in the extracted extension |'
+          ) >> $env:GITHUB_STEP_SUMMARY
 
   release:
     needs: [package, verify]
-    if: github.ref_type == 'tag'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write
