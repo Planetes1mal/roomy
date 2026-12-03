@@ -386,7 +386,6 @@
             });
         } finally {
             if (tokens !== null) root.setAttribute(READING_ATTR, tokens);
-            // Keep the signed offset: a column-reverse thread scrolls toward negative values.
             if (scroller && Math.abs(scroller.scrollTop - scrollTop) > 0.5) {
                 scroller.scrollTo({ top: scrollTop, behavior: 'instant' });
             }

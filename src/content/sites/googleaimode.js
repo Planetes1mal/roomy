@@ -56,7 +56,6 @@
     }
 
     function watchSidebar() {
-        // Keep the two real Google controls across streaming mutations in the same conversation.
         if (sidebars.length < 2 || sidebars.some(el => !grid.contains(el))) {
             const panels = [...grid.querySelectorAll(selectors.sidebar)];
             if (panels.length !== sidebars.length || panels.some((el, i) => el !== sidebars[i])) {
@@ -75,7 +74,6 @@
         const left = grid.getBoundingClientRect().left;
         let right = left;
         let moving = false;
-        // Google's body reserves a different width from the fixed panel and its collapsed rail.
         for (const panel of sidebars) {
             const style = getComputedStyle(panel);
             if (style.visibility === 'visible' && (Number(style.opacity) > 0 || style.pointerEvents !== 'none')) {
@@ -98,7 +96,6 @@
     function nativeBias(element) {
         const tracks = getComputedStyle(element).gridTemplateColumns.split(' ');
         if (tracks.length !== 22) return;
-        // Google's native edge tracks can be asymmetric when the sidebar is open.
         const shift = (parseFloat(tracks[0]) - parseFloat(tracks[21])) / 2;
         if (Number.isFinite(shift)) setLength('--wg-aim-native-bias', shift + 'px');
     }
@@ -129,7 +126,6 @@
                 clearMotion();
                 return;
             }
-            // The outer search grid still has Google's native tracks after sidebar resizes.
             const outer = grid.parentElement.closest('.YNk70c');
             if (outer) nativeBias(outer);
             if (state === 'wide') {
@@ -151,7 +147,6 @@
             grid.setAttribute(GRID, '');
             if (wasPainted) {
                 host.setAttribute(STATE, 'returning');
-                // Establish both the native width and its asymmetric gutters before animating.
                 getComputedStyle(host).getPropertyValue('--wg-aim-answer');
                 host.setAttribute(READY, '');
             }
@@ -192,8 +187,6 @@
         id: 'googleaimode',
         selectors,
         discover(ctx) {
-            // A streaming page can paint the question before it mounts the fixed composer.
-            // Conversely, an empty conversation grid can have zero height and a visible dock.
             const composer = ctx.findVisible(selectors.grid + ' > ' + selectors.dock + ' ' + selectors.composer);
             const dock = composer?.closest(selectors.dock);
             const content = selectors.question + ' .xEFZqe, ' + selectors.turn + ' ' + selectors.answer;
@@ -203,7 +196,6 @@
             if (turn && !grid.querySelector(content)) return { kind: 'unknown' };
             const surface = { kind: turn ? 'chat' : 'home', root: grid, column: grid, pane: grid, footer: dock };
             const style = getComputedStyle(grid);
-            // Leave Google's alternate panel and compact layouts under its own control.
             if (grid.getAttribute('data-artifact-opened') !== 'false' ||
                 style.columnGap !== '20px' || !style.getPropertyValue('--rhs-width').trim() ||
                 !style.getPropertyValue('--rhs-margin').trim() || style.gridTemplateColumns.split(' ').length !== 22 ||

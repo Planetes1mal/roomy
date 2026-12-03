@@ -1,4 +1,3 @@
-// Exercise the content scripts' mutation observers while a reader is partway through a long answer.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -56,8 +55,6 @@ async function scenario(reverse) {
     report.id = 'reading-scroll-report';
     try {
         answer.append(...Array.from({ length: 160 }, paragraph));
-        // Reserve space for the incoming blocks. This isolates movement caused by measuring
-        // typography from the site's legitimate scroll anchoring when an answer grows.
         const slot = document.createElement('div');
         slot.style.cssText = 'height:240px;overflow:hidden';
         answer.append(slot);
@@ -88,7 +85,6 @@ async function scenario(reverse) {
                 const yBefore = anchorY();
                 const p = paragraph();
                 slot.replaceChildren(p);
-                // Mutation observers run before the next task. Check both the immediate and settled offset.
                 await new Promise(resolve => setTimeout(resolve, 0));
                 const after = scroller.scrollTop;
                 const yAfter = anchorY();

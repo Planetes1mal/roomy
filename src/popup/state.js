@@ -163,7 +163,6 @@ function notifySiteTabs(site, message) {
                     return reportOutdatedPage(site, tab.id);
                 }
             }, error => {
-                // A freshly injected script reads the latest saved settings on startup.
                 if (isNoReceiver(error)) return restoreSiteScript(site);
                 if (v2) return reportOutdatedPage(site, tab.id);
             });
@@ -183,7 +182,6 @@ async function getTabSite(tab) {
     if (!site) return null;
     if (siteRegistry.forUrl(tab.url)) return site.id;
     if (!isGranted(site.id)) return null;
-    // Some search surfaces change modes without navigating.
     const status = await readLayoutStatus(site.id, tab.id).catch(() => null);
     return status?.site === site.id && ['chat', 'home'].includes(status.surface?.kind) ? site.id : null;
 }

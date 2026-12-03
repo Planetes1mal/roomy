@@ -1,9 +1,5 @@
 name: Release
 
-# Push v<version_name> for an RC (e.g. v2.6.0-rc.1), or v<version> for a stable release.
-# The shared packager validates the tag, manifest, and exact CHANGELOG heading before packaging.
-# RC assets are for manual testing; upload only stable release assets to Chrome Web Store.
-# Run it manually from the Actions tab to rehearse packaging and the Chrome load check without publishing.
 on:
   push:
     tags:
@@ -33,7 +29,6 @@ jobs:
         id: package
         shell: pwsh
         run: |
-          # A manual run is not on a tag, so it skips only the tag check.
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
           $package = & ./scripts/package.ps1 -Tag $tag -ReleaseNotesPath release_body.md
           "version=$($package.Version)" >> $env:GITHUB_OUTPUT
@@ -49,7 +44,6 @@ jobs:
           if-no-files-found: error
 
   verify:
-    # Load the exact ZIP that will be published, in the same Windows Chrome setup as the Tests workflow.
     needs: package
     runs-on: windows-latest
     steps:

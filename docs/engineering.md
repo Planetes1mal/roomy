@@ -155,10 +155,11 @@ For full release validation, `node scripts/test.js` also runs packaging tests an
 
 | Check | What it establishes |
 |---|---|
-| `sites.test.js` | Registry fields, manifest hosts and static scripts, storage-key uniqueness, packaged files, fixtures for core sites, `storage.sync` size estimate |
-| `settings-utils.test.js` | Settings normalization and fallbacks |
+| `sites.test.js` | Registry fields, exact manifest permissions and hosts, static scripts, storage-key uniqueness, packaged files, fixtures for core sites, `storage.sync` size estimate |
+| `settings-utils.test.js` | Width limits and rounding in both units, legacy settings, per-site storage isolation, task application and interrupted undo |
 | `gemini-content-lifecycle.test.js` | Single initialization, repeated injection, and late injection |
-| `background.test.js` | Check-before-inject, manifest permissions, discarded tabs, per-tab failures, per-site registration and revocation, and the new-site notice matrix |
+| `googleaimode-lifecycle.test.js` | Early observation and layout detection on Google AI Mode pages |
+| `background.test.js` | Startup injection, discarded tabs, per-tab failures and new-site notices. Exercises permission changes, concurrent popup recovery and revocation during registration. |
 | `locales.test.js` | Identical keys in all six locales, preserved placeholders, store/manifest length limits, and no missing or unused keys in any file under `src/` |
 | `repository-files.test.js` | Every tracked path matches a public rule: an exact file name, a directory such as `src/` or `tests/`, or a pattern. Local working files stay in the ignored `local/` folder |
 | `release-package.test.js` (full suite only) | RC/stable tags, exact release notes, directory-rule ZIP contents including every registry file, and failed-build behavior |

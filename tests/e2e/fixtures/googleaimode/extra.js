@@ -78,7 +78,6 @@ module.exports.pageScenario = `
             out.empty = [status().surface.kind, rect('.t0ITR').width];
             main.prepend(turn);
             out.returned = [status().surface.kind, rect('.mZJni').width];
-            // Some turns insert a display:contents container while the answer streams in.
             const wrap = document.createElement('div');
             wrap.setAttribute('data-container-id','');
             wrap.style.display = 'contents';

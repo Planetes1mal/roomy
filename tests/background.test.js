@@ -12,17 +12,10 @@ const declared = manifest.content_scripts[0];
 const plain = value => JSON.parse(JSON.stringify(value));
 
 assert.strictEqual(manifest.background.service_worker, 'src/background.js');
-assert.ok(manifest.permissions.includes('scripting'), 'scripting permission is required for executeScript/insertCSS');
 assert.deepStrictEqual(manifest.host_permissions, manifest.content_scripts.flatMap(script => script.matches),
     'host permissions must match the declared sites');
-assert.ok(!manifest.permissions.includes('tabs'), 'tabs permission would add a browsing-history warning');
-assert.ok(manifest.permissions.includes('activeTab'), 'toolbar popup must recognize an ungranted optional site tab');
 assert.deepStrictEqual(manifest.host_permissions, ['https://gemini.google.com/*']);
 assert.strictEqual(manifest.content_scripts.length, 1, 'optional sites must not have a static content script');
-assert.ok(backgroundSource.startsWith("importScripts('shared/sites.js')"),
-    'background loads the registry');
-assert.ok(read('src/content/gemini-content.js').includes('window.widerGeminiContentLoaded = true'),
-    'Gemini content script must set the loaded flag');
 
 const registrySandbox = { globalThis: {} };
 registrySandbox.globalThis = registrySandbox;
@@ -163,6 +156,48 @@ function typesFor(tabId) {
 
 function filesFor(tabId, type) {
     return plain(calls.find(call => call.tabId === tabId && call.type === type).files);
+}
+
+async function checkPermissionSequences(popup) {
+    const events = ['grant', 'revoke', 'startup', 'recover'];
+    const pairs = events.flatMap(first => events.map(second => [first, second]));
+    const sequences = pairs.flatMap(pair => events.map(third => [...pair, third]));
+    for (const site of optional) {
+        const tab = tabsById.get(siteTabs[site.id][0]);
+        const scriptId = scriptFor(site).id;
+        const restore = () => new Promise(resolve => {
+            assert.strictEqual(listeners.onMessage({ action: 'restoreSiteScript', site: site.id }, popup, resolve), true);
+        });
+        for (const sequence of sequences) {
+            granted[site.id] = false;
+            await listeners.onRemoved();
+            tab.loaded = false;
+            const trace = [site.id];
+            for (const event of sequence) {
+                trace.push(event);
+                calls.length = 0;
+                if (event === 'grant' || event === 'revoke') {
+                    granted[site.id] = event === 'grant';
+                    await listeners[event === 'grant' ? 'onAdded' : 'onRemoved']();
+                } else if (event === 'startup') {
+                    await listeners.onStartup();
+                } else {
+                    tab.loaded = false;
+                    registered = registered.filter(script => script.id !== scriptId);
+                    const replies = await Promise.all([restore(), restore()]);
+                    assert.ok(replies.every(reply => reply.ok), trace.join(' → '));
+                }
+                const label = trace.join(' → ');
+                assert.strictEqual(registered.filter(script => script.id === scriptId).length, Number(granted[site.id]), label);
+                const injections = typesFor(tab.id).filter(type => type === 'js');
+                assert.ok(injections.length <= 1, label);
+                if (granted[site.id]) assert.ok(tab.loaded, label);
+                else assert.deepStrictEqual(typesFor(tab.id), [], label);
+            }
+        }
+        granted[site.id] = false;
+        await listeners.onRemoved();
+    }
 }
 
 (async () => {
@@ -317,7 +352,7 @@ function filesFor(tabId, type) {
     calls.length = 0;
     await restore();
     assert.deepStrictEqual(calls, [], 'popup recovery cannot inject without site permission');
-    granted.notebooklm = true; // Permission exists, but its registration event was missed.
+    granted.notebooklm = true;
     const registrationsBeforeRestore = registrations;
     const replies = await Promise.all([restore(), restore()]);
     assert(replies.every(reply => reply.ok));
@@ -331,6 +366,27 @@ function filesFor(tabId, type) {
     assert.strictEqual(registrations, registrationsBeforeRestore + 1, 'existing registration is reused');
     assert.deepStrictEqual(typesFor(notebook.id), ['check', 'css', 'js'], 'the already open tab still gets its receiver');
 
+    await checkPermissionSequences(popup);
+    const scripting = sandbox.chrome.scripting;
+    const register = scripting.registerContentScripts;
+    let revoked;
+    scripting.registerContentScripts = async scripts => {
+        granted.notebooklm = false;
+        revoked = listeners.onRemoved();
+        return register(scripts);
+    };
+    try {
+        granted.notebooklm = true;
+        assert.ok((await restore()).ok);
+        assert.ok(revoked, 'the permission was revoked during registration');
+        await revoked;
+        assert.ok(!registered.some(script => script.id === 'wider-notebooklm'), 'revocation outlasts an in-flight registration');
+        calls.length = 0;
+        await restore();
+        assert.deepStrictEqual(calls, [], 'a retry after revocation cannot inject');
+    } finally {
+        scripting.registerContentScripts = register;
+    }
     console.log(`background tests passed (${optional.length} optional sites)`);
 })().catch(error => {
     console.error(error);

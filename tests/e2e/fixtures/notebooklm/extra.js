@@ -74,8 +74,6 @@ module.exports.pageScenario = `
             footer.classList.add('omnibar-container');
             await wait();
             out.recovered = status().width.active;
-            // Crossing the desktop breakpoint replaces the chat pane. Check the
-            // mutation delivery itself, before a frame, timer or status read can help.
             const oldPane = q('chat-panel');
             const tabs = document.createElement('div');
             const replacement = oldPane.cloneNode(true);

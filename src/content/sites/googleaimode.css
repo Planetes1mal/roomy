@@ -1,4 +1,3 @@
-/* Animate one inherited length so Google's independent grids agree on every frame. */
 @property --wg-aim-answer {
     syntax: "<length>";
     inherits: true;

@@ -1,5 +1,4 @@
 :where(html.wider-width-active) chat-panel[data-wgx-width="variable"] {
-    /* The scroll pane and omnibar share a center, but only the scroll pane reserves scrollbar space. */
     --wg-notebooklm-pair: min(var(--wgx-width, 1000px), calc(var(--wgx-available, 100%) - 48px));
 }
 

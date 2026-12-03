@@ -238,19 +238,17 @@
                 : [...mutation.addedNodes, ...mutation.removedNodes].some(hasMarker);
             const couldChangeSurface = mutation => {
                 const surface = ctx.surface;
-                // Appending content inside an established chat does not replace its layout.
                 if (mutation.type === 'childList' && !mutation.removedNodes.length &&
                     surface.kind === 'chat' && surface.widthOwners.length && mutation.target !== surface.root &&
                     surface.root.contains(mutation.target)) return false;
                 return touchesMarker(mutation);
             };
             layoutObserver = new MutationObserver(function (mutations) {
-                if (site.watch.beforePaint && !ctx.settingsLoaded) return; // The storage callback discovers the current DOM.
+                if (site.watch.beforePaint && !ctx.settingsLoaded) return;
                 const changed = mutations.some(mutation => (mutation.type === 'attributes' && mutation.attributeName !== 'class') ||
                     touchesMarker(mutation));
                 if (!changed) return;
                 if (site.watch.beforePaint && mutations.some(couldChangeSurface)) {
-                    // During a View Transition update, rAF is suspended until after the new snapshot.
                     const next = discoverSurface();
                     const prev = ctx.surface;
                     if (next.root !== prev.root || next.kind !== prev.kind || next.nativeWidth !== prev.nativeWidth ||

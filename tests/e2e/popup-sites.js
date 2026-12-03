@@ -233,7 +233,6 @@
             assert.strictEqual(list.states.alpha, '');
             assert.strictEqual(list.version, manifest.version);
             assert(list.fits, 'list fits the popup width');
-            // The following assertions check English copy, including on non-English Windows.
             await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: 'en' })`);
             await popup.evaluate(`chrome.storage.local.set({ alphaIntroPending: 'update', betaIntroPending: 'install' })`);
             await popup.close();
@@ -410,17 +409,19 @@
             assert.strictEqual(await popup.evaluate("document.getElementById('widthMaxInput').getAttribute('aria-invalid')"), 'true');
             assert.strictEqual(await popup.evaluate("chrome.storage.sync.get('widthMax').then(s => s.widthMax)"), 2000);
             await typeAndLeave('#widthMaxInput', '900');
-            await typeAndLeave('#presetEditor input[type=text]', 'Desk');
+            const shortcutName = 'Desk &amp; Notes';
+            await typeAndLeave('#presetEditor input[type=text]', shortcutName);
             await popup.click('#resetRange');
             await popup.ready("!document.getElementById('undoRange').hidden");
             await popup.click('#undoRange');
             assert.deepStrictEqual(await popup.evaluate(`flushPendingChanges().then(() => chrome.storage.sync.get(['widthMax','presetsByUnit','chatWidthSetting'])).then(s => [s.widthMax,s.presetsByUnit.px[0].name,s.chatWidthSetting.value])`),
-                [900, 'Desk', 900], 'limits, clamped width, and shortcut names survive reset and undo');
+                [900, shortcutName, 900], 'limits, clamped width, and shortcut names survive reset and undo');
             assert.strictEqual(await popup.evaluate('document.activeElement.id'), 'resetRange');
             await popup.click('#rangeUnits button[data-unit=percent]');
             assert.strictEqual(await popup.evaluate("document.getElementById('widthMaxInput').value"), '100');
             await popup.click('#backToSites');
             assert.strictEqual(await popup.evaluate("document.getElementById('widthUnitLabel').textContent"), 'px');
+            assert.strictEqual(await popup.evaluate("document.querySelector('#presetButtonsContainer button').title"), shortcutName);
             await popup.click('[data-open="range"]');
             await popup.click('#resetRange');
             await popup.click('#backToSites');

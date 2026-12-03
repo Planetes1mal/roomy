@@ -1,4 +1,3 @@
-// Measure the production adapter in a fixture using Chrome's real animation clock.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -57,7 +56,6 @@ async function exercise() {
         const frames = [];
         const start = performance.now();
         do {
-            // Read after both the page and the extension have run their animation frame callbacks.
             await new Promise(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
             const boxes = ['.mZJni', '.P3mIxe', '.t0ITR'].map(selector => {
                 const el = q(selector), box = el.getBoundingClientRect();
@@ -72,7 +70,6 @@ async function exercise() {
         return frames;
     }
     try {
-        // A deferred script holds DOMContentLoaded open until the first visible frame is sampled.
         const fragment = q('template').content.cloneNode(true);
         const turn = fragment.querySelector('[data-scope-id]');
         const dock = fragment.querySelector('.y4VEUd');
@@ -106,7 +103,7 @@ async function exercise() {
             async update() {
                 mount();
                 if (narrowDesktop) q('[data-sidebar="close"]').click();
-                await Promise.resolve(); // Mutation delivery, while rendering is suspended.
+                await Promise.resolve();
                 duringUpdate = geometry();
             }
         });
@@ -234,8 +231,6 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
             assert(Math.abs(f.gap - 76) < 1 && Math.abs(f.sources - 372) < 1, name + ': source links keep their space');
         }
         if (viewportWidth === 1440 && (name === 'pause' || name === 'resume')) {
-            // With the sidebar open, both the answer width and Google's 37px grid bias change.
-            // When they share one curve, every frame lies on the line between the two endpoint boxes.
             const from = frames[0], to = frames.at(-1);
             for (const f of frames) {
                 const progress = (f.width - from.width) / (to.width - from.width);
@@ -257,7 +252,6 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
 }
 
 module.exports = async function (chrome, temp, page, report, expected) {
-    // --window-size includes platform window borders and the fixture's vertical scrollbar.
     const windowOverhead = expected.viewport[0] - report.capped.viewport;
     await runMotion(chrome, temp, page, 2560, windowOverhead);
     await runMotion(chrome, temp, page, 1440, windowOverhead);

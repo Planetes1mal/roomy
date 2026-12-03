@@ -95,12 +95,17 @@
                 const version = document.getElementById('extensionVersion')?.textContent;
                 if (!version || !document.querySelector('#presetsTable tr')) return null;
                 return { version, shared:typeof widerGeminiSettings.normalizeStorage === 'function',
-                    links:[...document.querySelectorAll('#siteLinks a')].map(a => a.href),
+                    links:[...document.querySelectorAll('#siteLinks a')].map(a => ({url:a.href, label:a.firstChild.textContent})),
+                    openSiteLabel:chrome.i18n.getMessage('helpOpenSite'),
+                    reviewUrl:document.querySelector('[data-i18n="helpReviewLink"]').closest('a').href,
                     styles:[...document.styleSheets].some(sheet => sheet.href && sheet.cssRules.length > 0) };
             })()`, 'The popup help link should load its shared helper and help script');
             assert.strictEqual(help.version, `v${expected.version_name || expected.version}`);
             assert.strictEqual(help.shared, true);
-            assert.deepStrictEqual(help.links, plain(widerRoomySites.sites.map(site => site.url)), 'Help links every registered site');
+            assert.deepStrictEqual(help.links, plain(widerRoomySites.sites.map(site => ({
+                url:site.url, label:help.openSiteLabel.replace('{site}', site.name)
+            }))), 'Help links every registered site in the interface language');
+            assert.strictEqual(help.reviewUrl, 'https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed/reviews');
             assert.strictEqual(help.styles, true, 'Packaged help stylesheet should load');
             const helpId = helpSession.sessionId;
             const click = async selector => {

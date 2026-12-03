@@ -207,7 +207,6 @@
             });
         } finally {
             enabled.forEach(name => document.body.classList.add(name));
-            // Measuring at native size can move the viewport even with scroll anchoring enabled.
             if (scroller && Math.abs(scroller.scrollTop - scrollTop) > 0.5) {
                 scroller.scrollTo({ top: scrollTop, behavior: 'instant' });
             }

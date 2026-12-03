@@ -66,8 +66,8 @@ for (const file of [...registry.CORE_JS, ...registry.CORE_CSS]) assert.ok(exists
 
 assert.deepStrictEqual(manifest.host_permissions, plain(registry.required().flatMap(site => site.matches)), 'required hosts');
 assert.deepStrictEqual(manifest.optional_host_permissions, plain(registry.optional().flatMap(site => site.matches)), 'optional hosts');
-assert.ok(!manifest.permissions.includes('tabs'), 'tabs permission would add a browsing-history warning');
-assert.deepStrictEqual(manifest.permissions, ['storage', 'scripting', 'activeTab'], 'permissions stay as they are');
+assert.deepStrictEqual(manifest.permissions, ['storage', 'scripting', 'activeTab'],
+    'storage, injection and toolbar access must keep the existing install warnings');
 assert.deepStrictEqual(manifest.content_scripts, plain(registry.required().map(site => {
     const script = registry.getContentScript(site.id);
     return { matches: script.matches, js: script.js, css: script.css, run_at: script.runAt };

@@ -16,7 +16,6 @@ node_modules/
 AGENTS.md
 CONTEXT.md
 .superpowers/
-# Publish reusable tests; keep local diagnostics and experimental scripts private.
 tests/*
 !tests/*.test.js
 !tests/e2e/
@@ -33,6 +32,4 @@ tests/e2e/*
 !tests/e2e/fixtures/
 docs/action-plan-status.md
 
-# Local working files (notes, screenshots, tools) stay in local/; only the public files listed in
-# tests/repository-files.test.js belong in the repository.
 local/

@@ -24,8 +24,6 @@
             const pair = ctx.findVisible(selectors.pair, scroll);
             const column = pair || ctx.findVisible(selectors.overview, scroll);
             if (!column) return { kind: 'unknown' };
-            // Each pair has identical horizontal bounds. Use one for rail placement,
-            // and the whole transcript for turn discovery as older history is prepended.
             return { kind: pair ? 'chat' : 'home', root: scroll, column, scroll, footer, pane,
                 widthOwners: [{ element: pane, strategy: 'variable' }] };
         },
@@ -35,7 +33,6 @@
             }));
         },
         navigation: { topInset: 8, bottomInset: 8, scrollInset: 16 },
-        // NotebookLM replaces the pane when switching between columns and tabs.
         watch: { markers: selectors.markers, beforePaint: true }
     });
 })();

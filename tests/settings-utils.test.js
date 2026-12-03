@@ -48,10 +48,43 @@ assert.ok(utils, 'settings utils are exposed');
     assert.strictEqual(normalized.chatWidthSetting.unit, 'percent');
     assert.strictEqual(utils.getWidthCssValue(normalized.chatWidthSetting), '95vw');
     assert.strictEqual(normalized.legacyChatWidth, 1000);
-    assert.strictEqual(utils.normalizeWidthSetting({ value: 2000, unit: 'px' }, {
-        ...utils.DEFAULTS,
-        widthMax: 1425
-    }).value, 1425, 'rounding must not exceed a custom range limit');
+}
+
+for (const [unit, limits] of [['px', utils.PX_RANGE], ['percent', utils.PERCENT_RANGE]]) {
+    for (const min of [limits.min, limits.min + 1, limits.min + 0.5]) {
+        for (const max of [min + 1, min + limits.step * 2.5, limits.max - 1, limits.max]) {
+            const ranges = unit === 'px' ? { widthMin: min, widthMax: max } : { widthPercentMin: min, widthPercentMax: max };
+            const inputs = [min - limits.step, min, min + 0.5, (min + max) / 2, max - 0.5, max, max + limits.step];
+            let previous = -Infinity;
+            for (const input of inputs.sort((a, b) => a - b)) {
+                const result = utils.normalizeWidthSetting({ value: input, unit }, ranges);
+                const label = JSON.stringify({ unit, min, max, input, result });
+                assert.strictEqual(result.unit, unit, label);
+                assert.ok(result.value >= min && result.value <= max, label);
+                assert.ok(result.value >= previous, label);
+                assert.strictEqual(utils.normalizeWidthSetting(result, ranges).value, result.value, label);
+                previous = result.value;
+            }
+        }
+    }
+}
+
+for (const site of utils.SITE_IDS) {
+    for (const unit of ['px', 'percent']) {
+        for (const input of [0, 49, 75, 1025, 6000]) {
+            const stored = { chatWidth: 1350, chatgptReadingSettings: { messageFontSize: 150 } };
+            const current = utils.normalizeSiteSettings(stored, site);
+            const requested = { ...current, chatWidthSetting: { value: input, unit } };
+            const written = { ...stored, ...utils.getSiteWidthStoragePayload(requested, site) };
+            const restored = utils.normalizeSiteSettings(written, site);
+            assert.deepStrictEqual(restored.chatWidthSetting, utils.normalizeWidthSetting(requested.chatWidthSetting, current));
+            assert.strictEqual(restored.messageFontSize, current.messageFontSize);
+            for (const other of utils.SITE_IDS.filter(id => id !== site)) {
+                assert.deepStrictEqual(utils.normalizeSiteSettings(written, other), utils.normalizeSiteSettings(stored, other),
+                    JSON.stringify({ site, other, unit, input }));
+            }
+        }
+    }
 }
 
 {
@@ -326,6 +359,26 @@ assert.ok(utils, 'settings utils are exposed');
     const restoring = { state: 'restoring', snapshot, pending: { from: values, to: snapshot } };
     assert.strictEqual(utils.reconcileUndoRecord(restoring, snapshot, 'chatgpt').record, null);
     assert.strictEqual(utils.reconcileUndoRecord(restoring, values, 'chatgpt').record.state, 'ready');
+}
+
+for (const site of utils.SITE_IDS) {
+    const stored = { chatWidth: 1350 };
+    const initial = utils.normalizeSiteSettings(stored, site);
+    const snapshot = utils.getTaskManaged(initial, site);
+    for (const task of Object.keys(utils.TASK_PRESETS[site])) {
+        const label = `${site}: apply and restore ${task}`;
+        const target = utils.getTaskValues(site, task, initial);
+        const applied = { ...stored, ...utils.getTaskPatch(stored, site, target) };
+        const actual = utils.getTaskManaged(utils.normalizeSiteSettings(applied, site), site);
+        const applying = { state: 'applying', snapshot, pending: { from: snapshot, to: target } };
+        const ready = utils.reconcileUndoRecord(applying, actual, site).record;
+        assert.deepStrictEqual(plain(ready), { state: 'ready', snapshot: plain(snapshot) }, label);
+        const restoring = { state: 'restoring', snapshot, pending: { from: actual, to: snapshot } };
+        const restored = { ...applied, ...utils.getTaskPatch(applied, site, ready.snapshot) };
+        const settings = utils.normalizeSiteSettings(restored, site);
+        assert.deepStrictEqual(settings, initial, label);
+        assert.strictEqual(utils.reconcileUndoRecord(restoring, utils.getTaskManaged(settings, site), site).record, null, label);
+    }
 }
 
 {

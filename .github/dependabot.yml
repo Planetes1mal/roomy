@@ -1,6 +1,5 @@
 version: 2
 updates:
-  # Keep the workflow actions current; all updates arrive together in one monthly pull request.
   - package-ecosystem: github-actions
     directory: /
     schedule:

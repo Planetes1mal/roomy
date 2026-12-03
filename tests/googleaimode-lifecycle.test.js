@@ -77,7 +77,6 @@ function page(beforePaint) {
     };
 }
 
-// Storage can finish on either side of mounting the parser-created document element.
 for (const storedFirst of [true, false]) {
     const p = page(true);
     assert.equal(p.observers.length, 1);

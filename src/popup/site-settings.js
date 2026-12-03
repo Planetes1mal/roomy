@@ -15,7 +15,6 @@ function previewGoogleWidth(setting) {
         const session = { port, setting, timer: null };
         widthPreview = session;
         port.onDisconnect.addListener(() => {
-            // A freshly navigated or older tab may have no preview receiver.
             void chrome.runtime.lastError;
             clearTimeout(session.timer);
             session.port = null;
@@ -29,7 +28,6 @@ function previewGoogleWidth(setting) {
             try {
                 session.port?.postMessage(session.setting);
             } catch {
-                // A navigating tab can disconnect before the onDisconnect event arrives.
                 session.port = null;
             }
         }, 32);
