@@ -16,10 +16,10 @@
 
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-popup-sites-'));
     const extension = path.join(temp, 'extension');
-    fs.cpSync(source, extension, {
-        recursive: true,
-        filter: file => !/(^|[\\/])(\.git|\.claude|local|tests|node_modules)([\\/]|$)/.test(path.relative(source, file))
-    });
+    fs.mkdirSync(extension);
+    for (const entry of ['manifest.json', 'src', '_locales', 'icons']) {
+        fs.cpSync(path.join(source, entry), path.join(extension, entry), { recursive: true });
+    }
     const extensionManifestPath = path.join(extension, 'manifest.json');
     const extensionManifest = JSON.parse(fs.readFileSync(extensionManifestPath, 'utf8'));
     delete extensionManifest.background;
