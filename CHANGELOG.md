@@ -4,6 +4,12 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## 3.4.2 (2026-12-02)
+
+- Fixed a false warning on Gemini that said the page was running an older version of Roomy when message navigation was on.
+- Restored the selected width on Claude's new-chat page and kept message navigation visible beside narrow Artifacts panels, including when a scrollbar takes up space.
+- If Roomy has access to a site but its page script is missing, opening the popup can now restore the controls without reloading the tab. This fixes missing page status and inactive width settings on sites such as NotebookLM.
+
 ## 3.4.1 (2026-11-27)
 
 - The extension now has a shorter name and summary in all six languages. The store description links to the full list of supported sites.

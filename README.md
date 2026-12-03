@@ -7,7 +7,7 @@ Formerly **Wider Gemini**.
 A Chrome extension for adjusting the width and reading layout of Gemini, ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM conversations. Each site remembers its own settings.
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Install-4285F4)](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=en)
-[![GitHub Release 3.4.1](https://img.shields.io/badge/release-v3.4.1-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v3.4.1)
+[![GitHub Release 3.4.2](https://img.shields.io/badge/release-v3.4.2-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v3.4.2)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 Both screenshots show the same full Gemini conversation at the same window size. The chat width is 700 px on the left and 1200 px on the right.
@@ -33,7 +33,7 @@ Settings are saved automatically, and changes apply to open pages for the select
 
 Open the [Chrome Web Store listing](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=en) and click **Add to Chrome**. If you already use Wider Gemini, Chrome updates it to Roomy automatically and keeps your settings.
 
-GitHub releases and Chrome Web Store updates can follow different schedules. For version 3.4.1, use the matching GitHub release below.
+GitHub releases and Chrome Web Store updates can follow different schedules. For version 3.4.2, use the matching GitHub release below.
 
 <details>
 <summary>Manual installation</summary>
