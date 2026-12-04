@@ -205,7 +205,7 @@
         }
 
         return presets.map((preset, index) => {
-            const sourceUnit = preset && preset.unit ? normalizeUnit(preset.unit) : normalizedUnit;
+            const sourceUnit = preset?.unit ?? normalizedUnit;
             const source = sourceUnit === normalizedUnit ? preset : defaults[index];
             return normalizePreset(source, index, ranges, normalizedUnit);
         });

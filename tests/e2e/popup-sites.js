@@ -220,6 +220,19 @@
         await withBrowser(async ({ openPopup }) => {
             let popup = await openPopup();
             await popup.ready("!document.getElementById('siteListView').hidden");
+            const blockedConnection = await popup.evaluate(`new Promise(resolve => {
+                const url = 'http://127.0.0.1:1/';
+                const timer = setTimeout(() => resolve(false), 2000);
+                document.addEventListener('securitypolicyviolation', event => {
+                    if (event.effectiveDirective === 'connect-src' && event.blockedURI === url) {
+                        clearTimeout(timer);
+                        resolve(true);
+                    }
+                });
+                fetch(url).catch(() => {});
+            })`);
+            assert(blockedConnection, 'Extension pages must restrict connections to bundled resources with connect-src');
+            console.log('PASS: Chrome blocked the off-origin popup request with connect-src');
             let list = await popup.evaluate(LIST_STATE);
             assert.strictEqual(list.view, 'list', 'opens the list away from a supported site');
             assert.deepStrictEqual(list.yours, ['gemini'], 'required sites are in "your websites"');

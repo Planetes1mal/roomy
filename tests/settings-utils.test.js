@@ -118,14 +118,18 @@ for (const site of utils.SITE_IDS) {
 {
     const normalized = utils.normalizeStorage({
         presets: [
-            { id: 'p1', nameKey: 'btnNarrow', value: 800, unit: 'px' },
+            { id: 'p1', name: 'Desk', width: 850 },
             { id: 'p2', nameKey: 'btnDefault', value: 1000, unit: 'px' },
-            { id: 'p3', nameKey: 'btnWider', value: 1200, unit: 'px' },
+            { id: 'p3', name: 'Wrong unit', value: 1550, unit: 'em' },
             { id: 'p4', nameKey: 'btnUltra', value: 70, unit: 'percent' },
             { id: 'p5', nameKey: 'btnInsane', value: 2000, unit: 'px' }
         ]
     });
 
+    assert.strictEqual(normalized.presetsByUnit.px[0].value, 850, 'a legacy shortcut without a unit keeps its pixel width');
+    assert.strictEqual(normalized.presetsByUnit.px[0].name, 'Desk');
+    assert.strictEqual(normalized.presetsByUnit.px[2].value, 1200, 'an unknown unit restores just this shortcut');
+    assert.strictEqual(normalized.presetsByUnit.px[2].name, undefined);
     assert.strictEqual(normalized.presetsByUnit.px[3].value, 1350);
     assert.strictEqual(normalized.presetsByUnit.px[3].unit, 'px');
     assert.strictEqual(normalized.presetsByUnit.percent[1].value, 70);

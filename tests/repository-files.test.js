@@ -16,7 +16,9 @@ const PUBLIC = [
     /^tests\//,
     /^icons\/(icon(16|48|128)\.png|icon\.svg|icon16\.svg|render-icons\.cjs)$/,
     /^scripts\/(package\.ps1|test\.js)$/,
-    /^docs\/(PRIVACY\.md|engineering\.md|guides\/reading-layout(\.zh-TW)?\.md|i18n\/README\.zh-TW\.md|images\/conversation-(before|after)\.png)$/
+    /^docs\/(PRIVACY\.md|engineering\.md|guides\/reading-layout(\.zh-TW)?\.md|i18n\/README\.zh-TW\.md)$/,
+    /^docs\/images\/(conversation-(before|after)\.png|settings-injection\.svg)$/,
+    /^docs\/images\/readme\/width-(700|1200)-(light|dark)\.png$/
 ];
 
 const listed = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });

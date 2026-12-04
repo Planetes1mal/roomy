@@ -1,73 +1,42 @@
 # Engineering and compatibility
 
-Roomy (formerly Wider Gemini) adjusts the conversation width and reading layout of AI chat websites. It is a Manifest V3 extension with no runtime dependencies, server, or build step. Its source, tests, and release packager are kept together so layout fixes can be reproduced.
+Roomy is a Manifest V3 extension. Its site adapters share settings, injection and layout code.
 
 ## Site registry
 
-[sites.js](../src/shared/sites.js) is the only list of supported websites. Each record names the site (`id`, `name`, `url`, `matches`), its permission type (`access: required` for Gemini, `optional` for every other site), the version it joined (`since`), how its page script runs (`runtime: core` for the shared core plus an adapter, `legacy` for the standalone Gemini and ChatGPT scripts), its storage codec, the capabilities the popup may show (`width`, `navigation`, `reading`, `userFullWidth`, `codeWrap`) and its task presets. The popup, the help page, `background.js`, the settings layer and the tests read the registry instead of hard-coding site names; `tests/sites.test.js` checks it against `manifest.json`, the storage keys, the packaged files and the fixtures.
+The [site registry](../src/shared/sites.js) drives the popup, help page, site permissions and settings. Gemini and ChatGPT have standalone content scripts. Other sites use the shared core and a site adapter.
 
-Storage keys follow one rule per site: `<id>Enabled`, `<id>MessageNavigationEnabled`, `<id>WidthSettings`, `<id>ReadingSettings` in `storage.sync`, and `<id>TaskPresetUndo`, `<id>IntroPending` in `storage.local`. ChatGPT's keys already match. Gemini keeps its original top-level fields and `taskPresetUndo`; its `gemini-legacy` codec in `settings-utils.js` reads and writes those keys, so the rest of the code only sees one site-settings object per site. Keys are never renamed or migrated: `storage.sync` is shared with other devices that may still run an older version.
+Chrome syncs settings between devices that may run different Roomy versions. Each site keeps its original storage keys. Gemini's `gemini-legacy` codec exposes its top-level fields and `taskPresetUndo` through the same interface as the other sites.
 
-Adding a site means one registry record, one adapter under `src/content/sites/`, one fixture folder under `tests/e2e/fixtures/<id>/`, the host in `manifest.json`'s `optional_host_permissions`, and documentation. The popup site list, background, settings layer and packager use the registry directly. Keep site names out of the manifest title. Each localized description may mention up to five supported sites, once each. Link to the full list of supported sites in the store listing.
+See [Contributing](../CONTRIBUTING.md#run-the-extension) for the files to add for a new site.
 
 ## Settings and injection
 
-```mermaid
-flowchart TD
-    Popup[Popup controls] --> Normalize[settings-utils.js]
-    Normalize --> Storage[chrome.storage.sync]
-    Popup --> Message[Message open tabs for the selected site]
-    Storage --> Change[storage.onChanged]
-    Message --> Content[Site-specific content script]
-    Change --> Content
-    Content --> Layout[CSS variables and scoped layout styles]
-    Manifest[Manifest content_scripts] --> Content
-    Startup[Service worker startup / install] --> Check[Check isolated-world loaded flag]
-    Check -->|Missing| Inject[Inject manifest CSS and JS]
-    Inject --> Content
-```
+![Popup messages and synced settings converge on the site content script. The service worker restores missing scripts before Roomy applies the layout.](images/settings-injection.svg)
 
-[settings-utils.js](../src/shared/settings-utils.js) normalizes stored widths, units, presets, density, text size, and language, and resolves each site's keys through the registry. Gemini keeps its existing top-level storage fields; every other site's width, unit, ranges, and presets live in `<id>WidthSettings`, and its font size, density, manual spacing, and user-message full width live in a separate `<id>ReadingSettings` object, so writing the width object never erases them; only sites with the `codeWrap` capability have a code-wrap field. `<id>Enabled` is the per-site Enable switch, independent of `widthEnabled`. The site and width switches default to on. An explicit `false` turns off its corresponding switch. An existing width-off preference still affects only width. Gemini code wrapping and full-width user messages default to off. `normalizeSiteSettings(stored, site)` returns one site's complete view. Popup writes use allowlisted patches (`getSiteReadingPatch` merges the latest stored reading values), so a partial edit is never normalized into a full object that overwrites other fields. Task presets come from `TASK_DEFINITIONS` and each site's `tasks` list; their one-step undo records (`<id>TaskPresetUndo`, `taskPresetUndo` for Gemini, in local storage) are per site, and an undo record carries an apply/restore pending state that is reconciled against the actual saved values when the popup reopens.
+The [settings layer](../src/shared/settings-utils.js) keeps the site switch, width and reading preferences independent. Older installations may have width switched off while reading settings remain active. The popup merges partial edits with the latest stored values. Each site's undo record stays on the current device. If the popup closes during a task preset change, it compares the pending record with the saved settings when it reopens.
 
-On a supported site, the popup opens that site's settings. Elsewhere it lists sites under "Your websites" (required or granted access) and "Websites you can add" (optional access still to grant). The popup saves a change and sends it to that site's open tabs. Each content script also watches its own storage keys, so applying the same setting twice must give the same result.
+An open tab can receive the same edit twice, once from the popup and once from `storage.onChanged`. Applying it twice must leave the same layout.
 
-Width changes still send the fields that older content scripts understand. For changes to the site switch, reading settings, or task presets, the popup sends `updateSiteEnabled`, `updateReadingSettings`, or `refreshSettings`. These protocol-2 notifications tell the content script to read the latest saved values. If an older script does not acknowledge protocol 2, the popup shows a notice and leaves the page open.
+Width updates keep the fields understood by older content scripts. Protocol 2 tells the script to read the saved settings after other changes. If an older script cannot acknowledge the update, the popup shows a notice and leaves the page open.
 
-If a tab has no receiver when the popup reads its status or sends a change, the worker checks site access. For a granted optional site it restores any missing registration. It injects missing scripts into matching open tabs, and each new script reads the saved settings without reloading the page. The popup retries a failed status read once after recovery.
+When a tab has no receiver, the worker checks site access before restoring the registration or injecting a missing script. The injected script reads the saved settings. The popup retries a failed status read once.
 
-After updating the files of an unpacked extension, reload the extension in Chrome to activate the new service worker and site registry.
+`getLayoutStatus` reports the layout recognized in the selected tab. A late reply from a different tab or site must not replace that status. The legacy `enabled` response still means width is enabled. Protocol 2 reports site and width switches separately.
 
-The popup asks `getLayoutStatus` on opening a site page and on pause/resume. It displays a page-status notice only when the current tab belongs to the selected site; delayed replies are checked against the current site and tab before display. Unsupported or still-loading pages are not presented as successfully widened. Protocol 2 responses report `siteEnabled`, `widthEnabled`, and `pauseReason` separately; the legacy `enabled` field keeps its width-switch meaning. This status describes recognized layout structure, not acceptance of every page feature or platform. No notice is inserted into the webpage.
+During browser or installed-app startup, a page can load before the worker. To avoid missing the page or injecting twice, the worker checks the site's loaded flag before injecting into an open tab. It skips discarded tabs.
 
-Normally Chrome injects the manifest's content scripts on navigation. During browser or installed-site app startup, a page can be ready before the extension. `background.js` processes each site's script definition from the registry and checks its isolated-world loaded flag (`widerGeminiContentLoaded`, `widerChatgptContentLoaded`, or `widerCoreContentLoaded` for core sites). It injects only that definition's CSS and JS when missing. Discarded tabs are skipped. Content-script guards keep repeated injection from installing duplicate listeners or observers.
+After an update or extension reload, an open tab can retain an old script with an invalid extension context. The new script sends the site's takeover event before it starts listening. The old instance removes its observers, listeners, rail and padding. It leaves width and reading styles for the new instance. Without takeover, open tabs gained a rail after every update.
 
-When Chrome updates or reloads the extension, content scripts already running in open tabs stay alive with an invalid extension context, while the worker injects the new version into a fresh isolated world. Each site script therefore dispatches a site-specific takeover event when it starts and only then listens for it. An earlier instance that receives the event, or that finds its extension context invalid during a page change, stops its observers and listeners, removes its navigation rail and restores the padding it added; width and reading styles are left for the new instance. Without this, open tabs showed one extra navigation rail per update until they were reloaded.
+Making new hosts optional preserves the permission warning users accepted for Gemini in 2.8.0. Chrome requires a user gesture to request access. The popup requests only the selected site's hosts directly in the **Allow** click handler. The worker registers the script after a grant and unregisters it after revocation. The alternative toolbar access button depends on the desktop Extensions Menu Access Control feature.
 
-Every site except Gemini is an optional host permission, so Chrome's permission warnings stay identical to Gemini-only 2.8.0 and updates do not disable the extension. Each optional site is granted and revoked on its own: after access is granted, `background.js` registers that site's persistent content script (id `wider-<id>`) and injects its open tabs without reloading; revoking access unregisters it. Chrome only accepts `chrome.permissions.request` from a user gesture, so the extension cannot show the permission prompt by itself; the popup's Allow buttons call it directly in the click handler and request only that site's hosts. On a new install the worker sets `<id>IntroPending` for every optional site in local storage, shows a **NEW** badge and calls `chrome.action.openPopup()`; an update sets the flag and badge only for optional sites whose `since` version is later than the previous version, without opening anything. The popup reads and clears every flag and the badge on opening, marks sites introduced by an update as new in the list for that opening, and on a site page shows a "New: … supported" line that leads to the list. The badge is restored on browser startup while a flag for an ungranted site remains, and granting a site clears its flag. Chrome's toolbar host-access requests (`permissions.addHostAccessRequest`) would be a closer fit, but their toolbar button only exists when the Extensions Menu Access Control feature is enabled, which is off by default on desktop.
-
-The extension requests `storage`, `scripting`, `activeTab`, required access to `gemini.google.com`, and optional access to the other registered hosts; startup injection does not require the browsing-history `tabs` permission. See [manifest.json](../manifest.json), [background.js](../src/background.js), [gemini-content.js](../src/content/gemini-content.js), and [chatgpt-content.js](../src/content/chatgpt-content.js).
+The worker announces optional sites that still need access. On a fresh install it asks Chrome to open the popup. On an update it uses the registry's `since` value to identify newly available sites and shows a badge for them.
 
 ## Core runtime and site adapters
 
-Sites added since 3.1 use the [shared core](../src/content/core/) extracted from the standalone ChatGPT content script.
+Sites added since 3.1 use the [shared core](../src/content/core/), originally extracted from the ChatGPT script. Start with the [reference adapter](../tests/e2e/fixtures/reference/adapter.js) and its [fixture](../tests/e2e/fixtures/reference/page.html). Keep the adapter's named selectors together so a structure capture can check them against the live site.
 
-- `runtime.js` checks the loaded flag and dispatches `wider-core-takeover` to retire an older instance. It reads settings, handles `storage.onChanged`, protocol-2 messages and `getLayoutStatus`, and watches for relevant DOM changes, navigation and resizes.
-- `width.js` marks width owners, measures the available width, reserves space for navigation, and restores inline properties the extension still owns.
-- `reading.js` samples native typography with Roomy's reading rules temporarily disabled. It applies font size, automatic density, manual spacing and full-width user messages, including as content streams in.
-- `navigation.js` passes message turns, pane bounds and gutters to `message-navigation.js`.
-
-`core.css` uses `html[data-wgx-site]`, the classes `wider-core-active`, `wider-width-active` and `wider-nav-gutter`, and the attributes `data-wgx-width`, `data-wgx-font`, `data-wgx-line`, `data-wgx-space` and `data-wgx-full-path`. Its custom properties use the `--wgx-*` prefix. The legacy scripts keep their `wider-gemini-*`, `wider-chatgpt-*` and `data-wgc-*` identifiers.
-
-Each site adapter in `src/content/sites/<id>.js` calls `window.widerRoomyCore.defineSite({...})` and can supply a matching CSS file. Keep the named `selectors` in one object so a structure capture can check each one.
-
-- `discover(ctx)` identifies the visible surface. It returns `kind` (`chat`, `home`, `notApplicable` or `unknown`), plus `root`, `column`, `scroll`, `footer` and `widthOwners`.
-- `reading` identifies the assistant body, the user bubble and any site-specific exclusions.
-- `navigation` sets the pane insets. Optional `turns`, `turnKey` and `turnText` describe the messages used for navigation.
-- `watch` lists the markers and attributes that trigger rediscovery. An adapter can override individual steps with `hooks`, including `isExcluded`, `fullPath`, `afterSync` and `retire`.
-
-The core provides `findVisible`, `scrollOwner` and `findWidthOwner`. The last walks up from the message body to find the first ancestor whose native `max-width` is narrower than its parent.
-
-Width uses one of three strategies per owner. `maxWidth` (default) measures the owner's padding and box model and lets `core.css` replace its `max-width` with the requested width, capped at the measured available width minus the navigation gutter; `width` does the same for sites that limit with `width`; `variable` leaves the rule to the adapter's own CSS, which can share a width variable across elements (ChatGPT's `--thread-content-max-width` pattern). Unknown structures keep their native width and the popup reports the status. `tests/e2e/sites.js` loads every core site's fixture from `tests/e2e/fixtures/<id>/` (a stripped page rebuilt from a structure capture, `expected.json` with its turn count and insets, and an optional `extra.js` for site-specific checks) and runs the shared scenario or a site-specific scenario covering the supported capabilities: px and % width, capping, composer alignment, font/density/manual spacing boundaries, protected code, tables and controls, user full width gated by width, streamed content, navigation placement, jumps and gutters, home and native-only pages, unrecognized structure, pause, resume and takeover by a newer instance. A synthetic `reference` fixture exercises the core itself.
+Choose the width strategy that matches the site's own rule. `maxWidth` and `width` use the measured space after padding and the rail gutter. Use `variable` when the site shares a CSS variable across messages and the composer. Unrecognized pages keep their native layout. [Site fixtures](../tests/e2e/fixtures/) pair a stripped page with expected measurements and optional site-specific checks.
 
 ### Claude
 
@@ -121,73 +90,29 @@ Gemini can limit width at several nested message containers. Changing the outer 
 
 The [2.5.0 release](../CHANGELOG.md) documents the startup and duplicate-initialization fixes. [PR #10](https://github.com/Planetes1mal/roomy/pull/10) and the 2.6.0 release document the later message-width compatibility work.
 
-Width styles are enabled only after saved settings have loaded, widening is on, and the site's known layout structure is present. Gemini recognizes its conversation or inner-input containers; ChatGPT requires the observed native width-owner class plus the transcript/footer pair or home composer. Unknown structures keep their native width rather than falling back to broad selectors. Pausing removes the width activation class and restores inline properties still owned by the extension, including their prior priorities. It preserves values subsequently written by the site. Saved width settings and presets are retained, and reading settings remain independent. The Enable switch goes further: it removes the site-active class that gates every extension rule, including Gemini's default code-nowrap override, clears measured reading markers, and leaves content inserted while paused untouched. Resuming samples native metrics again.
+Apply width after stored settings load and the site exposes a recognized conversation or composer. When pausing, restore only inline values Roomy still owns, including their priorities. The site may already have written new values. Pausing the whole site also disables reading rules and clears measured markers so resume samples the current native layout.
 
 ChatGPT uses separate content-script files. Its CSS overrides `--thread-content-responsive-max-width` only on identified conversation and composer width owners under `main`. This reuses ChatGPT's native `--thread-content-max-width` → `--thread-body-max-width` calculation and inline padding. The requested content width is capped to the available parent width minus that padding; native width variables are not overridden on `:root` or `body`.
 
-The transcript scroll area can reserve a stable scrollbar gutter while its absolutely positioned footer spans the gutter. A `ResizeObserver` watches the actual transcript parent and supplies its measured width to the matching footer through `--wg-chatgpt-available-width`, keeping their available-width limits aligned. A filtered `MutationObserver` rechecks known containers when they are added, removed, or replaced, or when their identifying classes/data attributes change. Losing a required marker deactivates widening; a later recognized mount can resume it. These observers do not restyle attachments or drag-and-drop overlays.
+ChatGPT can reserve a scrollbar gutter for the transcript while its absolutely positioned footer spans the gutter. Roomy measures the transcript parent and gives the matching footer the same available width. If the recognized markup disappears after navigation, both return to native sizing.
 
-ChatGPT reading controls record the native font size, line height, and margins of text owners inside assistant bodies (`[data-markdown-text-style="assistant-message"]`, or the older role-based `.markdown`) and user bubbles (`[data-user-message-bubble]`, or the older role-based bubble). Inside a user bubble, any element that directly holds text is a text owner, so changing inner class names does not break recognition. Sampling runs with the extension's own rules temporarily disabled. The assistant body root is never resized, so embedded controls with `font: inherit` keep their size. Font scaling applies to prose, headings, list items, table cells, and code text; density and manual spacing compress only prose line boxes and prose block margins. Code lines and table rows keep their native line height, scaled only with font size, and formula internals, buttons, editors, dialogs, and the composer are excluded. The default values produce no override. User-message full width walks up from the bubble, skipping `display: contents` wrappers, and marks each element narrower than the measured conversation column; it applies only while width is effective. Content status reports reading recognition (`reading.status`) separately from width, and the popup shows a notice when non-default reading settings meet an unrecognized message layout. ChatGPT code wrapping is left entirely to its native per-block button.
+ChatGPT's assistant body contains controls with `font: inherit`. Roomy samples native typography with its own rules disabled and scales the text owners inside each message, leaving the body root alone. Inside user bubbles it recognizes elements that directly hold text across class-name changes. Density affects prose spacing. Code lines and table rows retain their proportions, and ChatGPT keeps its native wrap button. The popup can report an unrecognized reading layout independently of width.
 
 ChatGPT first discovers the **visible** chat surface: ordinary chat (transcript + footer), Dots (`.message-list` + composer width owner inside `.thread-pane`), Page quick chat, the home composer, or a native-only Space/Page surface. Cached routes stay connected with zero size after SPA navigation, so every owner must be visible, and width markers (`data-wgc-width`) are written only on the current owners; the CSS keys off that marker instead of global selectors. Reading measurement and observation are limited to the active chat and resampled after a surface change. Dots renders both roles with the same Markdown renderer, so roles come from the outer `.message-row` (`.self` with message content; call rows have none). Status reports `surface.kind` and per-capability results, and native-only surfaces are `notApplicable` rather than unsupported.
 
-[message-navigation.js](../src/content/message-navigation.js) is a site-neutral rail: sites pass recognized user turns, the actual scroll container and pane bounds. It rebuilds buttons only when the set of turns changes, computes jumps from element rects and clamps them to the container's real range, and removes itself on pause, when navigation is off, or when fewer than two turns remain. The range follows the layout of the actual scroll container: an ordinary column scrolls from 0 up to its scrollable height, and a `column-reverse` container scrolls from the negated height up to 0, with a negative `scrollTop`. The ChatGPT demo conversation in the 2026-11-20 structure capture scrolled in the ordinary direction; the reverse layout remains supported and `e2e/navigation-surfaces.js` covers it. Long conversations show at most 20 ticks around the current message. Sites can load earlier history while a smooth jump is still scrolling, which pushes the target away; for five seconds after a jump the rail realigns the target once scrolling stops whenever the content height has changed, and any wheel, touch, key or pointer input in the conversation cancels this. When the column would leave less than 24px beside the pane edge, the site narrows the column symmetrically by only the missing amount and releases it when the rail goes away.
+The [navigation rail](../src/content/message-navigation.js) needs the site's actual scroll container. The ChatGPT demo used ordinary scrolling in the 2026-11-20 capture. Other layouts use `column-reverse`, where scrolling up produces a negative `scrollTop`. Loading earlier history during a smooth jump moves the target. The rail realigns it after scrolling stops and cancels the correction on user input. It reserves a gutter only when the pane lacks room beside the column.
 
 Keep native attachment, menu, preview, Canvas, and floating-composer layouts outside those overrides. Do not add global native-variable changes or generic `form`, `section`, table, dialog, or overlay width rules. A new live DOM variant needs observed evidence before adding another selector.
 
 ## Reproduce the automated checks
 
-Internal checks require Node.js 24, plus Chrome for browser checks. No npm packages or release ZIP are required.
+See [Contributing](../CONTRIBUTING.md#run-the-existing-checks) for local setup and the [test workflow](../.github/workflows/test.yml) for the commands CI runs. To check a release ZIP, run `node tests/e2e/package-load.js <extracted-directory>` against the extracted files.
 
-```sh
-node scripts/test.js --skip-packaging
-node tests/e2e/message-width.js
-node tests/e2e/chatgpt-reading.js
-node tests/e2e/reading-scroll.js
-node tests/e2e/navigation-surfaces.js
-node tests/e2e/sites.js
-node tests/e2e/popup-sites.js . local/popup-sites-check
-```
-
-`WG_CHROME` selects the browser executable; the local default is Chrome's standard Windows installation path. The layout script prints the temporary fixture directory and retains the synthetic HTML and measurements for inspection.
-
-For full release validation, `node scripts/test.js` also runs packaging tests and needs PowerShell 7 or Windows PowerShell 5.1. `WG_POWERSHELL` overrides the default executable, `powershell.exe` on Windows and `pwsh` elsewhere. Three Windows jobs run in parallel on Node 24 with the preinstalled Chrome. One runs unit, packaging and popup tests. The second checks width, reading and navigation. The third runs all site adapter fixtures. Release packaging waits for all three.
-
-| Check | What it establishes |
-|---|---|
-| `sites.test.js` | Registry fields, exact manifest permissions and hosts, static scripts, storage-key uniqueness, packaged files, fixtures for core sites, `storage.sync` size estimate |
-| `settings-utils.test.js` | Width limits and rounding in both units, legacy settings, per-site storage isolation, task application and interrupted undo |
-| `gemini-content-lifecycle.test.js` | Single initialization, repeated injection, and late injection |
-| `googleaimode-lifecycle.test.js` | Early observation and layout detection on Google AI Mode pages |
-| `background.test.js` | Startup injection, discarded tabs, per-tab failures and new-site notices. Exercises permission changes, concurrent popup recovery and revocation during registration. |
-| `locales.test.js` | Identical keys in all six locales, preserved placeholders, store/manifest length limits, and no missing or unused keys in any file under `src/` |
-| `repository-files.test.js` | Every tracked path matches a public rule: an exact file name, a directory such as `src/` or `tests/`, or a pattern. Local working files stay in the ignored `local/` folder |
-| `release-package.test.js` (full suite only) | RC/stable tags, exact release notes, directory-rule ZIP contents including every registry file, and failed-build behavior |
-| `e2e/message-width.js` | Real-browser measurements on synthetic message trees: px/%, nested width limits, late messages, response headers and loading states, table scrolling, code wrapping, media and input sizes, and protected overlay content |
-| `e2e/chatgpt-reading.js` | Real-browser measurements on stripped ChatGPT markup: font/density/manual spacing boundaries, protected code/table/controls, user full width gated by width, native wrap, streamed content, pause restoration, and fresh resampling on resume |
-| `e2e/reading-scroll.js` | Six cases per layout check that sampling a new paragraph at 200% font and full density preserves both `scrollTop` and a visible paragraph's position in the viewport. Covers Gemini, ChatGPT in both scroll directions, Claude and DeepSeek, with scroll anchoring and smooth scrolling. |
-| `e2e/navigation-surfaces.js` | Navigation rails on Gemini, ordinary ChatGPT, Dots and Page quick chat: tick placement, jumps, previews, virtualized history, gutters, pause, and a jump while earlier history loads |
-| `e2e/sites.js` | Browser scenarios for the capabilities of each core site, plus the shared reference fixture |
-| `e2e/popup-sites.js` | The popup with a fake registry: list grouping and order, New markers, Allow requesting only that site's hosts synchronously, capability-gated controls, the intro line, and six languages within 400px, with screenshots |
-
-The Tests workflow runs on PRs, pushes to `main`, manual dispatch and calls from the Release workflow. For a reported site change or a release check, use the [manual compatibility checklist](#manual-compatibility-checklist) to choose the affected flows and record the results locally.
-
-The Release workflow calls Tests, builds one ZIP and loads its extracted contents in Chrome on Windows. The verification summary records the revision, archive name, SHA-256 and Chrome version. A manual rehearsal ends after verification, including when run on a tag. Pushing a release tag publishes the verified archive.
-
-The public layout fixture retains the overlay/menu and message-width checks. It excludes two earlier experimental assumptions about fixed-width wrapper shells around nested dialog markup: those structures were not confirmed in a real Gemini failure, so preserving their arbitrary widths is not a release requirement. A reproduced live-page regression would be evaluated on its own evidence.
-
-Two additional existing scripts can load the source directory directly:
-
-```sh
-node tests/e2e/package-load.js .
-node tests/e2e/popup-language.js . local/popup-language-check
-```
-
-These commands do not build a ZIP. Package-load checks extension loading, the manifest, and popup localization; popup-language checks the localized popup and captures diagnostic screenshots in the ignored `local/` folder. They use isolated browser profiles and require a Chrome version supporting the extension debugging APIs they invoke. The Release workflow runs package-load on the extracted release ZIP; locally, substitute an extracted package directory for `.`. `node tests/e2e/performance.js` is an optional local benchmark of the Gemini content script on generated conversations; it has no pass/fail threshold.
+The Gemini fixture covers observed overlay and menu layouts. Two experimental fixed-width dialog wrappers were dropped because neither matched a reported live failure. Use the [manual compatibility checklist](#manual-compatibility-checklist) for live surfaces. Use `node tests/e2e/performance.js` to measure generated Gemini conversations when investigating performance.
 
 ## Manual compatibility checklist
 
-For a layout release, record the date, extension version, browser version, OS, and outcome for the flows actually tested. The table below is a checklist, not a claim that each flow has just passed on every platform.
+For each flow you test, record the date, extension version, browser version, OS and result.
 
 | Flow | Expected result |
 |---|---|
@@ -217,4 +142,4 @@ For a layout release, record the date, extension version, browser version, OS, a
 | Unrecognized layout or delayed page mounting | Unknown layouts keep native width; the popup reports the current page's status without adding a page banner |
 | Popup selects and disclosures | Unit and preset-editor selects, language menu, focus, keyboard operation, and advanced sections remain usable at popup size |
 
-Chrome-installed site apps use the same supported webpages. Native desktop applications and Chrome's built-in Gemini panel are outside the manifest's scope. Synthetic checks cannot prove compatibility with a new live DOM rollout, so useful reports include the site, page type, and a minimal reproduction using non-sensitive sample content. The existing Gemini fixture does not establish ChatGPT acceptance; record each live ChatGPT flow actually exercised.
+Chrome-installed site apps use the supported webpages. Native desktop applications and Chrome's built-in Gemini panel fall outside the manifest's scope. A live DOM change needs a reproduction on the affected site. Record the page type and use non-sensitive sample content.

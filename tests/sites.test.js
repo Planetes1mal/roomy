@@ -22,6 +22,7 @@ assert.ok(sites.some(site => site.id === 'gemini') && sites.some(site => site.id
 
 const ids = sites.map(site => site.id);
 assert.deepStrictEqual([...new Set(ids)], plain(ids), 'site ids are unique');
+const minorReleases = new Set();
 for (const site of sites) {
     assert.match(site.id, /^[a-z][a-z0-9]*$/, `${site.id}: id is lowercase ASCII`);
     assert.ok(site.name.trim(), `${site.id}: name`);
@@ -31,6 +32,13 @@ for (const site of sites) {
     assert.ok(registry.matchesUrl(site.matches[0], site.url), `${site.id}: url matches its own pattern`);
     assert.ok(['required', 'optional'].includes(site.access), `${site.id}: access`);
     assert.match(site.since, /^\d+\.\d+\.\d+$/, `${site.id}: since`);
+    const [sinceMajor, sinceMinor, sincePatch] = site.since.split('.').map(Number);
+    assert.strictEqual(sincePatch, 0, `${site.id}: patch releases are for follow-up fixes`);
+    if (sinceMinor > 0) {
+        const release = `${sinceMajor}.${sinceMinor}`;
+        assert.ok(!minorReleases.has(release), `${site.since}: a minor release adds at most one site`);
+        minorReleases.add(release);
+    }
     const [major, minor] = manifest.version.split('.').map(Number);
     assert.ok(registry.compareVersions(site.since, `${major}.${minor + 1}.0`) <= 0, `${site.id}: since ${site.since} is later than the next release ${major}.${minor + 1}.0`);
     assert.ok(['core', 'legacy'].includes(site.runtime), `${site.id}: runtime`);
@@ -65,6 +73,8 @@ for (const site of sites) {
 for (const file of [...registry.CORE_JS, ...registry.CORE_CSS]) assert.ok(exists(file) && packaged(file), `core file ${file}`);
 
 assert.deepStrictEqual(manifest.host_permissions, plain(registry.required().flatMap(site => site.matches)), 'required hosts');
+assert.deepStrictEqual(manifest.host_permissions, ['https://gemini.google.com/*'],
+    'new hosts must use optional_host_permissions so updates keep the existing install warnings');
 assert.deepStrictEqual(manifest.optional_host_permissions, plain(registry.optional().flatMap(site => site.matches)), 'optional hosts');
 assert.deepStrictEqual(manifest.permissions, ['storage', 'scripting', 'activeTab'],
     'storage, injection and toolbar access must keep the existing install warnings');
@@ -107,7 +117,15 @@ const syncKeys = [];
 const localKeys = [];
 for (const site of sites) {
     const keys = registry.getStorageKeys(site.id);
-    assert.deepStrictEqual(Object.keys(keys).sort(), ['enabled', 'intro', 'navigation', 'reading', 'taskUndo', 'width']);
+    const gemini = site.id === 'gemini';
+    assert.deepStrictEqual(plain(keys), {
+        enabled: `${site.id}Enabled`,
+        navigation: `${site.id}MessageNavigationEnabled`,
+        width: gemini ? null : `${site.id}WidthSettings`,
+        reading: gemini ? null : `${site.id}ReadingSettings`,
+        taskUndo: gemini ? 'taskPresetUndo' : `${site.id}TaskPresetUndo`,
+        intro: `${site.id}IntroPending`
+    }, `${site.id}: keep the storage keys used by existing installations`);
     for (const [name, key] of Object.entries(keys)) {
         if (key === null) {
             assert.strictEqual(site.storage, 'gemini-legacy', `${site.id}: only the Gemini codec uses top-level ${name} fields`);
@@ -116,7 +134,6 @@ for (const site of sites) {
         (name === 'taskUndo' || name === 'intro' ? localKeys : syncKeys).push(key);
         assert.ok(!GLOBAL_KEYS.includes(key), `${site.id}: ${key} collides with a global key`);
         if (site.storage !== 'gemini-legacy') {
-            assert.ok(key.startsWith(site.id), `${site.id}: ${key} follows the naming rule`);
             assert.ok(!geminiTopLevel.includes(key), `${site.id}: ${key} collides with a Gemini top-level field`);
         }
     }

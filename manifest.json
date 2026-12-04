@@ -5,6 +5,9 @@
     "version": "3.4.2",
     "description": "__MSG_appDesc__",
     "default_locale": "en",
+    "content_security_policy": {
+        "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self'"
+    },
     "author": "Roomy",
     "permissions": [
         "storage",

@@ -9,7 +9,7 @@ Bug reports, translations, and focused fixes are welcome. Start with a reproduci
 3. Choose **Load unpacked** and select the repository folder.
 4. Open [Gemini](https://gemini.google.com/), [ChatGPT](https://chatgpt.com/), [Claude](https://claude.ai/), [DeepSeek](https://chat.deepseek.com/), [Google AI Mode](https://www.google.com/), or [NotebookLM](https://notebook.google.com/). After changing extension files, reload the extension. For an upgrade check, try the already-open page first, then open a fresh tab and repeat the action.
 
-The extension uses vanilla JavaScript, HTML, and CSS. There is no build step or npm install.
+The extension uses vanilla JavaScript, HTML, and CSS. There is no build step or npm install. The runtime makes no requests to remote servers. Keep configuration in the extension and fetch only bundled resources, such as locale dictionaries.
 
 Runtime files live under `src/`: `background.js` handles startup injection and optional-site registration; `shared/` contains the site registry (`sites.js`) and settings normalization; `content/` contains the shared core (`core/`), the site adapters (`sites/`), the navigation rail and the standalone Gemini and ChatGPT scripts; `popup/` and `help/` contain their HTML, JS, and CSS. `manifest.json`, `_locales/`, and `icons/` remain at the repository root. Load that root folder, not `src/`; the release ZIP packages every js/css/html file under `src/` by directory rule and preserves the same layout.
 
@@ -46,24 +46,22 @@ node tests/e2e/popup-language.js . local/popup-language-check
 node tests/e2e/popup-sites.js . local/popup-sites-check
 ```
 
-All three use isolated browser profiles. Tests runs `popup-sites.js` on every CI run. The Release workflow runs `package-load.js` on the extracted ZIP. Use `popup-language.js` for an additional language check. The language and site-list checks save diagnostic screenshots under `local/`.
+All three use isolated browser profiles. CI runs `popup-sites.js` on every push to main and every pull request. The Release workflow runs `package-load.js` on the extracted ZIP. Use `popup-language.js` for an additional language check. The language and site-list checks save diagnostic screenshots under `local/`.
 
 For layout changes, also try the affected flow on the affected live website. Record the site, browser, OS, extension version, and steps in the PR. The existing Gemini fixtures do not establish ChatGPT compatibility, compatibility with every live site rollout, or macOS acceptance. See [engineering and compatibility notes](docs/engineering.md) for the supported boundaries and manual scenarios.
 
 ## Keep a change focused
 
 - Follow the existing four-space JavaScript indentation and semicolon style.
-- Keep runtime code dependency-free. Preserve live settings updates and idempotent content-script initialization.
-- Keep overlays and dialogs outside conversation width overrides. Preserve the input, upload, and sidenav boundaries described in the engineering notes.
-- Preserve independent site widths and legacy Gemini settings. Width changes on any site must not alter native attachment, menu, preview, side-panel or Canvas layouts. Never rename storage keys or the internal `wider-*`, `data-wg*` and `widerGemini*` identifiers.
+- Follow the [layout boundaries](docs/engineering.md#layout-boundaries) when changing width or reading controls. Keep the existing `wider-*`, `data-wg*` and `widerGemini*` identifiers so older scripts in open tabs still recognize them.
 - Reuse the existing checks. Add a regression case when a reproduced behavior needs one; routine wording and documentation changes do not need new tests.
 - In a PR, explain the user-visible change, link its issue when applicable, and report which existing checks and manual flows you ran. Include before/after images for visible layout changes, with personal content removed.
 
-Do not include private conversations, account details, tokens, or local diagnostic archives in an issue or commit. Keep local diagnostics and experimental browser scripts in the ignored `local/` folder.
+Keep private conversations, account details and tokens out of issues and commits. Save diagnostic archives, experiments, metrics and other working notes in the ignored `local/` folder.
 
 For a new standalone browser test, add `!tests/e2e/<name>.js` to the root `.gitignore`. The repository file check already allows `tests/`.
 
-Track the extension, its tests, build scripts, and public documentation. Keep research, metrics, verification logs, experiments, and other working notes in the ignored `local/` folder. If a new public file falls outside the paths allowed by `tests/repository-files.test.js`, update that check in the same PR.
+If a new public file falls outside the paths allowed by `tests/repository-files.test.js`, update that check in the same PR.
 
 ## Translations
 
@@ -71,7 +69,7 @@ Locale dictionaries live in `_locales/<locale>/messages.json`; use the English k
 
 The [Korean](./_locales/ko/messages.json), [Japanese](./_locales/ja/messages.json), and [Spanish](./_locales/es/messages.json) dictionaries are machine-assisted internal drafts awaiting native-speaker review. Review natural phrasing, technical terms, help text, and fit at the popup's actual size before treating them as release-ready. They do not include localized store materials or additional READMEs in this iteration.
 
-Use `{site}` or `{sites}` placeholders for website names in UI messages. Keep site names out of the manifest title. Each localized description may mention up to five supported sites, once each. Link to the full list of supported sites in the store listing. `tests/locales.test.js` checks that all six dictionaries have the same keys and placeholders, that store and manifest strings fit their length limits, and that every key is used somewhere under `src/`. `node tests/e2e/popup-language.js` checks manual language switching and browser-language matching in a real popup. Native-speaker review is still pending.
+Use `{site}` or `{sites}` for website names in UI messages. Link to the full site list in the store listing. Run `node tests/locales.test.js` to check the dictionaries and manifest text. Use `node tests/e2e/popup-language.js` to check language switching and browser-language matching in the popup.
 
 ## Releases
 

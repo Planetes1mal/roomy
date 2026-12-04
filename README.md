@@ -12,9 +12,10 @@ A Chrome extension for adjusting the width and reading layout of Gemini, ChatGPT
 
 Both screenshots show the same full Gemini conversation at the same window size. The chat width is 700 px on the left and 1200 px on the right.
 
-| 700px | 1200px |
-| :---: | :---: |
-| [![Full Gemini conversation at 700px width](./docs/images/conversation-before.png)](./docs/images/conversation-before.png) | [![The same full Gemini conversation at 1200px width](./docs/images/conversation-after.png)](./docs/images/conversation-after.png) |
+<p>
+  <a href="./docs/images/conversation-before.png"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/width-700-dark.png"><img alt="Full Gemini conversation at 700px width" src="./docs/images/readme/width-700-light.png" width="49%"></picture></a>
+  <a href="./docs/images/conversation-after.png"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/images/readme/width-1200-dark.png"><img alt="The same full Gemini conversation at 1200px width" src="./docs/images/readme/width-1200-light.png" width="49%"></picture></a>
+</p>
 
 ## Features
 
