@@ -3,6 +3,13 @@
         calc(var(--wgx-available, 100%) - var(--wgx-pad, 0px) - var(--wgx-gutter, 0px) * 2)) !important;
 }
 
+:where(html.wider-width-active, html.wider-nav-gutter)
+    [data-wgx-width="variable"]:not([data-testid="chat-column"]):has(> [data-testid="transcript-list"]) {
+    --transcript-width: min(calc(var(--wgx-width, 1000px) + 2rem),
+        calc(var(--wgx-available, 100%) - var(--wgx-pad, 0px) - var(--wgx-gutter, 0px) * 2)) !important;
+    max-width: calc(var(--transcript-width) + var(--wgx-pad, 0px)) !important;
+}
+
 html.wider-width-active [data-chat-input-container][data-wgx-width="variable"] {
     grid-template-columns: minmax(0, min(100%, var(--wgx-width, 1000px))) !important;
 }

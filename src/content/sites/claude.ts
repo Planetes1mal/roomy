@@ -32,11 +32,12 @@ export default defineAdapter({
             const scroll = transcript.closest(selectors.scroll) ?? scrollOwner(reads, transcript, document.body) ??
                 transcript.parentElement!;
             const innerScroller = scroll.matches(selectors.chatScroller);
+            const frame = column ?? (transcript.parentElement !== scroll ? transcript.parentElement : null);
             return chat({
                 root: transcript, scroll, footer: column ? findVisible(reads, selectors.footer, column) : null,
                 pane: column && !innerScroller ? column.parentElement : scroll,
                 fullGutter: innerScroller,
-                width: column ? owners({ element: column, strategy: 'variable' }) : owners()
+                width: frame ? owners({ element: frame, strategy: 'variable' }) : owners()
             });
         }
         const editor = findVisible(reads, selectors.editor);
