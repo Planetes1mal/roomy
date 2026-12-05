@@ -9,6 +9,7 @@
   --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150); --color-sheet: oklch(100% 0 0);
   --container: 1520px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --popup-w: 400px;
+  --nav-height: 64px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
 
   --color-paper: oklch(98.2% 0.006 95); --color-paper-2: oklch(96.4% 0.006 95); --color-paper-3: oklch(93.6% 0.008 95);

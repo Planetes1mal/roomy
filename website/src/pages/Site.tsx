@@ -1,14 +1,16 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ArrowUpRight, Check, Minus } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { DemoChat, type DemoState } from '@/components/DemoChat';
 import { RoomyIcon } from '@/components/RoomyIcon';
-import { SiteFooter, SiteNav } from '@/components/SiteChrome';
+import { InstallButton, SiteFooter, SiteNav, SourceButton } from '@/components/SiteChrome';
 import { HeroStage } from '@/components/Stage';
 import { SITES } from '@/popup/model';
 import type { SiteLang } from '@/lib/route';
-import { GITHUB_URL, SITE_COPY, STORE_URL, type SiteCopy } from './copy';
+import { SITE_COPY, type SiteCopy } from './copy';
+
+const TABLE_SITES = [...SITES.filter(site => site.id !== 'googleaimode'), ...SITES.filter(site => site.id === 'googleaimode')];
 
 function SitesTable({ c }: { c: SiteCopy }) {
     const mark = (on: boolean) => on
@@ -24,14 +26,14 @@ function SitesTable({ c }: { c: SiteCopy }) {
                     </tr>
                 </thead>
                 <tbody>
-                    {SITES.map(site => (
+                    {TABLE_SITES.map(site => (
                         <tr key={site.id}>
                             <th scope="row" className="sites-table__name">{site.name}</th>
                             <td>{mark(site.capabilities.includes('width'))}</td>
                             <td>{mark(site.capabilities.includes('reading'))}</td>
                             <td>{mark(site.capabilities.includes('navigation'))}</td>
                             <td>{mark(site.capabilities.includes('codeWrap'))}</td>
-                            <td className="sites-table__access">{site.required ? c.builtIn : c.askOnce}</td>
+                            <td className="sites-table__access">{site.required ? c.builtIn : c.grantAll}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -93,17 +95,17 @@ function ReadingDemo({ lang, c }: { lang: SiteLang; c: SiteCopy }) {
 export function Site({ lang, onLang }: { lang: SiteLang; onLang: (lang: SiteLang) => void }) {
     const c = SITE_COPY[lang];
     useEffect(() => { document.title = `Roomy: ${c.heroTitle}`; }, [c.heroTitle]);
-    const actions = (
+    const actions = (note: boolean) => (
         <div className="actions">
-            <a className="btn btn--large" href={STORE_URL}>{c.add}</a>
-            <a className="btn btn--large btn--quiet" href={GITHUB_URL}>{c.source}<ArrowUpRight aria-hidden size={18} /></a>
+            <InstallButton c={c} large note={note} />
+            <SourceButton c={c} />
         </div>
     );
     const heroText = (
         <div className="hero__text">
             <h1>{c.heroTitle}</h1>
             <p className="lead">{c.heroLead}</p>
-            {actions}
+            {actions(true)}
         </div>
     );
     return (
@@ -148,7 +150,7 @@ export function Site({ lang, onLang }: { lang: SiteLang; onLang: (lang: SiteLang
                         <RoomyIcon size={72} />
                         <h2>{c.closeTitle}</h2>
                         <p className="lead">{c.closeLead}</p>
-                        {actions}
+                        {actions(false)}
                     </div>
                 </section>
             </main>

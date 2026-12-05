@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { FUNNEL_RANGE, cmapCodePoints, copyright } from '../../scripts/fonts.ts';
 import { SITE_COPY, STORE_COPY } from '../src/pages/copy.ts';
 import { HELP } from '../src/pages/help-copy.ts';
+import { FONT_LICENCES } from '../src/lib/licences.ts';
 import { COPY, STATE_NAMES } from '../src/pages/flows.ts';
 
 const website = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -20,6 +21,7 @@ function headings(lang: Target['lang']): string[] {
     const help = HELP[lang];
     return [
         site.heroTitle, site.sitesTitle, site.widthTitle, site.readingTitle, site.privacyTitle, site.closeTitle,
+        site.privacyPolicy, site.changelog, site.licenses,
         help.title, ...help.sections.map(section => section.title),
         COPY[lang].title, ...Object.values(STATE_NAMES).map(name => name[lang]),
         STORE_COPY[lang].title
@@ -80,14 +82,6 @@ async function generate(target: Target) {
     console.log(`${target.family}: ${wanted(target.lang).size} heading characters in ${faces.length} files, ${bytes} bytes`);
 }
 
-const LICENCES: { pkg: string; licence: string; out: string }[] = [
-    { pkg: 'lxgw-wenkai-webfont', licence: 'OFL.txt', out: 'lxgw-wenkai.txt' },
-    { pkg: 'lxgw-wenkai-tc-webfont', licence: 'OFL.txt', out: 'lxgw-wenkai-tc.txt' },
-    { pkg: '@fontsource-variable/noto-sans-sc', licence: 'LICENSE', out: 'noto-sans-sc.txt' },
-    { pkg: '@fontsource-variable/noto-sans-tc', licence: 'LICENSE', out: 'noto-sans-tc.txt' },
-    { pkg: '@fontsource/funnel-sans', licence: 'LICENSE', out: 'funnel-sans.txt' },
-    { pkg: '@fontsource/funnel-display', licence: 'LICENSE', out: 'funnel-display.txt' }
-];
 
 function fontCopyright(pkg: string): string {
     const dir = join(website, 'node_modules', pkg, 'files');
@@ -100,7 +94,7 @@ function copyLicences() {
     const out = join(website, 'public', 'licenses');
     rmSync(out, { recursive: true, force: true });
     mkdirSync(out, { recursive: true });
-    for (const { pkg, licence, out: name } of LICENCES) {
+    for (const { pkg, licence, file: name } of FONT_LICENCES) {
         const text = readFileSync(join(website, 'node_modules', pkg, licence), 'utf8');
         const body = text.slice(text.indexOf('This Font Software is licensed'));
         writeFileSync(join(out, name), `${fontCopyright(pkg)}

@@ -5,6 +5,9 @@ on:
     branches: [main, modernization]
     paths:
       - 'website/**'
+      - 'CHANGELOG.md'
+      - 'docs/i18n/CHANGELOG.*.md'
+      - 'docs/PRIVACY.md'
       - 'src/**'
       - 'scripts/build.ts'
       - 'package.json'

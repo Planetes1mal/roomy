@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { Pause, Play } from 'lucide-react';
 
 const W = 160;
 const H = 96;
@@ -25,6 +26,18 @@ function draw(context: CanvasRenderingContext2D, image: ImageData, time: number)
     context.putImageData(image, 0, 0);
 }
 
+let paused = false;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => { listeners.delete(listener); };
+};
+const setPaused = (next: boolean) => {
+    paused = next;
+    listeners.forEach(listener => listener());
+};
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
 export function Ripples() {
     const canvas = useRef<HTMLCanvasElement>(null);
     useEffect(() => {
@@ -32,22 +45,40 @@ export function Ripples() {
         const context = element?.getContext('2d');
         if (!element || !context) return;
         const image = context.createImageData(W, H);
-        const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
         let frame = 0;
         let visible = true;
         let last = 0;
+        let clock = 0;
         const tick = (now: number) => {
             frame = requestAnimationFrame(tick);
             if (!visible || now - last < 33) return;
+            clock += last ? Math.min(now - last, 100) : 0;
             last = now;
-            draw(context, image, now / 2600);
+            draw(context, image, clock / 2600);
+        };
+        const run = () => {
+            cancelAnimationFrame(frame);
+            last = 0;
+            if (!paused) frame = requestAnimationFrame(tick);
         };
         draw(context, image, 0);
-        if (still) return;
+        if (still()) return;
         const observer = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; });
         observer.observe(element);
-        frame = requestAnimationFrame(tick);
-        return () => { cancelAnimationFrame(frame); observer.disconnect(); };
+        const unsubscribe = subscribe(run);
+        run();
+        return () => { cancelAnimationFrame(frame); observer.disconnect(); unsubscribe(); };
     }, []);
     return <canvas ref={canvas} className="ripples" width={W} height={H} aria-hidden />;
+}
+
+export function RipplesToggle({ pause, play }: { pause: string; play: string }) {
+    const isPaused = useSyncExternalStore(subscribe, () => paused);
+    if (still()) return null;
+    return (
+        <button type="button" className="motionbtn" onClick={() => setPaused(!isPaused)}>
+            {isPaused ? <Play aria-hidden size={14} /> : <Pause aria-hidden size={14} />}
+            <span>{isPaused ? play : pause}</span>
+        </button>
+    );
 }

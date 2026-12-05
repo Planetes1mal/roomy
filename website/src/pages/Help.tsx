@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { Ripples } from '@/components/Ripples';
+import { Ripples, RipplesToggle } from '@/components/Ripples';
 import { Icon } from '@/components/Icon';
 import { SiteFooter, SiteNav } from '@/components/SiteChrome';
 import { SiteToggles, Spacing, SwitchRow, TextSize, WidthCard } from '@/popup/controls';
@@ -10,7 +10,7 @@ import { STRINGS, type Lang } from '@/popup/strings';
 import { ReportCard } from '@/settings/Settings';
 import type { SiteLang } from '@/lib/route';
 import { glideTo } from '@/motion';
-import { GITHUB_URL, ISSUE_URL } from './copy';
+import { ISSUE_URL, SITE_COPY } from './copy';
 import { HELP, type FigureId, type HelpCopy, type Part } from './help-copy';
 
 function Rich({ text }: { text: string }) {
@@ -149,7 +149,7 @@ export function Help({ lang, onLang, section }: { lang: SiteLang; onLang: (lang:
             <main id="main" tabIndex={-1} className="help container">
                 <header className="help__head">
                     <h1>{h.title}</h1>
-                    <p className="lead">{h.lead}</p>
+                    <RipplesToggle pause={SITE_COPY[lang].pauseMotion} play={SITE_COPY[lang].playMotion} />
                 </header>
                 <nav className="help__toc" aria-label={h.contents}>
                     <p className="help__toc-title">{h.contents}</p>
@@ -163,7 +163,7 @@ export function Help({ lang, onLang, section }: { lang: SiteLang; onLang: (lang:
                                 <h2 id={`${item.id}-title`} tabIndex={-1}>{item.title}</h2>
                                 {item.body.map((part, index) => <Body key={index} part={part} />)}
                                 {item.id === 'report' && <p><a className="btn btn--large" href={ISSUE_URL}>{h.report}<ArrowUpRight aria-hidden size={18} /></a></p>}
-                                {item.id === 'privacy' && <p><a className="help__link" href={`${GITHUB_URL}/blob/main/docs/PRIVACY.md`}>{h.privacyLink}</a></p>}
+                                {item.id === 'privacy' && <p><a className="help__link" href="#/privacy">{h.privacyLink}</a></p>}
                             </div>
                             {item.figure && <Figure id={item.figure} lang={lang} h={h} />}
                         </section>

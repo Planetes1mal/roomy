@@ -1,5 +1,7 @@
 export type Unit = 'px' | 'percent';
-export type SiteId = 'gemini' | 'chatgpt' | 'claude' | 'deepseek' | 'googleaimode' | 'notebooklm';
+import manifest from '../../../manifest.json';
+
+export type SiteId = 'gemini' | 'chatgpt' | 'claude' | 'deepseek' | 'googleaimode' | 'notebooklm' | 'grok';
 export type Capability = 'width' | 'reading' | 'navigation' | 'dotsTimeline' | 'codeWrap' | 'userFullWidth';
 export type SpacingStep = 'original' | 'compact' | 'tighter';
 export type UiLanguage = 'auto' | 'en' | 'zh_CN' | 'zh_TW' | 'ja' | 'ko' | 'es';
@@ -25,7 +27,8 @@ export const SITES: SiteInfo[] = [
     { id: 'claude', name: 'Claude', host: 'claude.ai', url: 'https://claude.ai/', required: false, capabilities: ['width', 'navigation', 'reading', 'userFullWidth'] },
     { id: 'deepseek', name: 'DeepSeek', host: 'chat.deepseek.com', url: 'https://chat.deepseek.com/', required: false, capabilities: ['width', 'reading', 'userFullWidth'] },
     { id: 'googleaimode', name: 'Google AI Mode', host: 'www.google.com', url: 'https://www.google.com/search?udm=50', required: false, capabilities: ['width'] },
-    { id: 'notebooklm', name: 'NotebookLM', host: 'notebook.google.com', url: 'https://notebook.google.com/', required: false, capabilities: ['width', 'navigation'] }
+    { id: 'notebooklm', name: 'Gemini Notebook', host: 'notebook.google.com', url: 'https://notebook.google.com/', required: false, capabilities: ['width', 'navigation'] },
+    { id: 'grok', name: 'Grok', host: 'grok.com', url: 'https://grok.com/', required: false, capabilities: ['width', 'navigation', 'reading', 'userFullWidth'] }
 ];
 
 export const FONT_STEPS = [100, 110, 125, 140];
@@ -40,7 +43,7 @@ export const UI_LANGUAGES: { id: UiLanguage; name: string }[] = [
     { id: 'ja', name: '日本語' }, { id: 'ko', name: '한국어' }, { id: 'es', name: 'Español' }
 ];
 export const WINDOW_PX = 1440;
-export const VERSION = '3.4.2';
+export const VERSION = manifest.version;
 
 export interface Ranges { px: [number, number]; percent: [number, number] }
 export interface Shortcuts { px: number[]; percent: number[] }
@@ -102,7 +105,8 @@ export function initialState(current: SiteId | null = 'chatgpt'): PopupState {
         claude: fresh(true, { paused: true, width: { on: true, unit: 'px', value: 1200 } }),
         deepseek: fresh(false),
         googleaimode: fresh(true, { width: { on: false, unit: 'px', value: 1000 } }),
-        notebooklm: fresh(false)
+        notebooklm: fresh(false),
+        grok: fresh(false)
     });
 }
 
