@@ -1,0 +1,38 @@
+import { spring } from 'motion';
+
+type Bezier = readonly [number, number, number, number];
+export type Curve =
+    | { readonly ms: number; readonly ease: Bezier; readonly delay?: number }
+    | { readonly ms: number; readonly bounce: number; readonly delay?: number };
+
+export interface MotionTokens {
+    hero: { line: Curve; tile: Curve; stagger: number; rise: number; tileFrom: number; tileRise: number };
+    ruler: Curve;
+    indicator: Curve;
+    fold: { open: Curve; close: Curve; fadeIn: Curve; fadeOut: Curve };
+    morph: Curve;
+    dialog: { in: Curve; out: Curve };
+    demo: { threadOut: Curve; threadIn: Curve; threadRise: number; chips: Curve; chipsStagger: number; chipsRise: number; busyOut: Curve };
+}
+
+const OUT: Bezier = [0.16, 1, 0.3, 1];
+const IN: Bezier = [0.7, 0, 0.84, 0];
+
+export const TOKENS: MotionTokens = {
+    hero: { line: { ms: 440, bounce: 0.2 }, tile: { ms: 560, bounce: 0.2 }, stagger: 60, rise: 16, tileFrom: 0.95, tileRise: 20 },
+    ruler: { ms: 480, bounce: 0.25 },
+    indicator: { ms: 300, bounce: 0.25 },
+    fold: { open: { ms: 360, bounce: 0 }, close: { ms: 240, bounce: 0 }, fadeIn: { ms: 220, ease: OUT, delay: 60 }, fadeOut: { ms: 120, ease: IN } },
+    morph: { ms: 420, bounce: 0.2 },
+    dialog: { in: { ms: 160, ease: OUT }, out: { ms: 100, ease: IN } },
+    demo: { threadOut: { ms: 120, ease: IN }, threadIn: { ms: 320, bounce: 0.15 }, threadRise: 8, chips: { ms: 360, bounce: 0.25 }, chipsStagger: 60, chipsRise: 10, busyOut: { ms: 120, ease: IN } }
+};
+
+export interface CssCurve { duration: number; easing: string; delay: number }
+
+export function cssOf(curve: Curve): CssCurve {
+    const delay = curve.delay ?? 0;
+    if ('ease' in curve) return { duration: curve.ms, easing: `cubic-bezier(${curve.ease.join(', ')})`, delay };
+    const [duration, easing] = spring({ keyframes: [0, 1], visualDuration: curve.ms / 1000, bounce: curve.bounce }).toString().split(/ (.*)/s);
+    return { duration: parseFloat(duration), easing, delay };
+}
