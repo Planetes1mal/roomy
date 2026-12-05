@@ -28,7 +28,13 @@ module.exports = {
         out.splitNavigationOff = await splitState();
         await save(K.navigation, true);
         pane.style.width = '1200px';
-        out.splitWide = await splitState();`,
+        out.splitWide = await splitState();
+        pane.hidden = true;
+        q('#code-project').hidden = false;
+        const codeStatus = status();
+        await wait();
+        out.codeProject = { kind:codeStatus.surface.kind, status:codeStatus.status, owners:qa('[data-wgx-width]').length, rails:rails() };
+        q('#code-project').hidden = true;`,
     check(out, expected, { assert }) {
         assert.deepStrictEqual(out.gridHome, { kind:'home', width:1100, native:656 });
         for (const state of [out.splitWidthOff, out.splitActive]) {
@@ -39,5 +45,7 @@ module.exports = {
         assert.ok(out.splitNavigationOff.width > out.splitActive.width, 'disabling navigation returns its gutter');
         assert.strictEqual(out.splitWide.rail, 1);
         assert.ok(out.splitWide.width > out.splitActive.width, 'widening the split lets the chat use more space');
+        assert.deepStrictEqual(out.codeProject, { kind:'notApplicable', status:'notApplicable', owners:0, rails:0 },
+            `a Claude Code project page stays native and reports not applicable: ${JSON.stringify(out.codeProject)}`);
     }
 };

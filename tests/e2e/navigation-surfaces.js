@@ -136,6 +136,10 @@
             </div></div></div>
             <div class="reply-chain-panel" role="dialog" id="reply-panel" hidden-route></div>
         </main></div></div></div>
+        <div class="route" id="gpts" hidden-route><main><div data-pip-obstacle="app-shell-header"></div><div>Store</div></main></div>
+        <div class="route" id="images" hidden-route><main><div data-pip-obstacle="app-shell-header"></div><div>Library</div>
+            <div class="${native}"><div><form data-chatgpt-composer data-composer-placement="thread"><div role="textbox" contenteditable="true"></div></form></div></div>
+        </main></div>
         <div class="route" id="page" hidden-route><div data-page-document-selection="true" role="presentation">
             <div role="textbox" aria-label="Page document" contenteditable="true">
                 <div data-page-block-row data-page-block-type="paragraph"><div data-page-block-viewport><p id="page-p">Document text</p></div></div>
@@ -344,6 +348,12 @@
                 s = status();
                 await wait();
                 out.recovered = { surface:s.surface.kind, owners:qa('[data-wgc-width]').length, font:px('#transcript [data-markdown-text-style] p','fontSize') };
+                for (const id of ['gpts', 'images']) {
+                    show(id);
+                    s = status();
+                    await wait();
+                    out[id] = { surface:s.surface.kind, status:s.status, width:s.capabilities.width, owners:qa('[data-wgc-width]').length };
+                }
                 await save('chatgptEnabled', false);
                 s = status();
                 out.paused = { rail:qa('.wg-nav, .wg-nav-preview').length, owners:qa('[data-wgc-width]').length,
@@ -431,6 +441,10 @@
     assert.deepStrictEqual([c.quick.pageFont, c.quick.pageMarked], [14, 0], 'Page document stays native beside the chat');
     assert.deepStrictEqual([c.unknown.surface, c.unknown.status, c.unknown.owners, c.unknown.markers, c.unknown.rail],
         ['unknown', 'unsupported', 0, 0, 0], 'unknown visible chat stays native despite the hidden known route');
+    for (const id of ['gpts', 'images']) {
+        assert.deepStrictEqual([c[id].surface, c[id].status, c[id].width, c[id].owners], ['notApplicable', 'notApplicable', 'notApplicable', 0],
+            `a ChatGPT page without a conversation or a new-chat composer is not applicable: ${id} ${JSON.stringify(c[id])}`);
+    }
     assert.strictEqual(c.recovered.surface, 'chat');
     near(c.recovered.font, 20, 'recognition recovers when markers return');
     assert.deepStrictEqual([c.paused.rail, c.paused.owners, c.paused.markers, c.paused.navigation, c.paused.gutter],
@@ -742,5 +756,30 @@
     near(g.widthOff.edges.right, g.widthOffNative.edges.right, 'composer keeps its native right alignment');
     assert.deepStrictEqual(g.widthOnAgain, { padding: '', input: '' }, 'width on releases the navigation-only gutter');
     assert.deepStrictEqual(g.pausedGutter, { padding: '', input: '' }, 'pause releases the navigation-only gutter');
+    const geminiPage = (name, css, body, scenario) => run(name, `<!doctype html><html><head><meta charset="utf-8"><style>
+        *, ::before, ::after { box-sizing:border-box; }
+        body { margin:0; font:16px/26px sans-serif; }
+        chat-window, user-query, user-query-content, model-response, response-container, message-content, infinite-scroller,
+        input-container, input-area-v2, share-landing-page, share-turn-viewer, learn-landing-page, hero-tile-section { display:block; }
+        ${css}
+    </style><style>${read('dist/content/gemini.css')}</style></head><body>${body}
+        ${script(`window.initialStore = { chatWidthSetting:{ value:1000, unit:'px' } };` + harness)}
+        ${script(read('dist/content/gemini.js'))}
+        ${script(`window.addEventListener('load', async () => {
+            await wait(200);
+            const out = { errors:window.pageErrors || [] };
+            ${scenario}
+            report(out);
+        });`)}</body></html>`);
+    const geminiQuery = text => `<user-query><span class="user-query-container"><user-query-content><div class="user-query-container">
+        <div class="query-content"><span class="user-query-bubble-with-background"><div class="query-text"><p class="query-text-line">${text}</p></div>
+        </span></div></div></user-query-content></span></user-query>`;
+
+    const library = geminiPage('gemini-library', '', `<main><div class="content-container"><infinite-scroller><div class="library-grid">Library</div></infinite-scroller></div></main>`,
+        `out.status = status().status;`);
+    assert.deepStrictEqual([library.errors, library.status], [[], 'notApplicable'], 'a Gemini page without a chat window or composer is not applicable');
+    const reshaped = geminiPage('gemini-reshaped', '', `<main><chat-window><div class="chat-container"><infinite-scroller class="chat-history">
+        <div class="renamed-turn">${geminiQuery('Question')}</div></infinite-scroller></div></chat-window></main>`, `out.status = status().status;`);
+    assert.strictEqual(reshaped.status, 'unsupported', 'a Gemini chat window whose turns Roomy cannot find is still reported as unsupported');
     console.log(`Passed navigation and surface regression (${temp}).`);
 })();

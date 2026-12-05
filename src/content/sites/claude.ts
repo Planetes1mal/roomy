@@ -52,7 +52,7 @@ export default defineAdapter({
                 return home({ pane: slot.parentElement, width: owners({ element: owner, strategy: 'maxWidth' }) });
             }
         }
-        return findVisible(reads, selectors.chatBody) || findVisible(reads, selectors.scroll) ? UNKNOWN : NOT_APPLICABLE;
+        return findVisible(reads, selectors.chatColumn) || findVisible(reads, selectors.chatBody) ? UNKNOWN : NOT_APPLICABLE;
     },
     reading: {
         assistantRoot: selectors.assistantBody,

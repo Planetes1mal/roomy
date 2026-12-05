@@ -29,6 +29,7 @@
     const STORAGE_KEYS = settingsUtils.getSiteStorageKeys('gemini');
     const WIDTH_LAYOUT_SELECTOR = '.conversation-container, conversation-container, ' +
         'input-container .input-area-container, input-container input-area-v2';
+    const CHAT_SHELL_SELECTOR = 'chat-window, input-container, share-viewer';
     const WIDTH_RANGE_KEYS = ['widthMin', 'widthMax', 'widthPercentMin', 'widthPercentMax'];
     const widthStyleChanges = new Map();
 
@@ -73,7 +74,7 @@
         const pauseReason = !siteEnabled ? 'site' : !widthEnabled ? 'width' : null;
         const status = !isInitialized || !settingsLoaded ? (widthEnabled ? 'loading' : 'paused') :
             pauseReason === 'site' ? 'sitePaused' : pauseReason === 'width' ? 'paused' :
-                supported ? 'active' : 'unsupported';
+                supported ? 'active' : document.querySelector(CHAT_SHELL_SELECTOR) ? 'unsupported' : 'notApplicable';
         return {
             site: 'gemini', protocolVersion: settingsUtils.PROTOCOL_VERSION,
             siteEnabled, widthEnabled, enabled: widthEnabled, supported, status, pauseReason,

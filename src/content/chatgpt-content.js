@@ -16,6 +16,8 @@
         'form[data-chatgpt-composer], .messaging-root, .message-list, [data-role="messages-scroll"], ' +
         '[data-codex-composer-root], .composer-wrap, [data-page-document-selection], main, ' +
         '[data-web-mobile-conversation], [data-composer-positioner]';
+    const CONVERSATION_SHELL = '[data-app-action-timeline-scroll], [data-pip-obstacle="thread-footer"], [data-user-message-bubble], ' +
+        '[data-message-author-role], .messaging-root, form[data-chatgpt-composer][data-composer-placement="home"]';
 
     const ASSISTANT_ROOT = ':is([data-markdown-text-style="assistant-message"], ' +
         '[data-message-author-role="assistant"] .markdown, [data-assistant-markdown])';
@@ -168,7 +170,8 @@
         const home = findVisible(`main ${HOME_OWNER}`, document, nativeOwner) ||
             findVisible('main[data-default-home] [data-composer-positioner]');
         if (home) return { kind: 'home', root: null, widthOwners: [home] };
-        if (findVisible('[data-page-document-selection]') || /^\/space(\/|$)/.test(location.pathname)) {
+        if (findVisible('[data-page-document-selection]') || /^\/space(\/|$)/.test(location.pathname) ||
+            !findVisible(CONVERSATION_SHELL)) {
             return { kind: 'notApplicable', root: null, widthOwners: [] };
         }
         return { kind: 'unknown', root: null, widthOwners: [] };

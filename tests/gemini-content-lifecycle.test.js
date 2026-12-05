@@ -86,7 +86,8 @@ function createPage(readyState, { supported = true, deferStorage = false, stored
             classList: createClassList()
         },
         querySelector(selector) {
-            return supported && selector.includes('input-container input-area-v2') ? {} : null;
+            if (selector.includes('input-container input-area-v2')) return supported ? {} : null;
+            return selector.includes('chat-window') ? {} : null;
         },
         querySelectorAll() {
             return [];
