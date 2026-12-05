@@ -147,7 +147,25 @@ async function paintAll() {
     }
 }
 
+const SHARED_SEARCH_HOSTS = new Set(['googleaimode']);
+
+async function askForAccess(tabId?: number) {
+    if (!chrome.permissions.addHostAccessRequest) return;
+    try {
+        const asked = optional().filter(site => !SHARED_SEARCH_HOSTS.has(site.id));
+        const missing = (await Promise.all(asked.map(async site => (await isGranted(site)) ? [] : site.matches))).flat();
+        if (!missing.length) return;
+        const tabIds = tabId === undefined ? (await chrome.tabs.query({})).flatMap(tab => tab.id ?? []) : [tabId];
+        for (const id of tabIds) {
+            for (const pattern of missing) await chrome.permissions.addHostAccessRequest({ tabId: id, pattern }).catch(() => {});
+        }
+    } catch (e) {
+        console.log('[Roomy] Could not ask for site access', (e as Error).message);
+    }
+}
+
 async function onTabUpdated(tabId: number, change: chrome.tabs.OnUpdatedInfo, tab: chrome.tabs.Tab) {
+    if (change.status === 'complete') void askForAccess(tabId);
     if (!change.url && change.status !== 'complete') return;
     const site = forUrl(tab.url);
     if (site) await paintTab(tabId, await isOff(site).catch(() => false));
@@ -170,7 +188,7 @@ async function removeStaleKeys() {
 }
 
 async function onStart() {
-    await Promise.all([reconcileAll(SITES), refreshIntro(), paintAll()]);
+    await Promise.all([reconcileAll(SITES), refreshIntro(), paintAll(), askForAccess()]);
 }
 
 function introSitesFor(details: Partial<chrome.runtime.InstalledDetails>): Site[] {
@@ -238,7 +256,7 @@ async function onPermissionsChanged() {
 chrome.runtime.onStartup.addListener(onStart);
 chrome.runtime.onInstalled.addListener(onInstalled);
 chrome.permissions.onAdded.addListener(onPermissionsChanged);
-chrome.permissions.onRemoved.addListener(onPermissionsChanged);
+chrome.permissions.onRemoved.addListener(() => Promise.all([onPermissionsChanged(), askForAccess()]));
 chrome.tabs.onUpdated.addListener(onTabUpdated);
 chrome.storage.onChanged.addListener(onStorageChanged);
 chrome.runtime.onMessage.addListener((message: BackgroundMessage, sender, sendResponse: (reply: RestoreReply) => void) => {

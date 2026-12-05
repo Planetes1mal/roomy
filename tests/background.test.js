@@ -120,6 +120,7 @@ const sandbox = {
             onUpdated: { addListener(listener) { listeners.onTabUpdated = listener; } },
             async query(queryInfo) {
                 queries.push(queryInfo);
+                if (!queryInfo.url) return tabs.map(({ id }) => ({ id }));
                 return tabs.filter(tab => queryInfo.url.some(pattern => pattern.endsWith('*')
                     ? tab.url.startsWith(pattern.slice(0, -1)) : tab.url === pattern))
                     .map(({ id, url, discarded }) => ({ id, url, discarded }));
@@ -508,6 +509,40 @@ async function checkReconcile() {
     assert.deepStrictEqual([...icons.keys()], [], 'unsupported pages and in-progress loads are left alone');
     await listeners.onTabUpdated(siteTabs.googleaimode[0], { status: 'complete' }, googleTabs[0]);
     assert.strictEqual(icons.get(siteTabs.googleaimode[0]), 'grey', 'a reloaded tab of a site that is off turns grey');
+    const asked = [];
+    let refuse = true;
+    sandbox.chrome.permissions.addHostAccessRequest = async request => {
+        if (refuse) {
+            refuse = false;
+            throw new Error('Extension cannot add a host access request due to rate limiting.');
+        }
+        asked.push(request);
+    };
+    for (const site of optional) granted[site.id] = site.id !== 'deepseek';
+    await listeners.onTabUpdated(7, { status: 'loading' }, { id: 7 });
+    await listeners.onTabUpdated(7, { status: 'complete' }, { id: 7 });
+    await listeners.onTabUpdated(7, { status: 'complete' }, { id: 7 });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.deepStrictEqual(plain(asked), [{ tabId: 7, pattern: registry.get('deepseek').matches[0] }], 'a finished load asks Chrome to show the access request for the missing site; a refused request is ignored');
+    asked.length = 0;
+    await listeners.onStartup();
+    assert.deepStrictEqual(asked.map(request => request.tabId), tabs.map(tab => tab.id), 'startup asks in every open tab, whose URL Roomy cannot read');
+    asked.length = 0;
+    granted.deepseek = true;
+    await listeners.onTabUpdated(7, { status: 'complete' }, { id: 7 });
+    await listeners.onStartup();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.deepStrictEqual(plain(asked), [], 'with every site granted Roomy asks for nothing');
+    granted.googleaimode = false;
+    await listeners.onTabUpdated(7, { status: 'complete' }, { id: 7 });
+    await listeners.onStartup();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.deepStrictEqual(plain(asked), [], 'a missing Google grant asks for nothing, so ordinary Google searches stay quiet');
+    granted.googleaimode = true;
+    granted.deepseek = false;
+    await listeners.onRemoved({ origins: registry.get('deepseek').matches });
+    await new Promise(resolve => setTimeout(resolve, 10));
+    assert.strictEqual(asked.length, tabs.length, 'removing a site asks again in open tabs');
     console.log(`background tests passed (${optional.length} optional sites)`);
 })().catch(error => {
     console.error(error);
