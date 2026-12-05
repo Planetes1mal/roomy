@@ -27,7 +27,7 @@ async function renderIcons() {
         <text x="44" y="54" fill="#101828" font-size="24" font-weight="700">Roomy</text>
         <text x="644" y="54" fill="#F8FAFC" font-size="24" font-weight="700">Open reading frame</text>
         <text x="44" y="84" fill="#667085" font-size="14">A wider space for words.</text>
-        <text x="644" y="84" fill="#AAB3C3" font-size="14">New artwork · cobalt / white · vector source</text>
+        <text x="644" y="84" fill="#AAB3C3" font-size="14">Pool blue / white · vector source</text>
         <g fill="#667085" font-size="14"><text x="78" y="662">16 px</text><text x="260" y="662">48 px</text><text x="452" y="662">128 px</text></g>
         <g fill="#AAB3C3" font-size="14"><text x="678" y="662">16 px</text><text x="860" y="662">48 px</text><text x="1052" y="662">128 px</text></g>
       </g>

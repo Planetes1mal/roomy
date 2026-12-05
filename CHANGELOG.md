@@ -4,6 +4,30 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## Unreleased
+
+### Popup and settings page
+
+- The popup now holds what you change while you read: the **Roomy on** switch for the current site, the conversation width, the text size, and the line and paragraph spacing.
+- A new settings page holds what you set once. Click **Settings** at the bottom of the popup to open it. Each site has its own section for the Timeline, full-width messages, code wrap on Gemini, and the width shortcuts and slider range. **General** has the interface language, and **Diagnostics** creates the settings report.
+- **Original** is now one of the width choices and replaces the separate width switch. Width shortcuts show their values.
+- Spacing has three steps, **Original**, **Compact** and **Tighter**, plus **Custom** for line height and paragraph spacing. They replace the reading density slider.
+- When you turn Roomy off on a site, the popup hides the controls and says that the page keeps its original layout. Your settings come back when you turn Roomy on again.
+- Task presets and **Undo last preset** are removed. Your width, text size and spacing stay as you set them.
+- Message navigation is now called the Timeline. It is 时间线 in Simplified Chinese and 時間軸 in Traditional Chinese.
+
+### Site access
+
+- **Turn on for all sites** asks Chrome once for every site that still needs access: ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM. It replaces the **Allow** button next to each site. Roomy asks for no new permissions, so the update shows no new warning.
+
+### Help
+
+- The help page inside the extension is removed. **Help** in the popup opens the help page on Roomy's website in a new tab. The settings report moved to **Diagnostics** on the settings page.
+
+### Look
+
+- The popup, the settings page and the toolbar icon use Roomy's new blue colours. The icon keeps its shape.
+
 ## 3.4.2 (2026-12-02)
 
 - Fixed a false warning on Gemini that said the page was running an older version of Roomy when message navigation was on.

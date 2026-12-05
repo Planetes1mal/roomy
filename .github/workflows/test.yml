@@ -25,6 +25,16 @@ jobs:
           node-version: '24'
           package-manager-cache: false
 
+      - name: Install build tools
+        run: npm ci
+
+      - name: Build the extension into dist/
+        run: node scripts/build.ts
+
+      - name: Check types
+        if: matrix.suite == 'unit-and-popup'
+        run: npm run typecheck
+
       - name: Run unit and packaging tests
         if: matrix.suite == 'unit-and-popup'
         run: node scripts/test.js
@@ -55,4 +65,4 @@ jobs:
 
       - name: Check popup
         if: matrix.suite == 'unit-and-popup'
-        run: node tests/e2e/popup-sites.js . local/popup-sites-check
+        run: node tests/e2e/popup-sites.js dist local/popup-sites-check

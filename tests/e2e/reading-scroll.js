@@ -2,13 +2,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const vm = require('node:vm');
 const { spawnSync } = require('node:child_process');
 const { pathToFileURL } = require('node:url');
 
 const repo = path.resolve(__dirname, '../..');
 const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
-const registry = vm.runInNewContext(read('src/shared/sites.js') + '\nwiderRoomySites');
+const registry = require('../../src/shared/sites.ts');
 const script = source => '<script>' + source.replace(/<\/script/gi, '<\\/script') + '</script>';
 
 function page(site, reverse = false) {
@@ -31,12 +30,12 @@ function page(site, reverse = false) {
         'i18n:{ getMessage(){return "";} }, storage:{sync:{get(keys,cb){cb(' + JSON.stringify(store) +
         ');}},onChanged:{addListener(){}}} };');
     const extension = registry.getContentScript(site);
-    const styles = extension.css.map(file => '<style>' + read(file) + '</style>').join('');
+    const styles = extension.css.map(file => '<style>' + read('dist/' + file) + '</style>').join('');
     const layout = '<style>body{margin:0}.home[hidden]{display:none}chat-window,model-response,message-content{display:block}' +
         '[data-scroll]{display:flex;flex-direction:' + (reverse ? 'column-reverse' : 'column') +
         ';height:80vh;overflow:auto}[data-scroll]>div{flex:none;width:min(900px,100%)}' +
         '[data-answer] p,[data-probe="markdown"] p{font:16px/24px sans-serif;margin:8px 0}</style>';
-    const sources = extension.js.map(file => script(read(file))).join('');
+    const sources = extension.js.map(file => script(read('dist/' + file))).join('');
     const run = 'window.addEventListener("load",()=>(' + scenario.toString() + ')(' + reverse + '));';
     return html.replace('</head>', () => layout + styles + '</head>')
         .replace('</body>', () => harness + sources + script(run) + '</body>');

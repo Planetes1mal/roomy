@@ -11,6 +11,8 @@
     const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-navigation-surfaces-'));
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
+    const { bundleScript, bundleStyle } = require('../../scripts/build.ts');
+    const rail = { js: bundleScript(['src/content/message-navigation.js']), css: bundleStyle(['src/content/message-navigation.css']) };
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const near = (actual, expected, label, tolerance = 1) => assert(Math.abs(actual - expected) <= tolerance,
         `${label}: ${actual}, expected ${expected}`);
@@ -106,8 +108,7 @@
         .message-row [data-markdown-text-style] p { margin:0; line-height:22px; }
         .message-row [data-markdown-text-style] { min-height:220px; }
         [data-page-document-selection] [role="textbox"] { font:14px/22.75px sans-serif; }
-    </style><style>${read('src/content/message-navigation.css')}</style>
-    <style>${read('src/content/chatgpt-content.css')}</style></head><body>
+    </style><style>${read('dist/content/chatgpt.css')}</style></head><body>
         <div class="route" id="ordinary" hidden-route><main data-app-shell-main-surface="shell"><div data-app-action-timeline-scroll>
             <div data-pip-obstacle="thread-footer" class="${native}"><form data-chatgpt-composer><div role="textbox" contenteditable="true"></div></form></div>
             <div data-thread-user-message-navigation-content class="${native}" id="transcript">
@@ -153,8 +154,7 @@
         </div>
         ${script(`window.initialStore = { chatgptWidthSettings:{ widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } },
             chatgptReadingSettings:{ messageFontSize:125 } };` + harness)}
-        ${script(read('src/shared/sites.js'))}${script(read('src/shared/settings-utils.js'))}${script(read('src/content/message-navigation.js'))}
-        ${script(read('src/content/chatgpt-content.js'))}
+        ${script(read('dist/content/chatgpt.js'))}
         ${script(`
             const show = id => { qa('.route').forEach(el => el.setAttribute('hidden-route', '')); q('#' + id).removeAttribute('hidden-route'); };
             window.addEventListener('load', async () => {
@@ -455,14 +455,12 @@
         .query-text.collapsed { max-height:96px; overflow:hidden; }
         code { font-size:14px; line-height:14px; }
         pre code { display:block; line-height:21px; }
-    </style><style>${read('src/content/message-navigation.css')}</style>
-    <style>${read('src/content/gemini-content.css')}</style></head><body>
+    </style><style>${read('dist/content/gemini.css')}</style></head><body>
         <chat-window><div class="chat-container"><infinite-scroller class="chat-history">
             ${geminiTurn(1, true)}${geminiTurn(2)}${geminiTurn(3)}
         </infinite-scroller><input-container><div class="input-area-container"><input-area-v2>Composer</input-area-v2></div></input-container></div></chat-window>
         ${script(`window.initialStore = { chatWidthSetting:{ value:1000, unit:'px' } };` + harness)}
-        ${script(read('src/shared/sites.js'))}${script(read('src/shared/settings-utils.js'))}${script(read('src/content/message-navigation.js'))}
-        ${script(read('src/content/gemini-content.js'))}
+        ${script(read('dist/content/gemini.js'))}
         ${script(`
             window.addEventListener('load', async () => {
                 await wait(200);
@@ -561,9 +559,9 @@
         .turn { max-width:700px; margin:auto; }
         .bubble { margin:16px 0; }
         .answer { height:320px; }
-    </style><style>${read('src/content/message-navigation.css')}</style></head><body>
+    </style><style>${rail.css}</style></head><body>
         <div id="pane">${Array.from({ length: 40 }, (_, i) => `<div class="turn"><div class="bubble" id="u${i + 1}">Question ${i + 1}</div><div class="answer"></div></div>`).join('')}</div>
-        ${script(harness)}${script(read('src/content/message-navigation.js'))}
+        ${script(harness)}${script(rail.js)}
         ${script(`
             window.addEventListener('load', async () => {
                 const pane = q('#pane');
@@ -655,9 +653,9 @@
         #spacer { position:relative; height:${60 * 400}px; }
         #win { position:absolute; left:0; right:0; }
         .item { height:400px; max-width:700px; margin:auto; }
-    </style><style>${read('src/content/message-navigation.css')}</style></head><body>
+    </style><style>${rail.css}</style></head><body>
         <div id="pane"><div id="spacer"><div id="win"></div></div></div>
-        ${script(harness)}${script(read('src/content/message-navigation.js'))}
+        ${script(harness)}${script(rail.js)}
         ${script(`
             window.addEventListener('load', async () => {
                 const pane = q('#pane');

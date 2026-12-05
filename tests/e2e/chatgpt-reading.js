@@ -42,7 +42,7 @@
         .markdown table { min-width:2400px; }
         button { font:inherit; }
         [data-copy], [data-table-btn], [data-toolbar] { font-size:13px; }
-    </style><style>${read('src/content/chatgpt-content.css')}</style></head><body>
+    </style><style>${read('dist/content/chatgpt.css')}</style></head><body>
         <main><div data-app-action-timeline-scroll style="width:1600px">
             <div data-thread-user-message-navigation-content class="max-w-(--thread-body-max-width)">
                 <article data-testid="conversation-turn-1"><div data-message-author-role="user" class="uflex">
@@ -91,7 +91,7 @@
                 storage:{ sync:{ get(keys, cb){ cb(JSON.parse(JSON.stringify(window.store))); } },
                     onChanged:{ addListener(fn){ window.deliverStorage = fn; } } }
             };
-        `)}${script(read('src/shared/sites.js'))}${script(read('src/shared/settings-utils.js'))}${script(read('src/content/chatgpt-content.js'))}
+        `)}${script(read('dist/content/chatgpt.js'))}
         ${script(`
             const frames = () => new Promise(resolve => setTimeout(resolve, 50));
             const q = selector => document.querySelector(selector);

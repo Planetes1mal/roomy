@@ -8,12 +8,19 @@
 Thumbs.db
 *.log
 node_modules/
+dist/
 .env
 .env.local
 *.swp
 *.swo
 *~
 AGENTS.md
+AGENTS.override.md
+CLAUDE.md
+CLAUDE.local.md
+.codex/
+/artifacts/
+.hallmark/
 CONTEXT.md
 .superpowers/
 tests/*
@@ -29,6 +36,8 @@ tests/e2e/*
 !tests/e2e/popup-language.js
 !tests/e2e/sites.js
 !tests/e2e/popup-sites.js
+!tests/e2e/browser.js
+!tests/e2e/runtime-lifecycle.js
 !tests/e2e/fixtures/
 docs/action-plan-status.md
 

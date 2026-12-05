@@ -5,7 +5,6 @@
     const fs = require('fs');
     const os = require('os');
     const path = require('path');
-    const vm = require('vm');
     const { pathToFileURL } = require('url');
     const { spawnSync } = require('child_process');
     const repo = path.resolve(__dirname, '../..');
@@ -16,22 +15,19 @@
     const near = (actual, expected, label, tolerance = 0.6) => assert(Math.abs(actual - expected) <= tolerance,
         `${label}: ${actual}, expected ${expected}`);
 
-    const registrySandbox = { globalThis: {} };
-    registrySandbox.globalThis = registrySandbox;
-    vm.runInNewContext(read('src/shared/sites.js'), registrySandbox);
-    const registry = registrySandbox.widerRoomySites;
+    const registry = require('../../src/shared/sites.ts');
     const fixturesRoot = 'tests/e2e/fixtures';
     const targets = [
-        { id: 'reference', adapter: { js: `${fixturesRoot}/reference/adapter.js` } },
-        ...registry.sites.filter(site => site.runtime === 'core').map(site => ({ id: site.id, adapter: site.adapter }))
+        { id: 'reference', adapter: `${fixturesRoot}/reference/adapter.js` },
+        ...registry.SITES.filter(site => site.runtime === 'core').map(site => ({ id: site.id, adapter: site.adapter.ts }))
     ];
     const requested = process.argv.slice(2);
     const selected = requested.length ? targets.filter(target => requested.includes(target.id)) : targets;
     assert(selected.length, `no fixture for ${requested.join(', ')}`);
 
-    const sharedScripts = ['src/shared/sites.js', 'src/shared/settings-utils.js'];
-    const runtimeScripts = ['src/content/message-navigation.js', ...registry.CORE_JS];
+    const sharedScripts = ['src/content/globals.ts'];
     const sharedStyles = ['src/content/message-navigation.css', ...registry.CORE_CSS];
+    const { bundleScript, bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
 
     const harness = id => `
         window.store = {};
@@ -51,10 +47,15 @@
             document.body.appendChild(pre);
         }
     `;
-    const hookCore = `
-        (() => { const core = window.widerRoomyCore; const define = core.defineSite;
-            core.defineSite = definition => { const ctx = define(definition); if (ctx) window.contexts.push(ctx); return ctx; }; })();
-    `;
+    assert.strictEqual(sharedScripts.length, 1, 'one globals entry gives the page the storage keys');
+    const testEntry = adapter => {
+        const { contents } = runtimeEntry(adapter, 'const handle = boot(adapter);\nif (handle) window.contexts.push(handle);');
+        return { contents: `import ${JSON.stringify(path.join(repo, sharedScripts[0]).split(path.sep).join('/'))};\n${contents}` };
+    };
+    const referenceSources = await bundleScriptWith(testEntry(`${fixturesRoot}/reference/adapter.js`), 'iife', {
+        'src/shared/sites.ts': read('src/shared/sites.ts').replace('export const SITES: Site[] = [',
+            "export const SITES: Site[] = [{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'], tasks:[] },")
+    });
 
     const scenario = (id, expected) => `
         const ID = ${JSON.stringify(id)};
@@ -290,16 +291,15 @@
         if (extra && extra.scenario) expected.extraScenario = extra.scenario;
         const page = read(`${fixtureDir}/page.html`);
         assert(page.includes('</head>') && page.includes('</body>'), `${target.id}: fixture page has head and body`);
-        const coreSources = [...runtimeScripts.map(read), hookCore, read(target.adapter.js)].join('\n;\n');
-        const styles = [...sharedStyles, ...(target.adapter.css ? [target.adapter.css] : [])]
-            .map(file => `<style data-extension="${file}">${read(file)}</style>`).join('');
-        const registrySource = read(sharedScripts[0]);
-        const fixtureRegistry = target.id === 'reference' ? registrySource.replace('const SITES = [',
-            "const SITES = [{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'], tasks:[] },") : registrySource;
+        const builtIn = target.id !== 'reference';
+        if (builtIn) assert.strictEqual(registry.getBundleSources(target.id).adapter, target.adapter, `${target.id}: test build follows the site bundle`);
+        const coreSources = builtIn ? bundleScript(testEntry(target.adapter)) : referenceSources;
+        const stylesheet = builtIn ? `content/${target.id}.css` : 'reference';
+        const styles = `<style data-extension="${stylesheet}">${builtIn ? read(`dist/${stylesheet}`) : bundleStyle(sharedStyles)}</style>`;
+        const widthKey = JSON.stringify(registry.getStorageKeys(target.id).width);
         const install = widthEnabled => [
             script(harness(target.id)),
-            script(fixtureRegistry), script(read(sharedScripts[1])),
-            script(`window.store = { [widerGeminiSettings.getSiteKeys(${JSON.stringify(target.id)}).width]:
+            script(`window.store = { [${widthKey}]:
                 { widthEnabled:${widthEnabled}, chatWidthSetting:{ value:1000, unit:'px' } } };
                 window.coreSources = ${JSON.stringify(coreSources)};`),
             script(coreSources)
@@ -463,5 +463,6 @@
         if (motionPage) await extra.runMotion(chrome, temp, motionPage, report, expected);
         console.log(`Passed generic site checks for ${target.id}`);
     }
+    if (selected.some(target => target.id === 'googleaimode')) require('./runtime-lifecycle.js')(chrome, temp);
     console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')} (${temp}).`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

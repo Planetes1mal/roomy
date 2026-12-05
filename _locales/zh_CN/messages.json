@@ -8,14 +8,8 @@
   "appDesc": {
     "message": "为每个网站保存合适的阅读宽度，给表格留足空间，让长回答更容易读。"
   },
-  "widthLabel": {
-    "message": "对话宽度"
-  },
-  "widthMin": {
-    "message": "滑杆最小值"
-  },
-  "widthMax": {
-    "message": "滑杆最大值"
+  "localeCode": {
+    "message": "zh-CN"
   },
   "btnNarrow": {
     "message": "窄"
@@ -32,219 +26,8 @@
   "btnInsane": {
     "message": "你真的需要这么宽吗？"
   },
-  "codeWrapLabel": {
-    "message": "代码自动换行"
-  },
-  "userFullWidthLabel": {
-    "message": "我的消息占满宽度"
-  },
-  "widthUnit": {
-    "message": "宽度单位"
-  },
-  "densityLabel": {
-    "message": "阅读密度"
-  },
-  "advancedDensity": {
-    "message": "自定义行距与段距"
-  },
-  "lineHeightLabel": {
-    "message": "行高"
-  },
-  "paragraphSpacingLabel": {
-    "message": "段落间距"
-  },
-  "fontSizeLabel": {
-    "message": "字号"
-  },
-  "resetFontSize": {
-    "message": "字号恢复为 100%"
-  },
-  "resetDensity": {
-    "message": "重置间距"
-  },
-  "uiLanguageLabel": {
-    "message": "界面语言"
-  },
-  "uiLanguageAuto": {
-    "message": "跟随浏览器"
-  },
-  "localeCode": {
-    "message": "zh-CN",
-    "description": "HTML language tag for this translation."
-  },
-  "helpLink": {
-    "message": "帮助与反馈"
-  },
-  "helpPageTitle": {
-    "message": "Roomy · 帮助"
-  },
-  "helpGettingStarted": {
-    "message": "开始使用"
-  },
-  "helpOpenPopup": {
-    "message": "打开 {sites}，点击工具栏中的 Roomy 图标。在支持的网站上，弹窗直接进入该网站的设置；在其它页面则显示全部网站的列表。"
-  },
-  "helpWidthTitle": {
-    "message": "对话宽度"
-  },
-  "helpWidthBody": {
-    "message": "拖动滑杆微调，或点快捷值直接切换。px 固定宽度，% 跟随可用空间。关掉“对话宽度”后，网站恢复原来的宽度，字号和间距照常生效。"
-  },
-  "helpCodeBody": {
-    "message": "代码自动换行只在 {sites} 上提供。其它网站请使用代码块自带的换行控件，扩展不会改动它。"
-  },
-  "helpReadingTitle": {
-    "message": "字号与间距"
-  },
-  "helpReadingBody": {
-    "message": "用 − 和 + 将消息字号调到 75% 至 200%。网站的菜单和输入框保持原来的字号。"
-  },
-  "helpLiveSettings": {
-    "message": "设置会自动保存并实时应用到该网站已打开的标签页。各网站的设置互相独立，弹窗语言共用。跨设备同步取决于浏览器的同步设置。"
-  },
-  "helpTroubleshooting": {
-    "message": "设置没生效"
-  },
-  "helpTroubleshootPage": {
-    "message": "确认当前网站是受支持的网站（{sites}），且 Roomy 已启用并获准访问该网站。通过 Chrome 安装的网页应用（PWA）使用同一网页。不支持原生桌面客户端或 Chrome 内置的 Gemini 面板。"
-  },
-  "helpTroubleshootRefresh": {
-    "message": "安装或更新扩展后，如果设置没有生效，请刷新对应页面一次。若弹窗提示页面仍在运行旧版扩展，请先在 chrome://extensions 重新加载扩展。出现布局未适配提示时，当前页不会应用拓宽。网站名称旁的开关可暂停该网站的全部效果，已保存的设置会保留。"
-  },
-  "helpTroubleshootReport": {
-    "message": "如果问题仍然存在，请记录网站、复现步骤和窗口大小。可附上已移除隐私内容的截图，并说明其他会调整网页布局的扩展。"
-  },
-  "helpReportIssue": {
-    "message": "反馈问题"
-  },
-  "helpDiagnosticsTitle": {
-    "message": "设置诊断报告"
-  },
-  "helpDiagnosticsPrivacy": {
-    "message": "生成后可先预览，再决定是否分享到问题反馈中。报告仅包含扩展版本、浏览器名称和主版本、平台、界面语言，以及各网站的启用开关、宽度、范围和阅读设置，不包含聊天内容、网页网址、标题或自定义预设名称，也不会自动发送。"
-  },
-  "helpGenerateReport": {
-    "message": "生成报告"
-  },
-  "helpReportPreview": {
-    "message": "预览"
-  },
-  "helpCopyReport": {
-    "message": "复制报告"
-  },
-  "helpGitHubLink": {
-    "message": "查看源码 / 在 GitHub 点 Star"
-  },
-  "helpReviewLink": {
-    "message": "在 Chrome 应用商店评价"
-  },
-  "helpReportGenerating": {
-    "message": "正在读取设置…"
-  },
-  "helpReportReady": {
-    "message": "报告已生成。请先查看，再按需复制分享。"
-  },
-  "helpReportError": {
-    "message": "无法读取设置，请从扩展重新打开帮助页后再试。"
-  },
-  "helpReportCopied": {
-    "message": "已复制，可以粘贴到问题反馈中。"
-  },
-  "helpReportCopyFallback": {
-    "message": "无法自动复制，已选中报告，请手动复制。"
-  },
-  "taskReading": {
-    "message": "长文阅读"
-  },
-  "taskTable": {
-    "message": "表格"
-  },
-  "taskCode": {
-    "message": "代码"
-  },
-  "taskLarge": {
-    "message": "大字"
-  },
-  "taskRestore": {
-    "message": "撤销上次应用"
-  },
-  "taskApplied": {
-    "message": "已应用{name}。"
-  },
-  "taskRestored": {
-    "message": "已恢复应用前的设置。"
-  },
-  "taskSaveError": {
-    "message": "无法保存或读取设置，请重新打开弹窗再试。"
-  },
-  "helpTaskTitle": {
-    "message": "任务预设"
-  },
-  "helpTaskBody": {
-    "message": "点一下预设，会打开对话宽度、设置字号，并把间距恢复为原样。宽度受滑杆范围限制。在 {codeWrapSites} 上还会设置代码换行。"
-  },
-  "currentSite": {
-    "message": "当前网页"
-  },
-  "widthOptions": {
-    "message": "范围与快捷值"
-  },
-  "readingSettings": {
-    "message": "阅读设置"
-  },
-  "layoutUnsupported": {
-    "message": "暂未适配当前页面布局，已保留原站宽度。"
-  },
-  "layoutLoading": {
-    "message": "页面正在加载，请待页面就绪后重新打开设置。"
-  },
-  "layoutUnavailable": {
-    "message": "暂时无法读取页面状态，请刷新页面后重试。"
-  },
-  "siteEnabledA11y": {
-    "message": "在 {site} 上启用 Roomy"
-  },
-  "widthEnabledSite": {
-    "message": "启用 {site} 对话拓宽"
-  },
-  "sitePaused": {
-    "message": "已暂停"
-  },
-  "savedWhilePaused": {
-    "message": "已保存，待启用"
-  },
-  "saveFailed": {
-    "message": "未能保存，请重试"
-  },
-  "pageOutdated": {
-    "message": "设置已保存，但此页面仍在运行旧版扩展。"
-  },
-  "taskWide": {
-    "message": "宽屏（表格与代码）"
-  },
-  "taskWrapOn": {
-    "message": "代码换行"
-  },
-  "taskWrapOff": {
-    "message": "代码不换行"
-  },
-  "taskRestoredClamped": {
-    "message": "已恢复。宽度已按当前范围调整为 {width}。"
-  },
-  "taskUndoRecordError": {
-    "message": "已应用，但未能在此设备保存恢复点。"
-  },
-  "taskUndoCleanupError": {
-    "message": "设置已恢复，但未能清除恢复点，下次打开时会自动清理。"
-  },
-  "taskPendingUnknown": {
-    "message": "上次任务预设未完成，暂时无法恢复。重新应用任务即可继续。"
-  },
-  "readingUnsupported": {
-    "message": "暂未识别此页面的消息结构，字号与间距未生效；宽度不受影响。"
-  },
-  "navigationLabel": {
-    "message": "消息导航"
+  "badgeNew": {
+    "message": "新"
   },
   "navigationMessage": {
     "message": "第 {n} 条消息，共 {total} 条"
@@ -255,157 +38,277 @@
   "navigationEarlier": {
     "message": "更早的消息"
   },
-  "badgeNew": {
-    "message": "新"
+  "widthLabel": {
+    "message": "对话宽度"
   },
-  "helpSiteAccess": {
-    "message": "安装后即可在 {required} 使用。{optional} 需要各自允许一次：在网站列表点“允许”，再在 Chrome 提示中确认。"
+  "typeWidth": {
+    "message": "输入宽度"
   },
-  "yourSites": {
-    "message": "你的网站"
+  "unit": {
+    "message": "单位"
   },
-  "addableSites": {
-    "message": "可添加的网站"
-  },
-  "allSites": {
-    "message": "全部网站"
-  },
-  "siteNew": {
-    "message": "新"
-  },
-  "allowAccess": {
-    "message": "允许"
-  },
-  "stateWidthOff": {
-    "message": "宽度已关闭"
-  },
-  "grantSitePermission": {
-    "message": "允许访问 {site}"
-  },
-  "sitePermissionHint": {
-    "message": "允许后，Roomy 才能调整 {host} 上的对话排版。"
-  },
-  "sitePermissionFailed": {
-    "message": "无法请求访问权限，请重试。"
-  },
-  "siteIntroLine": {
-    "message": "新增 {sites} 支持"
-  },
-  "layoutNotApplicable": {
-    "message": "此页面不适用，Roomy 不会改动它。打开一段对话即可调整。"
-  },
-  "helpOpenSite": {
-    "message": "打开 {site}"
-  },
-  "back": {
-    "message": "返回"
-  },
-  "nativeWidth": {
-    "message": "原站宽度"
-  },
-  "howToFix": {
-    "message": "怎么处理"
-  },
-  "pausedHint": {
-    "message": "已暂停，网站保持原样。修改会保存，打开开关后生效。"
-  },
-  "resetRangeDefaults": {
-    "message": "恢复 {unit} 默认值"
-  },
-  "rangeResetDone": {
-    "message": "已恢复 {unit} 默认值。"
-  },
-  "undo": {
-    "message": "撤销"
-  },
-  "rangeUndoDone": {
-    "message": "已撤销恢复默认值。"
-  },
-  "shortcuts": {
-    "message": "快捷值"
-  },
-  "shortcutName": {
-    "message": "名称"
-  },
-  "width": {
-    "message": "宽度"
-  },
-  "originalSpacing": {
+  "original": {
     "message": "原样"
   },
-  "compactSpacing": {
+  "nativeWidth": {
+    "message": "网站原来的宽度"
+  },
+  "originalHint": {
+    "message": "网站用自己的宽度。选一个宽度就会调整。"
+  },
+  "widthShortcuts": {
+    "message": "常用宽度"
+  },
+  "editWidths": {
+    "message": "修改常用宽度"
+  },
+  "textSize": {
+    "message": "字号"
+  },
+  "smaller": {
+    "message": "缩小字号"
+  },
+  "larger": {
+    "message": "放大字号"
+  },
+  "spacing": {
+    "message": "行距和段距"
+  },
+  "spacingOriginal": {
+    "message": "原样"
+  },
+  "spacingCompact": {
     "message": "紧凑"
   },
-  "manual": {
-    "message": "手动"
+  "spacingTighter": {
+    "message": "更紧凑"
   },
-  "manualSpacingLabel": {
-    "message": "手动间距"
+  "spacingCustom": {
+    "message": "自定义"
   },
-  "compactSummary": {
-    "message": "紧凑 {n}%"
+  "lineHeightLabel": {
+    "message": "行高"
   },
-  "fontDecrease": {
-    "message": "减小字号"
+  "paragraphSpacingLabel": {
+    "message": "段距"
   },
-  "fontIncrease": {
-    "message": "增大字号"
+  "navigationLabel": {
+    "message": "时间线"
+  },
+  "timelineHint": {
+    "message": "在页面右侧为你的每条消息放一个标记，点一下就跳回那条消息。"
+  },
+  "userFullWidthLabel": {
+    "message": "我的消息占满宽度"
+  },
+  "userFullWidthHint": {
+    "message": "你发的消息和回答一样宽。"
+  },
+  "codeWrapLabel": {
+    "message": "长代码自动换行"
+  },
+  "codeWrapHint": {
+    "message": "代码块里的长行自动换行，不用左右拖动。"
+  },
+  "siteOn": {
+    "message": "在 {site} 上启用"
+  },
+  "offCollapsed": {
+    "message": "{site} 保持原样。你的设置已保存，重新启用后生效。"
+  },
+  "accessTitle": {
+    "message": "Roomy 还不能调整 {site}"
+  },
+  "accessBody": {
+    "message": "Chrome 只问一次，之后所有支持的网站都能用。Roomy 只改排版，不读取对话内容。"
+  },
+  "grantAll": {
+    "message": "在全部网站启用"
+  },
+  "denied": {
+    "message": "Chrome 没有允许。可以再试一次。"
+  },
+  "unsupportedTitle": {
+    "message": "Roomy 可以在这些网站上用"
+  },
+  "unsupportedBody": {
+    "message": "Roomy 能把 AI 对话加宽，让长回答更好读。打开下面任意一个网站，再点一次 Roomy 图标。"
+  },
+  "statusOn": {
+    "message": "已启用"
+  },
+  "statusOff": {
+    "message": "已关闭"
+  },
+  "statusNeedsAccess": {
+    "message": "需要授权"
+  },
+  "needCount": {
+    "message": "还有 {count} 个网站需要授权。"
+  },
+  "needOne": {
+    "message": "还有 1 个网站需要授权。"
+  },
+  "pageOutdated": {
+    "message": "这个标签页还在运行旧版 Roomy，刷新后设置才会生效。"
+  },
+  "layoutUnavailable": {
+    "message": "Roomy 连不上这个标签页，刷新后设置才会生效。"
+  },
+  "reloadTab": {
+    "message": "刷新标签页"
+  },
+  "reloaded": {
+    "message": "已刷新，设置已生效。"
+  },
+  "layoutUnknown": {
+    "message": "Roomy 还不认识 {site} 现在的页面布局，页面暂时保持原样。你的设置已保存。"
+  },
+  "readingUnsupported": {
+    "message": "Roomy 还不认识这个页面的消息结构，字号和间距暂时不变；宽度照常生效。"
+  },
+  "layoutLoading": {
+    "message": "页面还在加载。加载完再打开 Roomy。"
+  },
+  "layoutNotApplicable": {
+    "message": "Roomy 不调整这个页面。打开一段对话就能调整。"
+  },
+  "helpReportIssue": {
+    "message": "报告问题"
+  },
+  "settings": {
+    "message": "设置"
+  },
+  "help": {
+    "message": "帮助"
+  },
+  "newTab": {
+    "message": "（在新标签页打开）"
+  },
+  "settingsTitle": {
+    "message": "Roomy 设置"
+  },
+  "sitesNav": {
+    "message": "网站"
+  },
+  "general": {
+    "message": "通用"
+  },
+  "diagnostics": {
+    "message": "诊断"
+  },
+  "sections": {
+    "message": "设置分类"
+  },
+  "banner": {
+    "message": "{names} 还没有授权，Roomy 暂时不能调整这些网站。"
+  },
+  "bannerOne": {
+    "message": "{names} 还没有授权，Roomy 暂时不能调整这个网站。"
+  },
+  "allOn": {
+    "message": "全部网站已启用。"
+  },
+  "openSite": {
+    "message": "打开 {host}"
+  },
+  "inPopup": {
+    "message": "在弹窗里调整"
+  },
+  "siteSwitchHint": {
+    "message": "Roomy 把页面弄乱时，关掉这里就能恢复原样。你的设置会保留。"
+  },
+  "needsAccessSite": {
+    "message": "{site} 需要先授权。"
+  },
+  "widths": {
+    "message": "常用宽度和滑杆范围"
+  },
+  "pixels": {
+    "message": "像素"
+  },
+  "percentOfWindow": {
+    "message": "窗口百分比"
+  },
+  "sliderRange": {
+    "message": "滑杆范围"
+  },
+  "rangeFrom": {
+    "message": "最小"
+  },
+  "rangeTo": {
+    "message": "最大"
+  },
+  "shortcutN": {
+    "message": "常用宽度 {n}"
+  },
+  "rangeHint": {
+    "message": "常用宽度要在滑杆范围之内。"
+  },
+  "outside": {
+    "message": "要在 {min} 到 {max} 之间。"
   },
   "rangeInvalid": {
     "message": "填 {min}–{max} 之间 {step} 的倍数。"
   },
-  "belowMaximum": {
-    "message": "要小于最大值 {n}。"
+  "saved": {
+    "message": "已保存。"
   },
-  "aboveMinimum": {
-    "message": "要大于最小值 {n}。"
+  "restored": {
+    "message": "已恢复默认。"
   },
-  "skipMain": {
-    "message": "跳到正文"
+  "restoreDefaults": {
+    "message": "恢复默认"
   },
-  "onThisPage": {
-    "message": "本页目录"
+  "undo": {
+    "message": "撤销"
   },
-  "newTab": {
-    "message": "在新标签页打开"
+  "uiLanguageLabel": {
+    "message": "界面语言"
+  },
+  "uiLanguageAuto": {
+    "message": "跟随 Chrome"
+  },
+  "helpLink": {
+    "message": "帮助与反馈"
+  },
+  "version": {
+    "message": "版本 {v}"
+  },
+  "reportTitle": {
+    "message": "设置报告"
+  },
+  "reportBody": {
+    "message": "分享到问题反馈之前，先看一遍报告。报告包含 Roomy 版本、浏览器、系统、界面语言，以及每个网站的授权和设置；不包含对话、网址和标题。Roomy 不会自动发送。"
+  },
+  "createReport": {
+    "message": "生成报告"
+  },
+  "copyReport": {
+    "message": "复制报告"
+  },
+  "reportLabel": {
+    "message": "报告预览"
+  },
+  "reportReady": {
+    "message": "报告已生成。看一遍再复制。"
+  },
+  "reportError": {
+    "message": "Roomy 读不到你的设置。刷新这个页面再试一次。"
+  },
+  "copied": {
+    "message": "已复制，可以粘贴到问题反馈里。"
+  },
+  "copyFallback": {
+    "message": "Chrome 没有允许复制。报告已选中，请手动复制。"
   },
   "newIssue": {
     "message": "在 GitHub 新建反馈"
   },
-  "preset": {
-    "message": "预设"
+  "saveFailed": {
+    "message": "Roomy 没能保存这次改动，请再试一次。"
   },
-  "availableOn": {
-    "message": "提供的网站"
-  },
-  "pauseSite": {
-    "message": "暂停某个网站"
-  },
-  "helpPause": {
-    "message": "关掉网站名右侧的开关，这个网站就恢复原样。重新打开开关后，已保存的设置照旧生效。"
-  },
-  "helpRange": {
-    "message": "可以修改滑杆的上下限，以及五个快捷值的名称和宽度。px 和 % 各存一套。离开输入框即保存，填错时原因显示在框下。缩小范围会把超出的宽度收进范围内。"
-  },
-  "helpDensity": {
-    "message": "阅读密度从“原样”到“紧凑”，逐步收紧消息的行距和段距。"
-  },
-  "helpManual": {
-    "message": "打开“自定义行距与段距”，可分别调节行高和段落间距。“重置间距”恢复网站原样。"
-  },
-  "helpUserWidth": {
-    "message": "“我的消息占满宽度”让你发出的消息和回答同宽。"
-  },
-  "helpNavigation": {
-    "message": "在 {navigationSites} 上，点击右侧标记可跳到对应消息。DeepSeek 使用自带的导航。"
-  },
-  "helpUndoTask": {
-    "message": "“撤销上次应用”可恢复应用前的设置，包括对话宽度开关。每个网站在这台设备上只记最近一次，关掉弹窗后也能撤销。"
-  },
-  "helpWidthSwitch": {
-    "message": "调宽度时，确认“对话宽度”的开关已打开。"
-  },
-  "helpGoogleMode": {
-    "message": "在 Google 搜索中选择 AI Mode 并打开对话。Roomy 会一起调整回答列和追问框，给右侧来源留出空间。普通搜索和 Chrome 新标签页保留原布局。Google AI Mode 仅支持宽度设置。"
+  "siteIntroLine": {
+    "message": "新增支持 {sites}"
   }
 }

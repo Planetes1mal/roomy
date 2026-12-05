@@ -4,10 +4,10 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const vm = require('vm');
+const zlib = require('zlib');
 
 const sourceRoot = path.resolve(__dirname, '..');
-const powershell = process.env.WG_POWERSHELL || (process.platform === 'win32' ? 'powershell.exe' : 'pwsh');
+const builtRoot = path.join(sourceRoot, 'dist');
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'roomy release '));
 const fixtureRoot = path.join(tempRoot, 'extension source');
 const outputRoot = path.join(tempRoot, 'release output');
@@ -15,35 +15,38 @@ const externalCwd = path.join(tempRoot, 'external working directory');
 const notesPath = path.join(tempRoot, 'release notes.md');
 const manifestPath = path.join(fixtureRoot, 'manifest.json');
 const changelogPath = path.join(fixtureRoot, 'CHANGELOG.md');
-const runnerPath = path.join(tempRoot, 'run-package.ps1');
-function packageFiles(root) {
-    const list = ['manifest.json', 'LICENSE'];
-    const walk = directory => {
-        for (const entry of fs.readdirSync(path.join(root, directory), { withFileTypes: true })) {
-            const relative = `${directory}/${entry.name}`;
-            if (entry.isDirectory()) walk(relative);
-            else if (/\.(js|css|html)$/.test(entry.name)) list.push(relative);
-        }
-    };
-    walk('src');
+
+function listFiles(root, directory = '') {
+    return fs.readdirSync(path.join(root, directory), { withFileTypes: true }).flatMap(entry => {
+        const relative = directory ? `${directory}/${entry.name}` : entry.name;
+        return entry.isDirectory() ? listFiles(root, relative) : [relative];
+    });
+}
+function sourceFiles(root) {
+    const list = ['manifest.json', 'LICENSE', 'scripts/build.ts', 'scripts/package.ts', 'scripts/package.json'];
+    list.push(...listFiles(root, 'src').filter(file => /\.(js|ts|css|html)$|\/package\.json$/.test(file)));
     for (const locale of fs.readdirSync(path.join(root, '_locales'), { withFileTypes: true })) {
         if (locale.isDirectory()) list.push(`_locales/${locale.name}/messages.json`);
     }
     list.push('icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png');
+    list.push(...listFiles(root, 'fonts'));
     return [...new Set(list)].sort();
 }
-const files = packageFiles(sourceRoot);
-const registrySandbox = { globalThis: {} };
-registrySandbox.globalThis = registrySandbox;
-vm.runInNewContext(fs.readFileSync(path.join(sourceRoot, 'src/shared/sites.js'), 'utf8'), registrySandbox);
-const registry = registrySandbox.widerRoomySites;
-const referenced = [...new Set(registry.sites.flatMap(site => {
-    const script = registry.getContentScript(site.id);
-    return [...script.js, ...script.css];
-}))];
-for (const file of referenced) assert.ok(files.includes(file), `${file} from the registry is packaged`);
-assert.ok(files.includes('src/background.js') && files.includes('src/popup/popup.html') && files.includes('src/help/help.html'));
-const baseManifest = JSON.parse(fs.readFileSync(path.join(sourceRoot, 'manifest.json'), 'utf8'));
+assert.ok(fs.existsSync(path.join(builtRoot, 'manifest.json')), 'build dist/ before running this test');
+const files = listFiles(builtRoot).sort();
+const registry = require('../src/shared/sites.ts');
+const baseManifest = JSON.parse(fs.readFileSync(path.join(builtRoot, 'manifest.json'), 'utf8'));
+const referenced = [...new Set([
+    ...registry.SITES.flatMap(site => {
+        const script = registry.getContentScript(site.id);
+        return [...script.js, ...script.css];
+    }),
+    ...baseManifest.content_scripts.flatMap(script => [...script.js, ...script.css]),
+    baseManifest.background.service_worker,
+    baseManifest.action.default_popup,
+    baseManifest.options_ui.page
+])];
+for (const file of referenced) assert.ok(files.includes(file), `${file} is built`);
 const noteBodies = {
     '2.6.0-rc.10': 'RC ten: must not be selected for rc.1.',
     '2.6.0-rc.1': '### Fixes\n\nRC one: 中文测试说明。',
@@ -60,19 +63,44 @@ function writeManifest(overrides = {}) {
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 4) + '\n');
 }
 
-function hashFile(file) {
-    return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');
+function hash(data) {
+    return crypto.createHash('sha256').update(data).digest('hex');
 }
 
 function outputSnapshot() {
-    return fs.readdirSync(outputRoot).sort().map(name => [name, hashFile(path.join(outputRoot, name))]);
+    return fs.readdirSync(outputRoot).sort().map(name => [name, hash(fs.readFileSync(path.join(outputRoot, name)))]);
+}
+
+function readZip(file) {
+    const zip = fs.readFileSync(file);
+    const end = zip.length - 22;
+    assert.strictEqual(zip.readUInt32LE(end), 0x06054b50, 'ZIP ends with its central directory record');
+    const count = zip.readUInt16LE(end + 10);
+    let offset = zip.readUInt32LE(end + 16);
+    const entries = [];
+    for (let i = 0; i < count; i++) {
+        assert.strictEqual(zip.readUInt32LE(offset), 0x02014b50, 'central directory entry');
+        const method = zip.readUInt16LE(offset + 10);
+        const crc = zip.readUInt32LE(offset + 16);
+        const size = zip.readUInt32LE(offset + 20);
+        const nameLength = zip.readUInt16LE(offset + 28);
+        const extraLength = zip.readUInt16LE(offset + 30);
+        const commentLength = zip.readUInt16LE(offset + 32);
+        const local = zip.readUInt32LE(offset + 42);
+        const name = zip.toString('utf8', offset + 46, offset + 46 + nameLength);
+        const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
+        const stored = zip.subarray(start, start + size);
+        const data = method === 8 ? zlib.inflateRawSync(stored) : stored;
+        assert.strictEqual(zlib.crc32(data), crc, `${name}: CRC-32`);
+        entries.push({ name, hash: hash(data) });
+        offset += 46 + nameLength + extraLength + commentLength;
+    }
+    return entries;
 }
 
 function runPackage(tag = 'v2.6.0-rc.1') {
-    const result = spawnSync(powershell, [
-        '-NoLogo', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', runnerPath,
-        '-RepoRoot', fixtureRoot, '-OutputDirectory', outputRoot, '-Tag', tag, '-NotesPath', notesPath
-    ], { cwd: externalCwd, encoding: 'utf8', timeout: 30000 });
+    const result = spawnSync(process.execPath, [path.join(fixtureRoot, 'scripts/package.ts'),
+        '--out', outputRoot, '--tag', tag, '--notes', notesPath], { cwd: externalCwd, encoding: 'utf8', timeout: 60000 });
     assert.ifError(result.error);
     return result;
 }
@@ -80,20 +108,22 @@ function runPackage(tag = 'v2.6.0-rc.1') {
 function expectSuccess(version, prerelease) {
     const result = runPackage(`v${version}`);
     assert.strictEqual(result.status, 0, result.stderr || result.stdout);
-    const jsonLine = result.stdout.split(/\r?\n/).find(line => line.startsWith('RESULT:'));
-    assert.ok(jsonLine, `Missing runner output: ${result.stdout}`);
-    const report = JSON.parse(jsonLine.slice('RESULT:'.length));
-    assert.strictEqual(report.Package.Version, version);
-    assert.strictEqual(report.Package.ManifestVersion, '2.6.0');
-    assert.strictEqual(report.Package.Prerelease, prerelease);
-    assert.strictEqual(report.Package.ArchivePath, path.join(outputRoot, `roomy-${version}.zip`));
+    const report = JSON.parse(result.stdout.trim().split(/\r?\n/).pop());
+    assert.strictEqual(report.version, version);
+    assert.strictEqual(report.manifestVersion, '2.6.0');
+    assert.strictEqual(report.prerelease, prerelease);
+    assert.strictEqual(report.archivePath, path.join(outputRoot, `roomy-${version}.zip`));
     assert.strictEqual(fs.readFileSync(notesPath, 'utf8'), noteBodies[version]);
-    assert.deepStrictEqual(report.Entries.map(entry => entry.Name).sort(), [...files].sort(), 'ZIP follows the directory rules');
-    for (const file of referenced) assert.ok(report.Entries.some(entry => entry.Name === file), `${file} is in the ZIP`);
-    for (const entry of report.Entries) {
-        assert.strictEqual(entry.Hash, hashFile(path.join(fixtureRoot, entry.Name)), entry.Name);
+    const entries = readZip(report.archivePath);
+    assert.strictEqual(report.fileCount, entries.length);
+    assert.deepStrictEqual(entries.map(entry => entry.name).sort(), files, 'ZIP holds exactly the built extension');
+    for (const file of referenced) assert.ok(entries.some(entry => entry.name === file), `${file} is in the ZIP`);
+    for (const entry of entries) {
+        assert.strictEqual(entry.hash, hash(fs.readFileSync(path.join(fixtureRoot, 'dist', entry.name))), entry.name);
     }
-    assert.ok(!fs.readdirSync(outputRoot).some(name => name.startsWith('.roomy-')));
+    const zippedManifest = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'dist/manifest.json'), 'utf8'));
+    assert.strictEqual(zippedManifest.version_name, version === '2.6.0' ? undefined : version, 'ZIP carries the release manifest');
+    assert.ok(!fs.readdirSync(outputRoot).some(name => name.endsWith('.tmp')));
     checks++;
 }
 
@@ -107,15 +137,13 @@ function expectFailure(message, tag) {
 }
 
 try {
-    for (const directory of [fixtureRoot, outputRoot, externalCwd, path.join(fixtureRoot, 'scripts')]) {
-        fs.mkdirSync(directory, { recursive: true });
-    }
-    for (const file of files) {
+    for (const directory of [fixtureRoot, outputRoot, externalCwd]) fs.mkdirSync(directory, { recursive: true });
+    for (const file of sourceFiles(sourceRoot)) {
         const destination = path.join(fixtureRoot, file);
         fs.mkdirSync(path.dirname(destination), { recursive: true });
         fs.copyFileSync(path.join(sourceRoot, file), destination);
     }
-    fs.copyFileSync(path.join(sourceRoot, 'scripts/package.ps1'), path.join(fixtureRoot, 'scripts/package.ps1'));
+    fs.symlinkSync(path.join(sourceRoot, 'node_modules'), path.join(fixtureRoot, 'node_modules'), 'junction');
     for (const file of ['README.md', '.env', 'tests/local.test.js', 'icons/promotion/unwanted.png', 'src/notes.md',
         'src/content/sites/capture.json', 'src/popup/popup.css.map', '_locales/.DS_Store', '_locales/en/README.md', 'icons/icon.svg']) {
         const destination = path.join(fixtureRoot, file);
@@ -123,27 +151,6 @@ try {
         fs.writeFileSync(destination, 'This file must never enter the release ZIP.');
     }
     fs.writeFileSync(changelogPath, changelog);
-    fs.writeFileSync(runnerPath, `param([string]$RepoRoot, [string]$OutputDirectory, [string]$Tag, [string]$NotesPath)
-$ErrorActionPreference = 'Stop'
-$package = & (Join-Path $RepoRoot 'scripts/package.ps1') -OutputDirectory $OutputDirectory -Tag $Tag -ReleaseNotesPath $NotesPath
-Add-Type -AssemblyName System.IO.Compression
-Add-Type -AssemblyName System.IO.Compression.FileSystem
-$archive = [System.IO.Compression.ZipFile]::OpenRead($package.ArchivePath)
-try {
-    $entries = @(foreach ($entry in $archive.Entries) {
-        $stream = $entry.Open()
-        $sha = [System.Security.Cryptography.SHA256]::Create()
-        try {
-            [pscustomobject]@{
-                Name = $entry.FullName
-                Hash = [System.BitConverter]::ToString($sha.ComputeHash($stream)).Replace('-', '').ToLowerInvariant()
-            }
-        } finally { $stream.Dispose(); $sha.Dispose() }
-    })
-} finally { $archive.Dispose() }
-$report = [pscustomobject]@{ Package = $package; Entries = $entries }
-Write-Output ('RESULT:' + ($report | ConvertTo-Json -Depth 5 -Compress))
-`);
 
     writeManifest();
     expectSuccess('2.6.0-rc.1', true);
@@ -164,10 +171,10 @@ Write-Output ('RESULT:' + ($report | ConvertTo-Json -Depth 5 -Compress))
     }
 
     writeManifest();
-    const missingFile = path.join(fixtureRoot, baseManifest.background.service_worker);
+    const missingFile = path.join(fixtureRoot, 'src', baseManifest.action.default_popup);
     fs.unlinkSync(missingFile);
     expectFailure(/Missing package file/);
-    fs.copyFileSync(path.join(sourceRoot, baseManifest.background.service_worker), missingFile);
+    fs.copyFileSync(path.join(sourceRoot, 'src', baseManifest.action.default_popup), missingFile);
 
     fs.writeFileSync(changelogPath, '## 2.6.0-rc.10 (2026-09-08)\n\nOnly rc.10 exists.\n');
     expectFailure(/Expected exactly one nonempty dated CHANGELOG section/);
@@ -178,7 +185,7 @@ Write-Output ('RESULT:' + ($report | ConvertTo-Json -Depth 5 -Compress))
     fs.unlinkSync(changelogPath);
     expectFailure(/CHANGELOG\.md/);
 
-    console.log(`release-package: ${checks} checks passed (${powershell})`);
+    console.log(`release-package: ${checks} checks passed (scripts/package.ts)`);
 } finally {
     const cleanupPath = path.resolve(tempRoot);
     assert.strictEqual(path.dirname(cleanupPath), path.resolve(os.tmpdir()));

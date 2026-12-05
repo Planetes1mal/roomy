@@ -25,14 +25,24 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Install build tools
+        run: npm ci
+
       - name: Validate release and build extension ZIP
         id: package
         shell: pwsh
         run: |
-          $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
-          $package = & ./scripts/package.ps1 -Tag $tag -ReleaseNotesPath release_body.md
-          "version=$($package.Version)" >> $env:GITHUB_OUTPUT
-          "prerelease=$($package.Prerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          $options = @('--notes', 'release_body.md')
+          if ($env:GITHUB_REF_TYPE -eq 'tag') { $options += @('--tag', $env:GITHUB_REF_NAME) }
+          $package = node scripts/package.ts @options | ConvertFrom-Json
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          "version=$($package.version)" >> $env:GITHUB_OUTPUT
+          "prerelease=$($package.prerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
       - name: Keep the package for verification and release
         uses: actions/upload-artifact@v7
@@ -82,7 +92,7 @@ jobs:
             "| Archive | $($archive.Name) |"
             "| SHA-256 | $sha256 |"
             "| Chrome on Windows | $((Get-Item -LiteralPath $chromePath).VersionInfo.ProductVersion) |"
-            '| Popup, help page and settings report | Passed in the extracted extension |'
+            '| Popup, settings page and settings report | Passed in the extracted extension |'
           ) >> $env:GITHUB_STEP_SUMMARY
 
   release:
