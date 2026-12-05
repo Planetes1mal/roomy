@@ -92,7 +92,7 @@ jobs:
             "| Archive | $($archive.Name) |"
             "| SHA-256 | $sha256 |"
             "| Chrome on Windows | $((Get-Item -LiteralPath $chromePath).VersionInfo.ProductVersion) |"
-            '| Popup, help page and settings report | Passed in the extracted extension |'
+            '| Popup, settings page and settings report | Passed in the extracted extension |'
           ) >> $env:GITHUB_STEP_SUMMARY
 
   release:
