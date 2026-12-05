@@ -8,7 +8,7 @@ Bug reports, translations, and focused fixes are welcome. Start with a reproduci
 2. Run `npm ci`, then `npm run build`. The build writes the extension to `dist/`.
 3. Open `chrome://extensions/` in Chrome and turn on **Developer mode**.
 4. Choose **Load unpacked** and select the `dist` folder.
-5. Open [Gemini](https://gemini.google.com/), [ChatGPT](https://chatgpt.com/), [Claude](https://claude.ai/), [DeepSeek](https://chat.deepseek.com/), [Google AI Mode](https://www.google.com/) or [NotebookLM](https://notebook.google.com/). After you change a source file, run `npm run build` again, or keep `npm run dev` running, then reload the extension. For an upgrade check, try the already-open page first, then open a fresh tab and repeat the action.
+5. Open [Gemini](https://gemini.google.com/), [ChatGPT](https://chatgpt.com/), [Claude](https://claude.ai/), [DeepSeek](https://chat.deepseek.com/), [Grok](https://grok.com/), [Google AI Mode](https://www.google.com/) or [Gemini Notebook](https://notebook.google.com/). After you change a source file, run `npm run build` again, or keep `npm run dev` running, then reload the extension. For an upgrade check, try the already-open page first, then open a fresh tab and repeat the action.
 
 The source is TypeScript and JavaScript, bundled by esbuild through `scripts/build.ts`. npm installs only build and type-check tools. The extension makes no requests to remote servers. Keep configuration in the extension and fetch only bundled resources, such as locale dictionaries.
 

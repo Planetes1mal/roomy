@@ -30,10 +30,11 @@ At their default values, the text size and spacing controls leave the site's tex
 | [ChatGPT](https://chatgpt.com/) | Yes | Yes | Yes |
 | [Claude](https://claude.ai/) | Yes | Yes | Yes |
 | [DeepSeek](https://chat.deepseek.com/) | Yes | Yes | DeepSeek's own |
+| [Gemini Notebook](https://notebook.google.com/) | Yes | No | Yes |
+| [Grok](https://grok.com/) | Yes | Yes | Yes |
 | [Google AI Mode](https://www.google.com/search?udm=50) | Yes | No | No |
-| [NotebookLM](https://notebook.google.com/) | Yes | No | Yes |
 
-Roomy works on Gemini as soon as you install it. To use it on the other five sites, open the popup on one of them and click **Turn on for all sites**, then allow access in Chrome's dialog. To allow only the site you are on, click **Only this site**.
+Roomy works on Gemini as soon as you install it. To use it on the other six sites, open the popup on one of them and click **Turn on for all sites**, then allow access in Chrome's dialog. To allow only the site you are on, click **Only this site**.
 
 Roomy changes these sites in Chrome tabs and in sites installed as Chrome apps. It does not change desktop apps or the Gemini panel that is built into Chrome.
 
@@ -59,7 +60,7 @@ A manually installed copy does not update automatically. To update it, replace i
 
 Roomy makes no network requests and collects no data. It has no analytics, tracking or remote configuration. Roomy saves your settings in Chrome's extension storage, and Chrome syncs them to your other devices only if Chrome sync is on.
 
-Roomy reads and changes pages only on the sites that you allow. Gemini access comes with the installation. Access to ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM is optional, and Chrome asks you before Roomy gets it. You can remove access to a site at any time in Chrome's extension settings.
+Roomy reads and changes pages only on the sites that you allow. Gemini access comes with the installation. Access to ChatGPT, Claude, DeepSeek, Grok, Google AI Mode and Gemini Notebook is optional, and Chrome asks you before Roomy gets it. You can remove access to a site at any time in Chrome's extension settings.
 
 The Timeline reads the text of your own messages to show previews on the same page. Roomy does not save or send that text.
 

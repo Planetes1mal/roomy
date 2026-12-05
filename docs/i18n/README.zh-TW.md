@@ -30,10 +30,11 @@ Roomy 是一款 Chrome 擴充功能，可以加寬 AI 聊天網站的對話區�
 | [ChatGPT](https://chatgpt.com/) | 支援 | 支援 | 支援 |
 | [Claude](https://claude.ai/) | 支援 | 支援 | 支援 |
 | [DeepSeek](https://chat.deepseek.com/) | 支援 | 支援 | 使用 DeepSeek 內建的 |
+| [Gemini Notebook](https://notebook.google.com/) | 支援 | 不支援 | 支援 |
+| [Grok](https://grok.com/) | 支援 | 支援 | 支援 |
 | [Google AI Mode](https://www.google.com/search?udm=50) | 支援 | 不支援 | 不支援 |
-| [NotebookLM](https://notebook.google.com/) | 支援 | 不支援 | 支援 |
 
-安裝後，Gemini 立即可用。其他 5 個網站需要先授權：在其中任一個網站開啟彈出視窗，點選 **在所有網站啟用**，再於 Chrome 的對話框中允許。如果只想授權目前的網站，請點選 **只在這個網站啟用**。
+安裝後，Gemini 立即可用。其他 6 個網站需要先授權：在其中任一個網站開啟彈出視窗，點選 **在所有網站啟用**，再於 Chrome 的對話框中允許。如果只想授權目前的網站，請點選 **只在這個網站啟用**。
 
 Roomy 調整的是這些網站在 Chrome 分頁中的網頁，透過 Chrome 安裝的網站應用程式也包括在內。桌面版應用程式和 Chrome 內建的 Gemini 面板不受影響。
 
@@ -59,7 +60,7 @@ GitHub 上的最新版本是 3.4.2。Chrome 線上應用程式商店的更新時
 
 Roomy 不會發出任何網路要求，也不會收集任何資料，沒有統計、追蹤或遠端設定。設定儲存在 Chrome 的擴充功能儲存空間中，只有在你開啟 Chrome 同步功能時，才會同步到其他裝置。
 
-Roomy 只會在你允許的網站上讀取和調整網頁。Gemini 的存取權會隨安裝一起取得。ChatGPT、Claude、DeepSeek、Google AI Mode 和 NotebookLM 的存取權為選用，Chrome 會先詢問你。你隨時可以在 Chrome 的擴充功能設定中移除某個網站的存取權。
+Roomy 只會在你允許的網站上讀取和調整網頁。Gemini 的存取權會隨安裝一起取得。ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 和 Gemini Notebook 的存取權為選用，Chrome 會先詢問你。你隨時可以在 Chrome 的擴充功能設定中移除某個網站的存取權。
 
 時間軸會讀取你自己傳送的訊息文字，在同一個頁面上顯示預覽。Roomy 不會儲存或傳送這些文字。
 

@@ -15,8 +15,9 @@ body:
         - ChatGPT
         - Claude
         - DeepSeek
+        - Grok
+        - Gemini Notebook
         - Google AI Mode
-        - NotebookLM
     validations:
       required: true
   - type: dropdown

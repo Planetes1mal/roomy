@@ -30,10 +30,11 @@ Roomy 是一个 Chrome 扩展，能把 AI 聊天网站的对话区调宽，并�
 | [ChatGPT](https://chatgpt.com/) | 支持 | 支持 | 支持 |
 | [Claude](https://claude.ai/) | 支持 | 支持 | 支持 |
 | [DeepSeek](https://chat.deepseek.com/) | 支持 | 支持 | 用 DeepSeek 自带的 |
+| [Gemini Notebook](https://notebook.google.com/) | 支持 | 不支持 | 支持 |
+| [Grok](https://grok.com/) | 支持 | 支持 | 支持 |
 | [Google AI Mode](https://www.google.com/search?udm=50) | 支持 | 不支持 | 不支持 |
-| [NotebookLM](https://notebook.google.com/) | 支持 | 不支持 | 支持 |
 
-装好后，Gemini 马上就能用。其他 5 个网站需要先授权：在其中任意一个网站打开弹窗，点 **在全部网站启用**，再在 Chrome 弹出的对话框里允许。只想给当前网站授权的话，点 **只在这个网站启用**。
+装好后，Gemini 马上就能用。其他 6 个网站需要先授权：在其中任意一个网站打开弹窗，点 **在全部网站启用**，再在 Chrome 弹出的对话框里允许。只想给当前网站授权的话，点 **只在这个网站启用**。
 
 Roomy 调整的是这些网站在 Chrome 标签页里的网页，用 Chrome 安装的网站应用也算。桌面客户端和 Chrome 内置的 Gemini 面板不受影响。
 
@@ -59,7 +60,7 @@ GitHub 上的最新版本是 3.4.2。Chrome 应用商店的更新时间可能和
 
 Roomy 不发出任何网络请求，也不收集任何数据，没有统计、追踪或远程配置。设置保存在 Chrome 的扩展存储里，只有在你开启 Chrome 同步时才会同步到其他设备。
 
-Roomy 只在你允许的网站上读取和调整网页。Gemini 的访问权限随安装一起获得。ChatGPT、Claude、DeepSeek、Google AI Mode 和 NotebookLM 的权限是可选的，Chrome 会先问你。你随时可以在 Chrome 的扩展设置里收回某个网站的权限。
+Roomy 只在你允许的网站上读取和调整网页。Gemini 的访问权限随安装一起获得。ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 和 Gemini Notebook 的权限是可选的，Chrome 会先问你。你随时可以在 Chrome 的扩展设置里收回某个网站的权限。
 
 时间线会读取你自己发的消息文字，在同一页面里显示预览。Roomy 不保存、也不发送这些文字。
 
