@@ -3,7 +3,8 @@ const PATHS = {
     external: 'M14 5h5v5M19 5l-8 8M17 14v4a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h4',
     chevron: 'm10 7 5 5-5 5',
     minus: 'M6 12h12',
-    plus: 'M6 12h12M12 6v12'
+    plus: 'M6 12h12M12 6v12',
+    clip: 'M15.75 6.75 8.7 13.8a2.1 2.1 0 0 0 3 3l7.5-7.5a4.2 4.2 0 0 0-6-6l-7.5 7.5a6.3 6.3 0 0 0 9 9l6.3-6.3'
 } as const;
 
 export function Icon({ name, size = 16 }: { name: keyof typeof PATHS; size?: number }) {

@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { readLang, readTheme, useRoute, writeParam, type SiteLang, type Theme } from '@/lib/route';
+import { readLang, readTheme, saveLang, useRoute, writeParam, type SiteLang, type Theme } from '@/lib/route';
 import { Site } from '@/pages/Site';
 
 const Gallery = lazy(() => import('@/pages/Gallery').then(module => ({ default: module.Gallery })));
@@ -22,7 +22,7 @@ export function App() {
     const page = route[0] ?? '';
     const themed = page === 'popup' || page === 'store';
     useEffect(() => { document.documentElement.dataset.theme = themed ? theme : 'light'; }, [theme, themed]);
-    const onLang = (next: SiteLang) => { setLang(next); writeParam('lang', next); };
+    const onLang = (next: SiteLang) => { setLang(next); saveLang(next); };
     const onTheme = (next: Theme) => { setTheme(next); writeParam('theme', next); };
     return (
         <Suspense fallback={null}>

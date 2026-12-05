@@ -26,7 +26,7 @@ export function Gallery(props: StripProps) {
         return (
             <div className="ia-page">
                 <Strip {...props} title={title} />
-                <div className="ia-frame"><SettingsRoute lang={lang} onLang={onLang} section={route[2] ?? 'chatgpt'} anchor={route[3]} /></div>
+                <div className="ia-frame"><SettingsRoute lang={lang} onLang={onLang} onTheme={props.onTheme} section={route[2] ?? 'chatgpt'} anchor={route[3]} /></div>
             </div>
         );
     }
@@ -90,10 +90,12 @@ function Device({ stateId, lang, closed }: { stateId: StateId; lang: Lang; close
     );
 }
 
-function SettingsRoute({ lang, onLang, section, anchor }: { lang: Lang; onLang: (lang: Lang) => void; section: string; anchor?: string | undefined }) {
+interface SettingsRouteProps { lang: Lang; onLang: (lang: Lang) => void; onTheme: (theme: Theme) => void; section: string; anchor?: string | undefined }
+
+function SettingsRoute({ lang, onLang, onTheme, section, anchor }: SettingsRouteProps) {
     const [state, dispatch] = useShared(null);
     return (
-        <Settings lang={lang} state={state} dispatch={dispatch} section={section} anchor={anchor} onLang={onLang}
+        <Settings lang={lang} state={state} dispatch={dispatch} section={section} anchor={anchor} onLang={onLang} onTheme={onTheme}
             onSection={next => { location.hash = settingsHash(next); }} />
     );
 }

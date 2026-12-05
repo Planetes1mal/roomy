@@ -11,13 +11,14 @@ import {
 } from './model';
 import { fill, type Strings } from './strings';
 
-export type Control = 'siteEnabled' | 'textSize' | 'spacing' | 'timeline' | 'userFullWidth' | 'codeWrap';
+export type Control = 'siteEnabled' | 'textSize' | 'spacing' | 'timeline' | 'dotsTimeline' | 'userFullWidth' | 'codeWrap';
 export interface ControlProps { state: PopupState; id: SiteId; t: Strings; dispatch: (action: Action) => void }
 
 export function fits(id: SiteId, control: Control): boolean {
     switch (control) {
         case 'textSize': case 'spacing': case 'userFullWidth': return has(id, 'reading');
         case 'timeline': return has(id, 'navigation');
+        case 'dotsTimeline': return has(id, 'dotsTimeline');
         case 'codeWrap': return has(id, 'codeWrap');
         default: return true;
     }
@@ -182,6 +183,7 @@ export function SiteToggles({ state, id, t, dispatch, controls }: ControlProps &
     const s = state.sites[id];
     const rows: { control: Control; label: string; hint: string; checked: boolean; patch: (v: boolean) => object }[] = [
         { control: 'timeline', label: t.timeline, hint: t.timelineHint, checked: s.navigation, patch: v => ({ navigation: v }) },
+        { control: 'dotsTimeline', label: t.dotsTimeline, hint: t.dotsTimelineHint, checked: s.dotsTimeline, patch: v => ({ dotsTimeline: v }) },
         { control: 'userFullWidth', label: t.userFullWidth, hint: t.userFullWidthHint, checked: s.userFullWidth, patch: v => ({ userFullWidth: v }) },
         { control: 'codeWrap', label: t.codeWrap, hint: t.codeWrapHint, checked: s.codeWrap, patch: v => ({ codeWrap: v }) }
     ];

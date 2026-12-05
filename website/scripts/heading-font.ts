@@ -1,8 +1,8 @@
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { FUNNEL_RANGE, cmapCodePoints } from '../../scripts/fonts.ts';
+import { FUNNEL_RANGE, cmapCodePoints, copyright } from '../../scripts/fonts.ts';
 import { SITE_COPY, STORE_COPY } from '../src/pages/copy.ts';
 import { HELP } from '../src/pages/help-copy.ts';
 import { COPY, STATE_NAMES } from '../src/pages/flows.ts';
@@ -80,20 +80,33 @@ async function generate(target: Target) {
     console.log(`${target.family}: ${wanted(target.lang).size} heading characters in ${faces.length} files, ${bytes} bytes`);
 }
 
-const LICENCES: [string, string][] = [
-    ['lxgw-wenkai-webfont/OFL.txt', 'lxgw-wenkai.txt'],
-    ['lxgw-wenkai-tc-webfont/OFL.txt', 'lxgw-wenkai-tc.txt'],
-    ['@fontsource-variable/noto-sans-sc/LICENSE', 'noto-sans-sc.txt'],
-    ['@fontsource-variable/noto-sans-tc/LICENSE', 'noto-sans-tc.txt'],
-    ['@fontsource/funnel-sans/LICENSE', 'funnel-sans.txt'],
-    ['@fontsource/funnel-display/LICENSE', 'funnel-display.txt']
+const LICENCES: { pkg: string; licence: string; out: string }[] = [
+    { pkg: 'lxgw-wenkai-webfont', licence: 'OFL.txt', out: 'lxgw-wenkai.txt' },
+    { pkg: 'lxgw-wenkai-tc-webfont', licence: 'OFL.txt', out: 'lxgw-wenkai-tc.txt' },
+    { pkg: '@fontsource-variable/noto-sans-sc', licence: 'LICENSE', out: 'noto-sans-sc.txt' },
+    { pkg: '@fontsource-variable/noto-sans-tc', licence: 'LICENSE', out: 'noto-sans-tc.txt' },
+    { pkg: '@fontsource/funnel-sans', licence: 'LICENSE', out: 'funnel-sans.txt' },
+    { pkg: '@fontsource/funnel-display', licence: 'LICENSE', out: 'funnel-display.txt' }
 ];
+
+function fontCopyright(pkg: string): string {
+    const dir = join(website, 'node_modules', pkg, 'files');
+    const fonts = readdirSync(dir).filter(name => name.endsWith('.woff2') && !name.includes('mono')).sort();
+    const file = fonts.find(name => /regular|wght-normal|400-normal/.test(name)) ?? fonts[0]!;
+    return copyright(readFileSync(join(dir, file)));
+}
 
 function copyLicences() {
     const out = join(website, 'public', 'licenses');
     rmSync(out, { recursive: true, force: true });
     mkdirSync(out, { recursive: true });
-    for (const [from, to] of LICENCES) copyFileSync(join(website, 'node_modules', from), join(out, to));
+    for (const { pkg, licence, out: name } of LICENCES) {
+        const text = readFileSync(join(website, 'node_modules', pkg, licence), 'utf8');
+        const body = text.slice(text.indexOf('This Font Software is licensed'));
+        writeFileSync(join(out, name), `${fontCopyright(pkg)}
+
+${body}`);
+    }
 }
 
 for (const target of TARGETS) await generate(target);

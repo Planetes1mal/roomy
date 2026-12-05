@@ -4,9 +4,10 @@ import { RoomyIcon } from '@/components/RoomyIcon';
 import { Icon } from '@/components/Icon';
 import { ChromeDialog, NumberField, SiteToggles, SwitchRow, fits, type Control } from '@/popup/controls';
 import {
-    HARD_RANGES, SITES, UI_LANGUAGES, UNIT_STEP, VERSION, formatWidth, missingAccess, settingsReport, siteInfo, spacingStepOf,
-    type Action, type PopupState, type SiteId, type Unit, type UiLanguage
+    HARD_RANGES, SITES, UI_LANGUAGES, UI_THEMES, UNIT_STEP, VERSION, formatWidth, missingAccess, settingsReport, siteInfo, spacingStepOf,
+    type Action, type PopupState, type SiteId, type Unit, type UiLanguage, type UiTheme
 } from '@/popup/model';
+import type { Theme } from '@/lib/route';
 import { STRINGS, fill, helpUrl, names, type Lang, type Strings } from '@/popup/strings';
 import '@/styles/settings.css';
 
@@ -18,13 +19,14 @@ export interface SettingsProps {
     anchor?: string | undefined;
     onSection: (section: string) => void;
     onLang: (lang: Lang) => void;
+    onTheme: (theme: Theme) => void;
 }
 
 const ISSUE_URL = 'https://github.com/Planetes1mal/roomy/issues/new/choose';
 const isSite = (section: string): section is SiteId => SITES.some(site => site.id === section);
-const SITE_TOGGLES: Control[] = ['timeline', 'userFullWidth', 'codeWrap'];
+const SITE_TOGGLES: Control[] = ['timeline', 'dotsTimeline', 'userFullWidth', 'codeWrap'];
 
-export function Settings({ lang, state, dispatch, section, anchor, onSection, onLang }: SettingsProps) {
+export function Settings({ lang, state, dispatch, section, anchor, onSection, onLang, onTheme }: SettingsProps) {
     const t = STRINGS[lang];
     const missing = missingAccess(state);
     const [granted, setGranted] = useState(false);
@@ -69,7 +71,7 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
                 </nav>
                 <main className="settings__panel" key={current}>
                     {isSite(current) && <SitePanel state={state} id={current} t={t} dispatch={dispatch} anchor={anchor} />}
-                    {current === 'general' && <General state={state} t={t} dispatch={dispatch} onLang={onLang} />}
+                    {current === 'general' && <General state={state} t={t} dispatch={dispatch} onLang={onLang} onTheme={onTheme} />}
                     {current === 'diagnostics' && <Diagnostics state={state} t={t} />}
                 </main>
             </div>
@@ -178,26 +180,43 @@ function Widths({ state, id, t, dispatch, focus }: { state: PopupState; id: Site
 
 const SITE_LANG_OF: Partial<Record<UiLanguage, Lang>> = { en: 'en', zh_CN: 'zh-CN', zh_TW: 'zh-TW' };
 
-function General({ state, t, dispatch, onLang }: { state: PopupState; t: Strings; dispatch: (action: Action) => void; onLang: (lang: Lang) => void }) {
+interface GeneralProps { state: PopupState; t: Strings; dispatch: (action: Action) => void; onLang: (lang: Lang) => void; onTheme: (theme: Theme) => void }
+
+function General({ state, t, dispatch, onLang, onTheme }: GeneralProps) {
     const pick = (value: UiLanguage) => {
         dispatch({ type: 'language', value });
         const lang = SITE_LANG_OF[value];
         if (lang) onLang(lang);
     };
+    const pickTheme = (value: UiTheme) => {
+        dispatch({ type: 'theme', value });
+        onTheme(value === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' : value);
+    };
     return (
         <>
             <div className="panel__head"><h1>{t.general}</h1></div>
-            <fieldset className="group radios" data-control="language">
-                <legend>{t.language}</legend>
-                {UI_LANGUAGES.map(language => (
-                    <label key={language.id} className="radio">
-                        <input type="radio" name="uiLanguage" value={language.id} data-value={SITE_LANG_OF[language.id] ?? language.id}
-                            checked={state.uiLanguage === language.id} onChange={() => pick(language.id)} />
-                        <span lang={language.id === 'auto' ? undefined : language.id.replace('_', '-')}>{language.name || t.languageAuto}</span>
-                    </label>
-                ))}
-                <p className="hint">{t.languageNote}</p>
-            </fieldset>
+            <div className="panel__groups">
+                <fieldset className="group radios" data-control="language">
+                    <legend>{t.language}</legend>
+                    {UI_LANGUAGES.map(language => (
+                        <label key={language.id} className="radio">
+                            <input type="radio" name="uiLanguage" value={language.id} data-value={SITE_LANG_OF[language.id] ?? language.id}
+                                checked={state.uiLanguage === language.id} onChange={() => pick(language.id)} />
+                            <span lang={language.id === 'auto' ? undefined : language.id.replace('_', '-')}>{language.name || t.languageAuto}</span>
+                        </label>
+                    ))}
+                    <p className="hint">{t.languageNote}</p>
+                </fieldset>
+                <fieldset className="group radios" data-control="theme">
+                    <legend>{t.appearance}</legend>
+                    {UI_THEMES.map(theme => (
+                        <label key={theme} className="radio">
+                            <input type="radio" name="uiTheme" value={theme} checked={state.uiTheme === theme} onChange={() => pickTheme(theme)} />
+                            <span>{t.themes[theme]}</span>
+                        </label>
+                    ))}
+                </fieldset>
+            </div>
         </>
     );
 }

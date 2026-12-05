@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Ripples } from '@/components/Ripples';
+import { Icon } from '@/components/Icon';
 import { SiteFooter, SiteNav } from '@/components/SiteChrome';
 import { SiteToggles, Spacing, SwitchRow, TextSize, WidthCard } from '@/popup/controls';
 import { pageStateOf, reduce, seed, type StateId } from '@/popup/model';
@@ -55,13 +56,27 @@ function Text({ lang }: { lang: Lang }) {
 function Timeline({ lang }: { lang: Lang }) {
     const [state, dispatch] = useDemo('ready');
     const t = STRINGS[lang];
+    const sample = HELP[lang].timeline;
     return (
-        <SettingsPart>
-            <section className="group">
-                <SwitchRow control="timeline" label={t.timeline} hint={t.timelineHint} checked={state.sites.chatgpt.navigation}
-                    onChange={on => dispatch({ type: 'site', id: 'chatgpt', patch: { navigation: on } })} />
-            </section>
-        </SettingsPart>
+        <div className="timeline-figure">
+            <div className="tlmock" role="img" aria-label={sample.label} data-on={state.sites.chatgpt.navigation || undefined}>
+                <ol className="tlmock__list" aria-hidden="true">
+                    {sample.questions.map((question, index) => (
+                        <li key={question} className="tlmock__row" data-current={index === 2 || undefined}>
+                            {index === 0 && <span className="tlmock__file"><Icon name="clip" size={12} /></span>}
+                            <span className="tlmock__line">{question}</span>
+                            <span className="tlmock__mark" />
+                        </li>
+                    ))}
+                </ol>
+            </div>
+            <SettingsPart>
+                <section className="group">
+                    <SwitchRow control="timeline" label={t.timeline} hint={t.timelineHint} checked={state.sites.chatgpt.navigation}
+                        onChange={on => dispatch({ type: 'site', id: 'chatgpt', patch: { navigation: on } })} />
+                </section>
+            </SettingsPart>
+        </div>
     );
 }
 

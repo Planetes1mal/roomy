@@ -106,6 +106,17 @@
 .help__figure-ui { display: grid; justify-items: center; inline-size: 100%; }
 .help__figure .popup { border-radius: 20px; box-shadow: var(--edge-light), var(--shadow-cast); }
 .help__figure .settings { display: block; inline-size: min(100%, 560px); block-size: auto; padding: var(--space-lg); }
+.timeline-figure { display: grid; justify-items: center; gap: var(--space-lg); inline-size: 100%; }
+.tlmock { inline-size: min(100%, 340px); padding: var(--space-xs) var(--space-2xs) var(--space-xs) var(--space-xs); border-radius: var(--radius-inner); background: var(--mock-sheet); color: var(--mock-ink); box-shadow: var(--mock-shadow); font-size: var(--text-xs); transition: opacity var(--dur-short) var(--ease-out); }
+.tlmock:not([data-on]) { opacity: 0.4; }
+.tlmock__list { display: grid; margin: 0; padding: 0; list-style: none; }
+.tlmock__row { display: flex; align-items: center; gap: var(--space-xs); min-block-size: 30px; padding-inline-start: var(--space-sm); border-radius: 8px; color: color-mix(in oklab, var(--mock-ink) 74%, transparent); }
+.tlmock__row[data-current] { background: color-mix(in oklab, var(--mock-ink) 6%, transparent); color: var(--mock-main); font-weight: 600; }
+.tlmock__file { display: inline-flex; flex: none; align-items: center; gap: var(--space-3xs); color: color-mix(in oklab, var(--mock-ink) 70%, transparent); font-weight: 400; }
+.tlmock__file .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.tlmock__line { flex: 1; min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tlmock__mark { flex: none; inline-size: 16px; block-size: 3px; margin-inline-end: var(--space-2xs); border-radius: 2px; background: color-mix(in oklab, var(--mock-ink) 30%, transparent); transform: scaleX(0.6); transform-origin: right center; }
+.tlmock__row[data-current] .tlmock__mark { background: var(--mock-main); transform: none; }
 .help__figure-caption { padding: var(--space-2xs) var(--space-sm); border-radius: var(--radius-pill); background: var(--color-panel); color: var(--color-ink-2); font-size: var(--text-xs); }
 .help__link { color: var(--color-accent); }
 

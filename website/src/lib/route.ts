@@ -14,7 +14,39 @@ const pick = <T extends string>(name: string, options: readonly T[], fallback: T
     return options.find(option => option === value) ?? fallback;
 };
 
-export const readLang = (): SiteLang => pick('lang', Object.keys(SITE_LANGS) as SiteLang[], 'en');
+const LAST_LANG = 'lang';
+const isLang = (value: string | null): value is SiteLang => value !== null && Object.hasOwn(SITE_LANGS, value);
+
+function browserLang(): SiteLang {
+    for (const tag of navigator.languages.map(language => language.toLowerCase())) {
+        if (tag === 'en' || tag.startsWith('en-')) return 'en';
+        if (/^zh-(tw|hk|mo|hant)\b/.test(tag)) return 'zh-TW';
+        if (tag === 'zh' || tag.startsWith('zh-')) return 'zh-CN';
+    }
+    return 'en';
+}
+
+function lastLang(): string | null {
+    try {
+        return localStorage.getItem(LAST_LANG);
+    } catch {
+        return null;
+    }
+}
+
+export function readLang(): SiteLang {
+    const shared = params().get('lang');
+    if (isLang(shared)) return shared;
+    const last = lastLang();
+    return isLang(last) ? last : browserLang();
+}
+
+export function saveLang(lang: SiteLang) {
+    try {
+        localStorage.setItem(LAST_LANG, lang);
+    } catch {}
+    writeParam('lang', lang);
+}
 export const readTheme = (): Theme => pick('theme', ['light', 'dark'], 'light');
 
 export function writeParam(name: string, value: string) {

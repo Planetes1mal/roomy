@@ -11,11 +11,11 @@ const sites = readFileSync(join(repo, 'src/shared/sites.ts'), 'utf8');
 if (!sites.includes('export const SITES: Site[] = [')) throw new Error('src/shared/sites.ts no longer declares SITES the way the demo build expects');
 
 const script = await bundleScriptWith(
-    ['src/content/globals.ts', 'src/content/message-navigation.js', ...CORE_JS, 'website/demo/adapter.js'],
+    ['src/content/globals.ts', 'src/content/timeline-bridge.ts', ...CORE_JS, 'website/demo/adapter.js'],
     'iife',
     { 'src/shared/sites.ts': sites.replace('export const SITES: Site[] = [', `export const SITES: Site[] = [${demoSite}`) }
 );
-const style = bundleStyle(['src/content/message-navigation.css', ...CORE_CSS]);
+const style = bundleStyle(['src/content/timeline.css', ...CORE_CSS]);
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'roomy-demo.js'), script);
 writeFileSync(join(out, 'roomy-demo.css'), style);

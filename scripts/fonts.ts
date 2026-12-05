@@ -121,7 +121,7 @@ export function cmapCodePoints(data: Buffer): Set<number> {
     return codes;
 }
 
-function copyright(data: Buffer): string {
+export function copyright(data: Buffer): string {
     const name = woff2Tables(data).get('name')!;
     const count = name.readUInt16BE(2);
     const strings = name.readUInt16BE(4);

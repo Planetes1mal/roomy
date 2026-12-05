@@ -3,7 +3,9 @@ import type { SiteLang } from '@/lib/route';
 export type FigureId = 'start' | 'width' | 'text' | 'timeline' | 'settings' | 'off' | 'trouble' | 'report';
 export type Part = string | { list: string[]; ordered?: true };
 export type Section = { id: string; title: string; body: Part[]; figure?: FigureId };
-export type HelpCopy = { title: string; lead: string; contents: string; report: string; privacyLink: string; popup: string; settingsPage: string; sections: Section[] };
+export type TimelineSample = { label: string; questions: string[] };
+export type HelpCopy = { title: string; lead: string; contents: string; report: string; privacyLink: string; popup: string; settingsPage: string;
+    timeline: TimelineSample; sections: Section[] };
 
 const en: HelpCopy = {
     title: 'Roomy help',
@@ -11,6 +13,8 @@ const en: HelpCopy = {
     contents: 'On this page',
     report: 'Report a problem on GitHub',
     privacyLink: 'Read the full privacy policy',
+    timeline: { label: 'The Timeline opened into a list of questions',
+        questions: ['Pull a colour palette from The Great Wave', 'Turn that into CSS custom properties', 'Which pairs are safe for body text?', 'Why does the blue differ between prints?'] },
     popup: 'Roomy popup',
     settingsPage: 'Roomy settings page',
     sections: [
@@ -31,7 +35,8 @@ const en: HelpCopy = {
             'Text size and spacing work on Gemini, ChatGPT, Claude and DeepSeek.'
         ] },
         { id: 'timeline', title: 'Timeline', figure: 'timeline', body: [
-            'On Gemini, ChatGPT, Claude and NotebookLM, the Timeline sits at the right edge of the page and shows one mark for each question you asked. Point at a mark to see the question, and click it to jump there.',
+            'On Gemini, ChatGPT, Claude and NotebookLM, the Timeline sits at the right edge of the page as a column of short marks, one for each question you asked. Point at it and it opens into a list with the first line of every question; the one you are reading is highlighted, and a paperclip marks questions with attachments. Click a question to jump there.',
+            'With the keyboard, press Tab to reach the Timeline, use the arrow keys to choose a question, Enter to jump and Esc to close the list.',
             'DeepSeek has its own way to move through a chat, so Roomy adds no Timeline there. To turn the Timeline off on a site, open the settings page and switch off **Timeline** for that site.'
         ] },
         { id: 'settings', title: 'The settings page', figure: 'settings', body: [
@@ -61,7 +66,7 @@ const en: HelpCopy = {
             'To add your settings, open the settings page, choose **Diagnostics** and click **Create report**. Look the report over, click **Copy report** and paste it into the issue. It lists Roomy’s version, your browser and its main version number, your system, the interface language, and each site’s access and settings. It leaves out your chats, page addresses and page titles, and Roomy never sends it by itself.'
         ] },
         { id: 'privacy', title: 'Privacy', body: [
-            'Roomy has no server and sends nothing over the network. Your settings stay in Chrome’s extension storage. To show a question in the Timeline, Roomy reads your own message on the same page; it does not save that text or send it anywhere.'
+            'Roomy has no server and sends nothing over the network. Your settings stay in Chrome’s extension storage. To show a question in the Timeline, Roomy reads your own message on the same page; it does not save that text or send it anywhere. Attachment names are handled the same way: they are shown only on the page and are never saved or sent.'
         ] }
     ]
 };
@@ -72,6 +77,8 @@ const zh: HelpCopy = {
     contents: '本页内容',
     report: '在 GitHub 上反馈问题',
     privacyLink: '查看完整的隐私政策',
+    timeline: { label: '展开成问题列表的时间线',
+        questions: ['从《神奈川冲浪里》里取一套配色', '把它写成 CSS 自定义属性', '哪几组颜色适合正文？', '为什么每个版本的蓝都不一样？'] },
     popup: 'Roomy 弹窗',
     settingsPage: 'Roomy 设置页',
     sections: [
@@ -92,7 +99,8 @@ const zh: HelpCopy = {
             '字号和间距可以在 Gemini、ChatGPT、Claude 和 DeepSeek 上调整。'
         ] },
         { id: 'timeline', title: '时间线', figure: 'timeline', body: [
-            '在 Gemini、ChatGPT、Claude 和 NotebookLM 上，页面右边会有一条时间线，你问过的每个问题对应一个标记。鼠标移到标记上可以看到问题，点一下就跳过去。',
+            '在 Gemini、ChatGPT、Claude 和 NotebookLM 上，页面右边有一列短横线，你问过的每个问题对应一条。鼠标移上去，它会展开成问题列表，每行是问题的第一行，正在看的问题会高亮，带附件的问题前面有回形针。点一下就跳过去。',
+            '用键盘时，按 Tab 进入时间线，用方向键选问题，按 Enter 跳转，按 Esc 收起列表。',
             'DeepSeek 自带在对话里跳转的方式，所以 Roomy 不在那里加时间线。想在某个网站上关掉时间线，打开设置页，关掉这个网站的 **时间线**。'
         ] },
         { id: 'settings', title: '设置页', figure: 'settings', body: [
@@ -122,7 +130,7 @@ const zh: HelpCopy = {
             '想附上你的设置：打开设置页，选 **诊断**，点 **生成报告**。先看一遍报告，再点 **复制报告**，粘贴到问题反馈里。报告包括 Roomy 的版本、浏览器名称和主版本号、操作系统、界面语言，以及每个网站的授权和设置；不包含聊天内容、网页地址和网页标题。Roomy 也不会自动发送它。'
         ] },
         { id: 'privacy', title: '隐私', body: [
-            'Roomy 没有服务器，不会通过网络发出任何东西。你的设置保存在 Chrome 的扩展存储里。为了在时间线上显示问题，Roomy 会在同一页面里读取你自己发出的消息，但不保存这些文字，也不发送到任何地方。'
+            'Roomy 没有服务器，不会通过网络发出任何东西。你的设置保存在 Chrome 的扩展存储里。为了在时间线上显示问题，Roomy 会在同一页面里读取你自己发出的消息，但不保存这些文字，也不发送到任何地方。附件名也一样，只在页面里显示，不保存、不发送。'
         ] }
     ]
 };
@@ -133,6 +141,8 @@ const zhTW: HelpCopy = {
     contents: '本頁內容',
     report: '到 GitHub 回報問題',
     privacyLink: '閱讀完整的隱私權政策',
+    timeline: { label: '展開成問題清單的時間軸',
+        questions: ['從《神奈川沖浪裏》取一組配色', '把它寫成 CSS 自訂屬性', '哪幾組顏色適合內文？', '為什麼每個版本的藍都不一樣？'] },
     popup: 'Roomy 彈出視窗',
     settingsPage: 'Roomy 設定頁面',
     sections: [
@@ -153,7 +163,8 @@ const zhTW: HelpCopy = {
             '字型大小與間距適用於 Gemini、ChatGPT、Claude 和 DeepSeek。'
         ] },
         { id: 'timeline', title: '時間軸', figure: 'timeline', body: [
-            '在 Gemini、ChatGPT、Claude 和 NotebookLM 上，時間軸位於頁面右側，你問過的每個問題都有一個標記。把滑鼠移到標記上就能看到問題，點一下就會跳到那裡。',
+            '在 Gemini、ChatGPT、Claude 和 NotebookLM 上，頁面右側有一列短橫線，你問過的每個問題對應一條。把滑鼠移上去，它會展開成問題清單，每行是問題的第一行，正在閱讀的問題會醒目標示，附有檔案的問題前面有迴紋針。點一下就會跳到那裡。',
+            '使用鍵盤時，按 Tab 進入時間軸，用方向鍵選擇問題，按 Enter 跳轉，按 Esc 收起清單。',
             'DeepSeek 本身就有在對話中移動的方式，所以 Roomy 不會在那裡加上時間軸。如果想在某個網站關閉時間軸，請開啟設定頁面，關閉該網站的 **時間軸**。'
         ] },
         { id: 'settings', title: '設定頁面', figure: 'settings', body: [
@@ -183,7 +194,7 @@ const zhTW: HelpCopy = {
             '如果想附上你的設定，請開啟設定頁面，選擇 **診斷**，點選 **產生報告**。先檢查一遍報告，再點 **複製報告**，貼到問題回報中。報告包含 Roomy 的版本、瀏覽器名稱和主要版本號、作業系統、介面語言，以及各網站的存取權限與設定；不包含你的對話、網頁網址和網頁標題。Roomy 也不會自動傳送報告。'
         ] },
         { id: 'privacy', title: '隱私權', body: [
-            'Roomy 沒有伺服器，不會透過網路傳送任何資料。你的設定儲存在 Chrome 的擴充功能儲存空間中。為了在時間軸上顯示問題，Roomy 會在同一個頁面讀取你自己送出的訊息，但不會儲存這些文字，也不會傳送到任何地方。'
+            'Roomy 沒有伺服器，不會透過網路傳送任何資料。你的設定儲存在 Chrome 的擴充功能儲存空間中。為了在時間軸上顯示問題，Roomy 會在同一個頁面讀取你自己送出的訊息，但不會儲存這些文字，也不會傳送到任何地方。附件名稱也一樣，只在頁面中顯示，不會儲存或傳送。'
         ] }
     ]
 };

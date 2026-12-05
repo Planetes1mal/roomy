@@ -1,8 +1,10 @@
 export type Unit = 'px' | 'percent';
 export type SiteId = 'gemini' | 'chatgpt' | 'claude' | 'deepseek' | 'googleaimode' | 'notebooklm';
-export type Capability = 'width' | 'reading' | 'navigation' | 'codeWrap' | 'userFullWidth';
+export type Capability = 'width' | 'reading' | 'navigation' | 'dotsTimeline' | 'codeWrap' | 'userFullWidth';
 export type SpacingStep = 'original' | 'compact' | 'tighter';
 export type UiLanguage = 'auto' | 'en' | 'zh_CN' | 'zh_TW' | 'ja' | 'ko' | 'es';
+export const UI_THEMES = ['auto', 'light', 'dark'] as const;
+export type UiTheme = typeof UI_THEMES[number];
 export type PageCondition = 'ok' | 'outdated' | 'layoutUnknown';
 export type PageState = 'ready' | 'needsAccess' | 'off' | 'unsupportedPage' | 'pageOutdated' | 'layoutUnknown';
 export type StateId = PageState | 'gemini' | 'readyFresh';
@@ -19,7 +21,7 @@ export interface SiteInfo {
 
 export const SITES: SiteInfo[] = [
     { id: 'gemini', name: 'Gemini', host: 'gemini.google.com', url: 'https://gemini.google.com/', required: true, capabilities: ['width', 'navigation', 'reading', 'userFullWidth', 'codeWrap'] },
-    { id: 'chatgpt', name: 'ChatGPT', host: 'chatgpt.com', url: 'https://chatgpt.com/', required: false, capabilities: ['width', 'navigation', 'reading', 'userFullWidth'] },
+    { id: 'chatgpt', name: 'ChatGPT', host: 'chatgpt.com', url: 'https://chatgpt.com/', required: false, capabilities: ['width', 'navigation', 'reading', 'userFullWidth', 'dotsTimeline'] },
     { id: 'claude', name: 'Claude', host: 'claude.ai', url: 'https://claude.ai/', required: false, capabilities: ['width', 'navigation', 'reading', 'userFullWidth'] },
     { id: 'deepseek', name: 'DeepSeek', host: 'chat.deepseek.com', url: 'https://chat.deepseek.com/', required: false, capabilities: ['width', 'reading', 'userFullWidth'] },
     { id: 'googleaimode', name: 'Google AI Mode', host: 'www.google.com', url: 'https://www.google.com/search?udm=50', required: false, capabilities: ['width'] },
@@ -57,6 +59,7 @@ export interface SiteState {
     paragraphSpacing: number;
     codeWrap: boolean;
     navigation: boolean;
+    dotsTimeline: boolean;
     userFullWidth: boolean;
     ranges: Ranges;
     shortcuts: Shortcuts;
@@ -68,6 +71,7 @@ export interface PopupState {
     page: PageCondition;
     sites: Record<SiteId, SiteState>;
     uiLanguage: UiLanguage;
+    uiTheme: UiTheme;
     asking: SiteId[] | null;
     denied: boolean;
     reloaded: boolean;
@@ -83,12 +87,12 @@ export function density(compactness: number): { lineHeight: number; paragraphSpa
 const fresh = (granted: boolean, patch: Partial<SiteState> = {}): SiteState => ({
     granted, paused: false, width: { on: true, unit: 'px', value: 1000 }, fontSize: 100,
     compactness: 0, spacingCustom: false, ...density(0),
-    codeWrap: false, navigation: true, userFullWidth: false,
+    codeWrap: false, navigation: true, dotsTimeline: false, userFullWidth: false,
     ranges: DEFAULT_RANGES, shortcuts: DEFAULT_SHORTCUTS, ...patch
 });
 
 const base = (current: SiteId | null, sites: Record<SiteId, SiteState>): PopupState => ({
-    site: current ?? 'chatgpt', current, page: 'ok', sites, uiLanguage: 'auto', asking: null, denied: false, reloaded: false, fresh: []
+    site: current ?? 'chatgpt', current, page: 'ok', sites, uiLanguage: 'auto', uiTheme: 'auto', asking: null, denied: false, reloaded: false, fresh: []
 });
 
 export function initialState(current: SiteId | null = 'chatgpt'): PopupState {
@@ -162,7 +166,8 @@ export type Action =
     | { type: 'shortcut'; id: SiteId; unit: Unit; index: number; value: number }
     | { type: 'resetWidths'; id: SiteId; unit: Unit }
     | { type: 'restoreWidths'; id: SiteId; unit: Unit; range: [number, number]; shortcuts: number[] }
-    | { type: 'language'; value: UiLanguage };
+    | { type: 'language'; value: UiLanguage }
+    | { type: 'theme'; value: UiTheme };
 
 export function reduce(state: PopupState, action: Action): PopupState {
     const put = (id: SiteId, patch: Partial<SiteState>): PopupState =>
@@ -214,6 +219,8 @@ export function reduce(state: PopupState, action: Action): PopupState {
             return put(action.id, { ranges: { ...state.sites[action.id].ranges, [action.unit]: action.range }, shortcuts: { ...state.sites[action.id].shortcuts, [action.unit]: action.shortcuts } });
         case 'language':
             return { ...state, uiLanguage: action.value };
+        case 'theme':
+            return { ...state, uiTheme: action.value };
     }
 }
 
