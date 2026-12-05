@@ -28,6 +28,15 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 - The help page inside the extension is removed. **Help** in the popup opens the help page on Roomy's website in a new tab. The settings report moved to **Diagnostics** on the settings page.
 - **Report a problem** in the popup opens the report section of the help page.
 
+### Sites
+
+- Gemini's learning page and shared Gemini conversations follow your width, like a new chat and a conversation.
+- Shared Claude conversations follow your width.
+- A ChatGPT project's home page widens its message box, like a new chat.
+- Text inside ChatGPT's writing blocks follows your text size.
+- On Gemini, the Timeline stays visible while a Canvas or Deep Research panel is open.
+- Pages without a conversation, such as ChatGPT's GPT store, image library, project list and Codex, Gemini's library and scheduled actions, and Claude Code projects, keep their own layout, and the popup says Roomy does not change them instead of saying it does not recognise the layout.
+
 ### Fixes
 
 - Moving a slider with the arrow keys no longer makes the popup show “save failed”. The page still follows each step, and Roomy saves the value at most once a second and when the popup closes.
