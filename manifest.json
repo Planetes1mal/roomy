@@ -24,11 +24,15 @@
         "https://www.google.com/*",
         "https://notebook.google.com/*"
     ],
+    "options_ui": {
+        "page": "options/options.html",
+        "open_in_tab": true
+    },
     "background": {
-        "service_worker": "src/background.js"
+        "service_worker": "background.js"
     },
     "action": {
-        "default_popup": "src/popup/popup.html",
+        "default_popup": "popup/popup.html",
         "default_icon": {
             "16": "icons/icon16.png",
             "48": "icons/icon48.png",
@@ -46,14 +50,10 @@
                 "https://gemini.google.com/*"
             ],
             "js": [
-                "src/shared/sites.js",
-                "src/shared/settings-utils.js",
-                "src/content/message-navigation.js",
-                "src/content/gemini-content.js"
+                "content/gemini.js"
             ],
             "css": [
-                "src/content/message-navigation.css",
-                "src/content/gemini-content.css"
+                "content/gemini.css"
             ],
             "run_at": "document_start"
         }

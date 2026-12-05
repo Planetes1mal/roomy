@@ -8,14 +8,8 @@
   "appDesc": {
     "message": "サイトごとに読みやすい幅を保存できます。表は広く表示し、長い回答は行を短くして読めます。"
   },
-  "widthLabel": {
-    "message": "会話の幅"
-  },
-  "widthMin": {
-    "message": "スライダーの最小値"
-  },
-  "widthMax": {
-    "message": "スライダーの最大値"
+  "localeCode": {
+    "message": "ja"
   },
   "btnNarrow": {
     "message": "狭め"
@@ -32,219 +26,8 @@
   "btnInsane": {
     "message": "超ワイド"
   },
-  "codeWrapLabel": {
-    "message": "コードを折り返す"
-  },
-  "userFullWidthLabel": {
-    "message": "自分のメッセージを全幅にする"
-  },
-  "widthUnit": {
-    "message": "幅の単位"
-  },
-  "densityLabel": {
-    "message": "文章の密度"
-  },
-  "advancedDensity": {
-    "message": "行間と段落間隔を個別に設定"
-  },
-  "lineHeightLabel": {
-    "message": "行の高さ"
-  },
-  "paragraphSpacingLabel": {
-    "message": "段落の間隔"
-  },
-  "fontSizeLabel": {
-    "message": "文字サイズ"
-  },
-  "resetFontSize": {
-    "message": "文字サイズを100%に戻す"
-  },
-  "resetDensity": {
-    "message": "間隔をリセット"
-  },
-  "uiLanguageLabel": {
-    "message": "言語"
-  },
-  "uiLanguageAuto": {
-    "message": "ブラウザの設定に従う"
-  },
-  "localeCode": {
-    "message": "ja",
-    "description": "HTML language tag. Machine-assisted internal translation; pending native-speaker review."
-  },
-  "helpLink": {
-    "message": "ヘルプ・フィードバック"
-  },
-  "helpPageTitle": {
-    "message": "Roomy · ヘルプ"
-  },
-  "helpGettingStarted": {
-    "message": "使い始める"
-  },
-  "helpOpenPopup": {
-    "message": "{sites} を開き、ツールバーの Roomy アイコンをクリックします。対応サイトではそのサイトの設定が直接開き、それ以外のページではすべてのサイトの一覧が表示されます。"
-  },
-  "helpWidthTitle": {
-    "message": "会話の幅"
-  },
-  "helpWidthBody": {
-    "message": "スライダーかショートカットで調整します。px は固定幅、% は表示領域に対する割合です。「会話の幅」をオフにしても読みやすさの設定は有効です。"
-  },
-  "helpCodeBody": {
-    "message": "「コードを自動で折り返す」は {sites} でのみ使えます。他のサイトでは各コードブロックの折り返し操作を使ってください。拡張機能は変更しません。"
-  },
-  "helpReadingTitle": {
-    "message": "文字サイズと間隔"
-  },
-  "helpReadingBody": {
-    "message": "− と + でメッセージの文字サイズを75%から200%に調整できます。メニューと入力欄の文字サイズは変わりません。"
-  },
-  "helpLiveSettings": {
-    "message": "変更は自動保存され、そのサイトの開いているタブにすぐ反映されます。設定はサイトごとに独立していますが、ポップアップの言語は共通です。端末間の同期はブラウザの同期設定によります。"
-  },
-  "helpTroubleshooting": {
-    "message": "設定が反映されないとき"
-  },
-  "helpTroubleshootPage": {
-    "message": "対応サイト（{sites}）を開いていて、Roomy が有効で、そのサイトへのアクセスが許可されているか確認してください。Chrome からインストールしたウェブアプリ（PWA）は同じウェブページを使用します。ネイティブのデスクトップアプリや Chrome 内蔵の Gemini パネルには対応していません。"
-  },
-  "helpTroubleshootRefresh": {
-    "message": "インストールや更新後に設定が反映されない場合は、対象のページを一度再読み込みしてください。古いバージョンが動作していると表示された場合は、先に chrome://extensions で拡張機能を再読み込みします。レイアウト未対応の通知が表示された場合、現在のページには幅の拡張が適用されません。サイト名の横にあるスイッチで、そのサイトのすべての効果を一時停止できます。保存した設定は残ります。"
-  },
-  "helpTroubleshootReport": {
-    "message": "問題が続く場合は、サイト、再現手順、ウィンドウサイズを記録してください。個人情報を除いたスクリーンショットや、ページのレイアウトを変える他の拡張機能の情報も役立ちます。"
-  },
-  "helpReportIssue": {
-    "message": "問題を報告"
-  },
-  "helpDiagnosticsTitle": {
-    "message": "設定レポート"
-  },
-  "helpDiagnosticsPrivacy": {
-    "message": "レポートを生成し、内容を確認してから、問題の報告に添付するかを選べます。含まれるのは、拡張機能のバージョン、ブラウザの名前とメジャーバージョン、プラットフォーム、表示言語、サイトごとの有効化スイッチ・幅・範囲・文字の設定のみです。会話、ページの URL、タイトル、独自のプリセット名は含みません。自動送信は行いません。"
-  },
-  "helpGenerateReport": {
-    "message": "レポートを生成"
-  },
-  "helpReportPreview": {
-    "message": "プレビュー"
-  },
-  "helpCopyReport": {
-    "message": "レポートをコピー"
-  },
-  "helpGitHubLink": {
-    "message": "ソースコード・GitHub で Star"
-  },
-  "helpReviewLink": {
-    "message": "Chrome ウェブストアでレビュー"
-  },
-  "helpReportGenerating": {
-    "message": "設定を読み込んでいます…"
-  },
-  "helpReportReady": {
-    "message": "レポートを生成しました。内容を確認し、共有する場合はコピーしてください。"
-  },
-  "helpReportError": {
-    "message": "設定を読み込めませんでした。拡張機能からヘルプを開き直して、もう一度お試しください。"
-  },
-  "helpReportCopied": {
-    "message": "コピーしました。問題の報告に貼り付けられます。"
-  },
-  "helpReportCopyFallback": {
-    "message": "自動でコピーできませんでした。レポートを選択したので、手動でコピーしてください。"
-  },
-  "taskReading": {
-    "message": "長文を読む"
-  },
-  "taskTable": {
-    "message": "表"
-  },
-  "taskCode": {
-    "message": "コード"
-  },
-  "taskLarge": {
-    "message": "大きな文字"
-  },
-  "taskRestore": {
-    "message": "前回の適用を取り消す"
-  },
-  "taskApplied": {
-    "message": "「{name}」を適用しました。"
-  },
-  "taskRestored": {
-    "message": "適用前の設定に戻しました。"
-  },
-  "taskSaveError": {
-    "message": "設定を保存または読み込めませんでした。ポップアップを開き直して、もう一度お試しください。"
-  },
-  "helpTaskTitle": {
-    "message": "用途別プリセット"
-  },
-  "helpTaskBody": {
-    "message": "プリセットを押すと幅と文字サイズが適用され、間隔は元に戻ります。幅は設定範囲に収まります。{codeWrapSites} ではコードの折り返しも設定されます。"
-  },
-  "currentSite": {
-    "message": "現在のページ"
-  },
-  "widthOptions": {
-    "message": "範囲とショートカット"
-  },
-  "readingSettings": {
-    "message": "読みやすさの設定"
-  },
-  "layoutUnsupported": {
-    "message": "このページのレイアウトには未対応です。元の幅を維持しています。"
-  },
-  "layoutLoading": {
-    "message": "ページを読み込み中です。読み込み後に設定を開き直してください。"
-  },
-  "layoutUnavailable": {
-    "message": "ページの状態を取得できません。再読み込みしてお試しください。"
-  },
-  "siteEnabledA11y": {
-    "message": "{site}で Roomy を有効にする"
-  },
-  "widthEnabledSite": {
-    "message": "{site}の会話幅を広げる"
-  },
-  "sitePaused": {
-    "message": "一時停止中"
-  },
-  "savedWhilePaused": {
-    "message": "保存しました（有効にすると反映）"
-  },
-  "saveFailed": {
-    "message": "保存できませんでした。もう一度お試しください"
-  },
-  "pageOutdated": {
-    "message": "設定を保存しました。このページでは古いバージョンが動作しています。"
-  },
-  "taskWide": {
-    "message": "ワイド（表とコード）"
-  },
-  "taskWrapOn": {
-    "message": "コード折り返しあり"
-  },
-  "taskWrapOff": {
-    "message": "コード折り返しなし"
-  },
-  "taskRestoredClamped": {
-    "message": "元に戻しました。現在の範囲に合わせて幅を {width} にしました。"
-  },
-  "taskUndoRecordError": {
-    "message": "適用しましたが、この端末に復元ポイントを保存できませんでした。"
-  },
-  "taskUndoCleanupError": {
-    "message": "設定は元に戻しましたが、復元ポイントを削除できませんでした。次回開いたときに整理されます。"
-  },
-  "taskPendingUnknown": {
-    "message": "前回の用途別プリセットが完了していないため、元に戻せません。もう一度適用してください。"
-  },
-  "readingUnsupported": {
-    "message": "このページのメッセージ構造をまだ認識できないため、文字サイズと間隔は適用されていません。幅の調整には影響しません。"
-  },
-  "navigationLabel": {
-    "message": "メッセージナビゲーション"
+  "badgeNew": {
+    "message": "NEW"
   },
   "navigationMessage": {
     "message": "{total} 件中 {n} 件目のメッセージ"
@@ -255,157 +38,277 @@
   "navigationEarlier": {
     "message": "以前のメッセージ"
   },
-  "badgeNew": {
-    "message": "NEW"
+  "widthLabel": {
+    "message": "会話の幅"
   },
-  "helpSiteAccess": {
-    "message": "{required} はインストール直後から使えます。{optional} はそれぞれ一覧で「許可」を押し、Chrome の確認画面で一度許可してください。"
+  "typeWidth": {
+    "message": "幅を入力"
   },
-  "yourSites": {
-    "message": "利用中のサイト"
+  "unit": {
+    "message": "単位"
   },
-  "addableSites": {
-    "message": "追加できるサイト"
-  },
-  "allSites": {
-    "message": "すべてのサイト"
-  },
-  "siteNew": {
-    "message": "NEW"
-  },
-  "allowAccess": {
-    "message": "許可"
-  },
-  "stateWidthOff": {
-    "message": "幅の拡張はオフ"
-  },
-  "grantSitePermission": {
-    "message": "{site} へのアクセスを許可"
-  },
-  "sitePermissionHint": {
-    "message": "許可すると、Roomy が {host} の会話レイアウトを調整できます。"
-  },
-  "sitePermissionFailed": {
-    "message": "アクセスを要求できませんでした。もう一度お試しください。"
-  },
-  "siteIntroLine": {
-    "message": "新対応：{sites}"
-  },
-  "layoutNotApplicable": {
-    "message": "このページは対象外のため、Roomy は変更しません。会話を開くと調整できます。"
-  },
-  "helpOpenSite": {
-    "message": "{site} を開く"
-  },
-  "back": {
-    "message": "戻る"
+  "original": {
+    "message": "元のまま"
   },
   "nativeWidth": {
     "message": "サイト本来の幅"
   },
-  "howToFix": {
-    "message": "対処方法"
+  "originalHint": {
+    "message": "サイト本来の幅のままです。幅を選ぶと変更できます。"
   },
-  "pausedHint": {
-    "message": "一時停止中です。変更は保存され、再開すると反映されます。"
+  "widthShortcuts": {
+    "message": "幅のショートカット"
   },
-  "resetRangeDefaults": {
-    "message": "{unit} の初期値に戻す"
+  "editWidths": {
+    "message": "ショートカットを編集"
   },
-  "rangeResetDone": {
-    "message": "{unit} の初期値に戻しました。"
+  "textSize": {
+    "message": "文字サイズ"
   },
-  "undo": {
-    "message": "元に戻す"
-  },
-  "rangeUndoDone": {
-    "message": "リセットを取り消しました。"
-  },
-  "shortcuts": {
-    "message": "ショートカット"
-  },
-  "shortcutName": {
-    "message": "名前"
-  },
-  "width": {
-    "message": "幅"
-  },
-  "originalSpacing": {
-    "message": "元の間隔"
-  },
-  "compactSpacing": {
-    "message": "詰める"
-  },
-  "manual": {
-    "message": "手動"
-  },
-  "manualSpacingLabel": {
-    "message": "手動の間隔"
-  },
-  "compactSummary": {
-    "message": "密度 {n}%"
-  },
-  "fontDecrease": {
+  "smaller": {
     "message": "文字を小さくする"
   },
-  "fontIncrease": {
+  "larger": {
     "message": "文字を大きくする"
+  },
+  "spacing": {
+    "message": "行間と段落の間隔"
+  },
+  "spacingOriginal": {
+    "message": "元のまま"
+  },
+  "spacingCompact": {
+    "message": "詰める"
+  },
+  "spacingTighter": {
+    "message": "さらに詰める"
+  },
+  "spacingCustom": {
+    "message": "カスタム"
+  },
+  "lineHeightLabel": {
+    "message": "行の高さ"
+  },
+  "paragraphSpacingLabel": {
+    "message": "段落の間隔"
+  },
+  "navigationLabel": {
+    "message": "タイムライン"
+  },
+  "timelineHint": {
+    "message": "右端に自分のメッセージごとの目印を表示します。クリックするとそのメッセージに戻ります。"
+  },
+  "userFullWidthLabel": {
+    "message": "自分のメッセージを全幅にする"
+  },
+  "userFullWidthHint": {
+    "message": "自分のメッセージも回答と同じ幅に広がります。"
+  },
+  "codeWrapLabel": {
+    "message": "長いコード行を折り返す"
+  },
+  "codeWrapHint": {
+    "message": "コードブロックの長い行を折り返すので、横にスクロールせずに読めます。"
+  },
+  "siteOn": {
+    "message": "{site} で Roomy を有効にする"
+  },
+  "offCollapsed": {
+    "message": "{site} は元のレイアウトのままです。設定は保存されていて、Roomy をオンにすると元に戻ります。"
+  },
+  "accessTitle": {
+    "message": "Roomy はまだ {site} を変更できません"
+  },
+  "accessBody": {
+    "message": "Chrome の確認は一度だけで、その後はすべての対応サイトで Roomy が使えます。Roomy はレイアウトを変えるだけで、チャットの内容は読み取りません。"
+  },
+  "grantAll": {
+    "message": "すべてのサイトで有効にする"
+  },
+  "denied": {
+    "message": "Chrome で許可されませんでした。もう一度お試しください。"
+  },
+  "unsupportedTitle": {
+    "message": "Roomy はこれらのサイトで使えます"
+  },
+  "unsupportedBody": {
+    "message": "Roomy は AI チャットを広く表示し、長い回答を読みやすくします。下のいずれかのサイトを開いてから、もう一度 Roomy アイコンをクリックしてください。"
+  },
+  "statusOn": {
+    "message": "オン"
+  },
+  "statusOff": {
+    "message": "オフ"
+  },
+  "statusNeedsAccess": {
+    "message": "許可が必要"
+  },
+  "needCount": {
+    "message": "あと {count} サイトで許可が必要です。"
+  },
+  "needOne": {
+    "message": "あと 1 サイトで許可が必要です。"
+  },
+  "pageOutdated": {
+    "message": "このタブでは古い Roomy が動作しています。再読み込みすると設定が反映されます。"
+  },
+  "layoutUnavailable": {
+    "message": "Roomy がこのタブに接続できません。再読み込みすると設定が反映されます。"
+  },
+  "reloadTab": {
+    "message": "タブを再読み込み"
+  },
+  "reloaded": {
+    "message": "再読み込みしました。設定が反映されています。"
+  },
+  "layoutUnknown": {
+    "message": "Roomy はこの {site} のレイアウトをまだ認識できないため、ページは元の幅のままです。設定は保存されています。"
+  },
+  "readingUnsupported": {
+    "message": "Roomy はこのページのメッセージをまだ認識できないため、文字サイズと間隔は変わりません。幅は通常どおり適用されます。"
+  },
+  "layoutLoading": {
+    "message": "ページを読み込み中です。読み込みが終わったら、もう一度 Roomy を開いてください。"
+  },
+  "layoutNotApplicable": {
+    "message": "Roomy はこのページを変更しません。会話を開くと調整できます。"
+  },
+  "helpReportIssue": {
+    "message": "問題を報告"
+  },
+  "settings": {
+    "message": "設定"
+  },
+  "help": {
+    "message": "ヘルプ"
+  },
+  "newTab": {
+    "message": "（新しいタブで開きます）"
+  },
+  "settingsTitle": {
+    "message": "Roomy の設定"
+  },
+  "sitesNav": {
+    "message": "サイト"
+  },
+  "general": {
+    "message": "全般"
+  },
+  "diagnostics": {
+    "message": "診断"
+  },
+  "sections": {
+    "message": "設定のセクション"
+  },
+  "banner": {
+    "message": "{names} は許可が必要です。許可するまで Roomy は変更できません。"
+  },
+  "bannerOne": {
+    "message": "{names} は許可が必要です。許可するまで Roomy は変更できません。"
+  },
+  "allOn": {
+    "message": "すべてのサイトで有効です。"
+  },
+  "openSite": {
+    "message": "{host} を開く"
+  },
+  "inPopup": {
+    "message": "ポップアップで調整"
+  },
+  "siteSwitchHint": {
+    "message": "Roomy でページの表示が崩れたときは、これをオフにしてください。設定は保持されます。"
+  },
+  "needsAccessSite": {
+    "message": "{site} には先に許可が必要です。"
+  },
+  "widths": {
+    "message": "幅のショートカットとスライダーの範囲"
+  },
+  "pixels": {
+    "message": "ピクセル"
+  },
+  "percentOfWindow": {
+    "message": "ウィンドウに対する割合"
+  },
+  "sliderRange": {
+    "message": "スライダーの範囲"
+  },
+  "rangeFrom": {
+    "message": "最小"
+  },
+  "rangeTo": {
+    "message": "最大"
+  },
+  "shortcutN": {
+    "message": "ショートカット {n}"
+  },
+  "rangeHint": {
+    "message": "ショートカットはスライダーの範囲内にしてください。"
+  },
+  "outside": {
+    "message": "{min}～{max} の範囲にしてください。"
   },
   "rangeInvalid": {
     "message": "{min}～{max} の範囲で {step} の倍数を入力してください。"
   },
-  "belowMaximum": {
-    "message": "最大値 {n} 未満にしてください。"
+  "saved": {
+    "message": "保存しました。"
   },
-  "aboveMinimum": {
-    "message": "最小値 {n} より大きくしてください。"
+  "restored": {
+    "message": "初期値に戻しました。"
   },
-  "skipMain": {
-    "message": "本文へ移動"
+  "restoreDefaults": {
+    "message": "初期値に戻す"
   },
-  "onThisPage": {
-    "message": "このページの目次"
+  "undo": {
+    "message": "元に戻す"
   },
-  "newTab": {
-    "message": "新しいタブで開きます"
+  "uiLanguageLabel": {
+    "message": "言語"
+  },
+  "uiLanguageAuto": {
+    "message": "Chrome の設定に従う"
+  },
+  "helpLink": {
+    "message": "ヘルプ・フィードバック"
+  },
+  "version": {
+    "message": "バージョン {v}"
+  },
+  "reportTitle": {
+    "message": "設定レポート"
+  },
+  "reportBody": {
+    "message": "問題の報告で共有する前に、レポートの内容を確認してください。Roomy のバージョン、ブラウザ、システム、表示言語と、サイトごとのアクセス許可と設定が含まれます。チャット、ページの URL、タイトルは含まれません。Roomy が自動で送信することはありません。"
+  },
+  "createReport": {
+    "message": "レポートを作成"
+  },
+  "copyReport": {
+    "message": "レポートをコピー"
+  },
+  "reportLabel": {
+    "message": "レポートのプレビュー"
+  },
+  "reportReady": {
+    "message": "レポートを作成しました。内容を確認してからコピーしてください。"
+  },
+  "reportError": {
+    "message": "Roomy が設定を読み込めませんでした。このページを再読み込みして、もう一度お試しください。"
+  },
+  "copied": {
+    "message": "コピーしました。問題の報告に貼り付けてください。"
+  },
+  "copyFallback": {
+    "message": "Chrome でコピーが許可されませんでした。レポートを選択したので、手動でコピーしてください。"
   },
   "newIssue": {
     "message": "GitHub で問題を報告"
   },
-  "preset": {
-    "message": "プリセット"
+  "saveFailed": {
+    "message": "Roomy はこの変更を保存できませんでした。もう一度お試しください。"
   },
-  "availableOn": {
-    "message": "対応サイト"
-  },
-  "pauseSite": {
-    "message": "サイトごとに一時停止する"
-  },
-  "helpPause": {
-    "message": "サイト名の横のスイッチを切ると、元のレイアウトに戻ります。再びオンにすると保存した設定が適用されます。"
-  },
-  "helpRange": {
-    "message": "上下限と5個のショートカットの名前と幅を単位別に編集できます。欄を離れると保存され、入力エラーは欄の下に表示されます。範囲外の幅は新しい上下限に収まります。"
-  },
-  "helpDensity": {
-    "message": "密度を上げると行間と段落間隔が少しずつ狭くなります。初期値ではサイトの間隔を保ちます。"
-  },
-  "helpManual": {
-    "message": "手動設定をオンにすると、行間と段落間隔を個別に指定できます。リセットで元の間隔に戻ります。"
-  },
-  "helpUserWidth": {
-    "message": "自分のメッセージを全幅にすると、回答と同じ幅が使えます。"
-  },
-  "helpNavigation": {
-    "message": "{navigationSites} では右の目印を押すとメッセージへ移動できます。DeepSeek は標準のナビゲーションを使います。"
-  },
-  "helpUndoTask": {
-    "message": "取り消すと幅のオン・オフを含め、直前の設定に戻ります。この端末ではサイトごとに前回の適用が保存され、ポップアップを閉じても取り消せます。"
-  },
-  "helpWidthSwitch": {
-    "message": "幅を変更するときは「会話の幅」をオンにしてください。"
-  },
-  "helpGoogleMode": {
-    "message": "Google 検索で AI モードを選び、会話を開きます。Roomy は回答と追加入力欄の幅を揃え、出典欄のスペースを確保します。通常の検索と Chrome の新しいタブは元のレイアウトを保ちます。AI モードで調整できるのは幅のみです。"
+  "siteIntroLine": {
+    "message": "新対応：{sites}"
   }
 }
