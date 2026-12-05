@@ -841,5 +841,43 @@
     near(share.active.turn, 1000, `a Gemini share page widens its conversation: ${JSON.stringify(share)}`);
     near(share.off.turn, 736, 'width off returns the share conversation to its native width');
     near(share.font, 20, 'a Gemini share page follows the text size');
+
+    const panelTurn = i => `<div class="conversation-container">${geminiQuery(`Panel question ${i}`)}
+        <model-response><div class="markdown"><p>${'Answer text. '.repeat(60)}</p></div></model-response></div>`;
+    const panel = geminiPage('gemini-panel', `
+        #frame { display:flex; height:700px; }
+        #frame > chat-window { flex:none; width:592px; height:700px; display:flex; flex-direction:column; }
+        #side { flex:none; width:700px; }
+        .chat-container { display:flex; flex-direction:column; width:100%; flex:1; min-height:0; }
+        infinite-scroller.chat-history { display:flex; flex-direction:column; overflow-y:scroll; flex:1; padding:0 0 0 12px; }
+        infinite-scroller.chat-history::-webkit-scrollbar { width:12px; }
+        .scrollbar-off infinite-scroller.chat-history::-webkit-scrollbar { width:0; }
+        .conversation-container { max-width:760px; margin:0 auto; }`,
+    `<main id="frame"><chat-window><div class="chat-container"><infinite-scroller class="chat-history">${panelTurn(1)}${panelTurn(2)}${panelTurn(3)}</infinite-scroller>
+        <input-container><div class="input-area-container"><input-area-v2>Composer</input-area-v2></div></input-container></div></chat-window>
+        <div id="side">Side panel</div></main>`, `
+        const scroller = q('infinite-scroller');
+        const measure = () => {
+            const box = scroller.getBoundingClientRect();
+            const nav = q('.wg-nav') && !q('.wg-nav').hidden ? rect('.wg-nav') : null;
+            return { navigation:status().capabilities.navigation, rail:!!nav, railLeft:nav && nav.left, railRight:nav && nav.right,
+                columnRight:rect('.conversation-container').right, clientRight:box.left + scroller.clientLeft + scroller.clientWidth,
+                scrollbar:scroller.offsetWidth - scroller.clientWidth };
+        };
+        await save('chatWidthSetting', { value:1200, unit:'px' });
+        await wait(100);
+        out.classic = measure();
+        document.documentElement.classList.add('scrollbar-off');
+        await save('chatWidthSetting', { value:1100, unit:'px' });
+        await wait(100);
+        out.overlay = measure();`);
+    assert.deepStrictEqual(panel.errors, []);
+    assert(panel.classic.scrollbar > 0 && panel.overlay.scrollbar === 0, `fixture: one pass with a classic scrollbar, one without: ${JSON.stringify(panel)}`);
+    for (const pass of ['classic', 'overlay']) {
+        const r = panel[pass];
+        assert(r.rail && r.navigation === 'active', `Gemini shows the Timeline beside a side panel (${pass} scrollbar): ${JSON.stringify(r)}`);
+        assert(r.railLeft >= r.columnRight - 0.5 && r.railRight <= r.clientRight + 0.5,
+            `the reserved width leaves room for the Timeline (${pass} scrollbar): ${JSON.stringify(r)}`);
+    }
     console.log(`Passed navigation and surface regression (${temp}).`);
 })();

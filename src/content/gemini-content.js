@@ -309,7 +309,7 @@
             widthCssValue = '1600px';
         }
         const scroller = navigationReserved && findChatScroller();
-        if (scroller) widthCssValue = `min(${widthCssValue}, ${scroller.clientWidth - (NAV_GUTTER + 1) * 2}px)`;
+        if (scroller) widthCssValue = `min(${widthCssValue}, ${Math.floor(columnSpace(scroller)) - (NAV_GUTTER + 1) * 2}px)`;
 
         setWidthProperty(root, '--gemini-chat-width', widthCssValue, '');
         modifyElementStyles(widthCssValue);
@@ -445,6 +445,17 @@
         return [...document.querySelectorAll('chat-window infinite-scroller.chat-history')].find(isVisible) || null;
     }
 
+    function columnSpace(scroller) {
+        const rect = scroller.getBoundingClientRect();
+        const left = rect.left + scroller.clientLeft;
+        const right = left + scroller.clientWidth;
+        const column = scroller.querySelector('.conversation-container, conversation-container');
+        if (!column) return scroller.clientWidth;
+        const box = column.getBoundingClientRect();
+        const center = (box.left + box.right) / 2;
+        return 2 * Math.min(right - center, center - left);
+    }
+
     const geminiPromptPreviews = new WeakMap();
 
     function geminiTurns(scroller) {
@@ -500,8 +511,8 @@
         const scroller = wanted ? findChatScroller() : null;
         const turns = scroller ? geminiTurns(scroller) : [];
         const shown = turns.length >= window.widerMessageNavigation?.MIN_TURNS;
-        const reserve = Boolean(shown && widthActive &&
-            (scroller.clientWidth - Math.min(requestedWidthPx(), scroller.clientWidth)) / 2 < NAV_GUTTER);
+        const space = shown && widthActive ? columnSpace(scroller) : 0;
+        const reserve = Boolean(shown && widthActive && (space - Math.min(requestedWidthPx(), space)) / 2 < NAV_GUTTER);
         if (reserve !== navigationReserved) {
             navigationReserved = reserve;
             applyWidthStyle(currentRangeSettings.chatWidthSetting);
