@@ -1,8 +1,8 @@
 export type Unit = 'px' | 'percent';
 import manifest from '../../../manifest.json';
+import { SITES as REGISTRY, type Capability } from '../../../src/shared/sites.ts';
 
 export type SiteId = 'gemini' | 'chatgpt' | 'claude' | 'deepseek' | 'googleaimode' | 'notebooklm' | 'grok';
-export type Capability = 'width' | 'reading' | 'navigation' | 'dotsTimeline' | 'codeWrap' | 'userFullWidth';
 export type SpacingStep = 'original' | 'compact' | 'tighter';
 export type UiLanguage = 'auto' | 'en' | 'zh_CN' | 'zh_TW' | 'ja' | 'ko' | 'es';
 export const UI_THEMES = ['auto', 'light', 'dark'] as const;
@@ -21,15 +21,14 @@ export interface SiteInfo {
     capabilities: Capability[];
 }
 
-export const SITES: SiteInfo[] = [
-    { id: 'gemini', name: 'Gemini', host: 'gemini.google.com', url: 'https://gemini.google.com/', required: true, capabilities: ['width', 'navigation', 'reading', 'userFullWidth', 'codeWrap'] },
-    { id: 'chatgpt', name: 'ChatGPT', host: 'chatgpt.com', url: 'https://chatgpt.com/', required: false, capabilities: ['width', 'navigation', 'reading', 'userFullWidth', 'dotsTimeline'] },
-    { id: 'claude', name: 'Claude', host: 'claude.ai', url: 'https://claude.ai/', required: false, capabilities: ['width', 'navigation', 'reading', 'userFullWidth'] },
-    { id: 'deepseek', name: 'DeepSeek', host: 'chat.deepseek.com', url: 'https://chat.deepseek.com/', required: false, capabilities: ['width', 'reading', 'userFullWidth'] },
-    { id: 'googleaimode', name: 'Google AI Mode', host: 'www.google.com', url: 'https://www.google.com/search?udm=50', required: false, capabilities: ['width'] },
-    { id: 'notebooklm', name: 'Gemini Notebook', host: 'notebook.google.com', url: 'https://notebook.google.com/', required: false, capabilities: ['width', 'navigation'] },
-    { id: 'grok', name: 'Grok', host: 'grok.com', url: 'https://grok.com/', required: false, capabilities: ['width', 'navigation', 'reading', 'userFullWidth'] }
-];
+export const SITES: SiteInfo[] = REGISTRY.map(site => ({
+    id: site.id as SiteId,
+    name: site.name,
+    host: new URL(site.url).host,
+    url: site.openUrl ?? site.url,
+    required: site.access === 'required',
+    capabilities: site.capabilities
+}));
 
 export const FONT_STEPS = [100, 110, 125, 140];
 export const FONT_RANGE = { min: 75, max: 200, step: 5 };
