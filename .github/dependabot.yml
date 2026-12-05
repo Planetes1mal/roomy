@@ -11,3 +11,25 @@ updates:
     commit-message:
       prefix: ci
       include: scope
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      npm:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: build
+      include: scope
+  - package-ecosystem: npm
+    directory: /website
+    schedule:
+      interval: monthly
+    groups:
+      website-npm:
+        patterns:
+          - '*'
+    commit-message:
+      prefix: build
+      include: scope

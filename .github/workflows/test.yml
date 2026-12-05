@@ -63,6 +63,14 @@ jobs:
         if: matrix.suite == 'sites'
         run: node tests/e2e/sites.js
 
-      - name: Check popup
+      - name: Check popup, language, runtime lifecycle and package load
         if: matrix.suite == 'unit-and-popup'
-        run: node tests/e2e/popup-sites.js dist local/popup-sites-check
+        shell: pwsh
+        run: |
+          node tests/e2e/popup-sites.js dist local/popup-sites-check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/popup-language.js dist local/popup-language-check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/runtime-lifecycle.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/package-load.js dist
