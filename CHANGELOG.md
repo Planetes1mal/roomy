@@ -9,12 +9,19 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 ### Popup and settings page
 
 - The popup now holds what you change while you read: the **Roomy on** switch for the current site, the conversation width, the text size, and the line and paragraph spacing.
-- A new settings page holds what you set once. Click **Settings** at the bottom of the popup to open it. Each site has its own section for the Timeline, full-width messages, code wrap on Gemini, and the width shortcuts and slider range. **General** has the interface language, and **Diagnostics** creates the settings report.
+- A new settings page holds what you set once. Click **Settings** at the bottom of the popup to open it. Each site has its own section for the Timeline, full-width messages, code wrap on Gemini, and the width shortcuts and slider range. **General** has the interface language and the appearance, and **Diagnostics** creates the settings report.
+- **Appearance** in **General** sets the popup and settings page to **Light**, **Dark** or **Same as system**, the default. The page opens in the chosen colours, with no flash of the other ones.
 - **Original** is now one of the width choices and replaces the separate width switch. Width shortcuts show their values.
 - Spacing has three steps, **Original**, **Compact** and **Tighter**, plus **Custom** for line height and paragraph spacing. They replace the reading density slider.
 - When you turn Roomy off on a site, the popup hides the controls and says that the page keeps its original layout. Your settings come back when you turn Roomy on again.
 - Task presets and **Undo last preset** are removed. Your width, text size and spacing stay as you set them.
 - Message navigation is now called the Timeline. It is 时间线 in Simplified Chinese and 時間軸 in Traditional Chinese.
+
+### Timeline
+
+- The Timeline stays a slim rail at the edge of the conversation. Rest the pointer on it, or move to it with Tab, and it opens a list of your questions, each with its first line. The question you are reading is highlighted; click one or press Enter to jump to it. Arrow keys move through the list and Escape closes it.
+- Long conversations stay smooth: the list draws only the rows you can see, and scrolling no longer rewrites the Timeline when the current question has not changed.
+- On ChatGPT's Dots pages the Timeline is hidden by default. Turn on **Show on Dots pages** under ChatGPT on the settings page to see it there.
 
 ### Site access
 
