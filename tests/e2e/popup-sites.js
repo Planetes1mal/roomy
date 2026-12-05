@@ -288,6 +288,8 @@
             await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: () => ({ site: 'chatgpt', protocolVersion: 2, capabilities: {}, siteEnabled: true, widthEnabled: true, status: 'unsupported' }) })`);
             view = await popup.evaluate(VIEW);
             assert.deepStrictEqual([view.view, view.notices[0].split('\n')[0]], ['layoutUnknown', en('layoutUnknown').replace('{site}', 'ChatGPT')]);
+            assert.strictEqual(await popup.evaluate(`document.querySelector('[data-action="report"]').href`), 'https://planetes1mal.github.io/roomy/?lang=en#/help/report',
+                'Report a problem opens the report section of the help page');
             const recovery = await popup.evaluate(`(async () => {
                 let connected = false, restores = 0;
                 await fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL} });

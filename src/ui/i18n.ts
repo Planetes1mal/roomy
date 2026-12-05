@@ -38,8 +38,8 @@ export function names(list: string[]): string {
     return spaceMixed(joinNames(list, t('localeCode')), t('localeCode'));
 }
 
-export function helpUrl(): string {
+export function helpUrl(section?: 'report'): string {
     const code = t('localeCode');
     const lang = code === 'zh-CN' || code === 'zh-TW' ? code : 'en';
-    return `https://planetes1mal.github.io/roomy/?lang=${lang}#/help`;
+    return `https://planetes1mal.github.io/roomy/?lang=${lang}#/help${section ? `/${section}` : ''}`;
 }

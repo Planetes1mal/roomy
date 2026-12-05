@@ -152,7 +152,7 @@ function notices(view: PopupView): HTMLElement[] {
         }[view.reason];
         const report = view.reason === 'width' || view.reason === 'reading';
         list.push(h('div', { class: 'notice', 'data-kind': 'info', role: 'status' }, h('span', {}, text, report && ' ',
-            report && h('a', { class: 'textbtn', href: helpUrl(), target: '_blank', rel: 'noreferrer' }, t('helpReportIssue'),
+            report && h('a', { class: 'textbtn', 'data-action': 'report', href: helpUrl('report'), target: '_blank', rel: 'noreferrer' }, t('helpReportIssue'),
                 h('span', { class: 'visually-hidden' }, ` ${t('newTab')}`)))));
     }
     return list;
