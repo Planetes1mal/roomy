@@ -89,7 +89,7 @@ export function widthCard(edit: Edit, commit: () => void, onEditShortcuts: () =>
         edit({ widthEnabled: true, chatWidthSetting: { unit, value: typed } });
     }
 
-    const el = h('section', { class: 'card', 'aria-labelledby': heading, 'data-control': 'width' },
+    const el = h('section', { class: 'card', 'aria-labelledby': heading, 'data-control': 'width', 'data-morph': 'card' },
         h('div', { class: 'card__head' }, h('h2', { id: heading }, t('widthLabel')),
             h('button', { type: 'button', class: 'textbtn', 'data-action': 'editShortcuts', onclick: onEditShortcuts }, t('editWidths'), icon('chevron', 14))),
         h('div', { class: 'readout' }, figureBox, original, units.el),

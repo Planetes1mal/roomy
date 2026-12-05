@@ -1,3 +1,5 @@
+import { MOTION, flip } from './motion.ts';
+
 type Child = Node | string | null | undefined | false;
 type Value = string | number | boolean | null | undefined | ((event: never) => unknown);
 
@@ -53,7 +55,9 @@ export interface ChoiceGroup<T> { el: HTMLElement; update(selected: T | null, ch
 
 export function choiceGroup<T>(className: string, itemClass: string, label: Record<string, string>, onPick: (value: T) => void): ChoiceGroup<T> {
     const el = h('div', { role: 'radiogroup', class: className, ...label });
+    const mark = h('span', { class: 'choice__mark', 'aria-hidden': 'true' });
     let values: T[] = [];
+    let shown: T | null = null;
     const buttons = () => [...el.children] as HTMLButtonElement[];
     const pick = (index: number) => {
         const value = values[index];
@@ -72,18 +76,28 @@ export function choiceGroup<T>(className: string, itemClass: string, label: Reco
     return {
         el,
         update(selected, choices) {
+            const from = selected !== shown && mark.isConnected ? mark.getBoundingClientRect() : null;
             if (choices) {
                 values = choices.map(choice => choice.value);
                 el.replaceChildren(...choices.map((choice, index) => h('button', {
                     type: 'button', role: 'radio', class: itemClass, 'aria-label': choice.name, title: choice.title,
                     'data-value': String(choice.value), onclick: () => pick(index)
-                }, choice.label)));
+                }, h('span', { class: 'choice__label' }, choice.label))));
             }
             const current = values.findIndex(value => value === selected);
             buttons().forEach((button, index) => {
                 button.setAttribute('aria-checked', String(index === current));
                 button.tabIndex = index === (current === -1 ? 0 : current) ? 0 : -1;
             });
+            const chosen = buttons()[current];
+            if (!chosen) {
+                shown = null;
+                mark.remove();
+                return;
+            }
+            if (mark.parentElement !== chosen) chosen.prepend(mark);
+            if (selected !== shown) flip(mark, from, MOTION.indicator);
+            shown = selected;
         }
     };
 }

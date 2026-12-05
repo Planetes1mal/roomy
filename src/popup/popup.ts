@@ -3,6 +3,7 @@ import { SITE_INTRO_KEYS } from '../shared/codecs.ts';
 import type { Stored, WidthSetting } from '../shared/settings.ts';
 import { pageCondition, popupView, type PageCondition, type Panel, type PopupView } from '../ui/model.ts';
 import { announce, h, icon, loadFonts, toggle } from '../ui/dom.ts';
+import { swap } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
 import {
     applyReading, applyWidth, flush, loadGranted, loadSettings, onOutdatedTab, onSaveFailure, readLayoutStatus, requestAccess,
@@ -26,6 +27,10 @@ const state = {
     focusWidth: false
 };
 let built = '';
+let group = '';
+const GROUPS: Record<PopupView['kind'], string> = {
+    unsupportedPage: 'unsupportedPage', needsAccess: 'needsAccess', off: 'off', ready: 'panel', pageOutdated: 'panel', layoutUnknown: 'panel'
+};
 let controls: Control[] = [];
 let pending: (() => unknown) | null = null;
 let timer: ReturnType<typeof setTimeout> | undefined;
@@ -146,7 +151,7 @@ function grant(button: HTMLButtonElement) {
 function grantCard(title: string, body: string | null, compact = false): HTMLElement {
     const button: HTMLButtonElement = h('button', { type: 'button', class: compact ? 'btn btn--small' : 'btn', 'data-action': 'grant', onclick: () => grant(button) }, t('grantAll'));
     const heading = `grant-${compact ? 'compact' : 'main'}`;
-    return h('section', { class: `card grant${compact ? ' grant--compact' : ''}`, 'aria-labelledby': heading, 'data-control': 'access' },
+    return h('section', { class: `card grant${compact ? ' grant--compact' : ''}`, 'aria-labelledby': heading, 'data-control': 'access', 'data-morph': compact ? null : 'card' },
         h('h2', { id: heading }, title),
         body && h('p', {}, body),
         state.denied && h('p', { class: 'fielderror' }, t('denied')),
@@ -255,18 +260,20 @@ export function render() {
         bar.replaceChildren(h('h1', { class: 'visually-hidden' }, t('brandName')), ...header(view));
         footer(view);
     }
+    let content: HTMLElement[] | null = null;
     if (!built.endsWith(`|${shape}`)) {
         controls = [];
-        const content = view.kind === 'unsupportedPage' ? unsupported(view)
+        content = [...notices(view), ...(view.kind === 'unsupportedPage' ? unsupported(view)
             : view.kind === 'needsAccess' ? [grantCard(fill(t('accessTitle'), { site: siteName(view.site) }), t('accessBody'))]
                 : view.kind === 'off' ? [h('p', { class: 'offline', role: 'status' }, fill(t('offCollapsed'), { site: siteName(view.site) }))]
-                    : panel(view);
-        body.replaceChildren(...notices(view), ...content);
+                    : panel(view))];
     }
-    built = `${head}:${site}|${shape}`;
     if (view.kind !== 'unsupportedPage' && view.kind !== 'needsAccess' && view.kind !== 'off') {
         for (const control of controls) control.update(view.panel.settings);
     }
+    if (content) swap(body, content, built !== '' && group !== GROUPS[view.kind]);
+    group = GROUPS[view.kind];
+    built = `${head}:${site}|${shape}`;
     const switchInput = bar.querySelector<HTMLInputElement>('input.switch');
     if (switchInput && site) switchInput.checked = store.settings[site]!.siteEnabled;
     if (state.focusWidth) {
@@ -355,8 +362,18 @@ chrome.permissions.onAdded.addListener(onAccessChange);
 chrome.permissions.onRemoved.addListener(onAccessChange);
 window.addEventListener('pagehide', commit);
 
-initialize().catch(error => {
+function holdLoad(until: Promise<unknown>, limit: number) {
+    const frame = h('iframe', { hidden: true });
+    document.body.append(frame);
+    frame.contentDocument!.open();
+    const release = () => frame.remove();
+    void until.finally(release);
+    setTimeout(release, limit);
+}
+
+holdLoad(initialize().catch(error => {
     console.error('[Roomy] Settings could not be loaded:', error);
     body.replaceChildren(h('p', { class: 'notice', 'data-kind': 'problem', role: 'alert' }, h('span', {}, t('saveFailed'))));
-});
+    root.removeAttribute('aria-busy');
+}), 200);
 

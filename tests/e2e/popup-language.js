@@ -34,8 +34,11 @@
                 const popup = await open('popup/popup.html');
                 const popupLang = await popup.ready(`document.getElementById('popup').dataset.view && document.documentElement.lang`);
                 const footer = await popup.evaluate(`document.querySelector('[data-action="settings"]').textContent`);
+                const help = await popup.evaluate(`document.querySelector('[data-action="help"]').href`);
                 await popup.close();
                 assert.deepStrictEqual([popupLang, footer], [dictionary.localeCode.message, dictionary.settings.message], 'the popup follows the language choice');
+                const siteLang = ['zh-CN', 'zh-TW'].includes(dictionary.localeCode.message) ? dictionary.localeCode.message : 'en';
+                assert.strictEqual(help, `https://planetes1mal.github.io/roomy/?lang=${siteLang}#/help`, `${locale}: Help opens the website in ${siteLang}`);
             }
             async function pick(selection, locale) {
                 await settings.click(`input[value="${selection}"]`);

@@ -5,6 +5,7 @@ import {
 } from '../shared/settings.ts';
 import { parseSection, sectionHash, settingsView, type Section, type SitePage, type SiteRow, type SiteStatus } from '../ui/model.ts';
 import { announce, h, icon, loadFonts, toggle, uid } from '../ui/dom.ts';
+import { resume, running } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
 import { applyReading, applyWidth, loadGranted, loadSettings, requestAccess, saveEnabled, saveLanguage, saveNavigation, store } from '../ui/store.ts';
 
@@ -17,6 +18,7 @@ const LANGUAGES: { id: UiLanguage; name: string; lang?: string }[] = [
     { id: 'es', name: 'Español', lang: 'es' }
 ];
 const ISSUE_URL = 'https://github.com/Planetes1mal/roomy/issues/new/choose';
+let shownSection = '';
 
 const state = {
     section: parseSection(location.hash) as Section,
@@ -340,6 +342,11 @@ function diagnostics(): HTMLElement[] {
 export function render() {
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scroll = root.querySelector('.settings__panel')?.scrollTop ?? 0;
+    const section = sectionHash(state.section);
+    const switches = section === shownSection
+        ? new Map([...root.querySelectorAll<HTMLInputElement>('input.switch[data-key]')].map(input => [input.dataset.key, running(input)]))
+        : new Map();
+    shownSection = section;
     const view = settingsView(state.section, store.settings, store.granted);
     const manifest = chrome.runtime.getManifest();
     document.title = t('settingsTitle');
@@ -354,6 +361,7 @@ export function render() {
         banner(view.missing) ?? '',
         h('div', { class: 'settings__main' }, nav(view), panel));
     panel.scrollTop = scroll;
+    for (const input of root.querySelectorAll<HTMLInputElement>('input.switch[data-key]')) resume(input, switches.get(input.dataset.key) ?? []);
     if (focused) root.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
     if (state.scrollToWidths) {
         state.scrollToWidths = false;

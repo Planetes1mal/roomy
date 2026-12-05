@@ -29,7 +29,7 @@
         assert.strictEqual(state.width, '400px', 'Packaged popup CSS should apply');
         assert.strictEqual(state.styles, true, 'Packaged popup stylesheet should load');
         assert(!state.name.startsWith('__MSG_'), 'Manifest localization should resolve');
-        assert(/^https:\/\/planetes1mal\.github\.io\/roomy\/\?lang=(en|zh-CN)#\/help$/.test(state.helpUrl), `Help opens the website: ${state.helpUrl}`);
+        assert(/^https:\/\/planetes1mal\.github\.io\/roomy\/\?lang=(en|zh-CN|zh-TW)#\/help$/.test(state.helpUrl), `Help opens the website: ${state.helpUrl}`);
         assert.deepStrictEqual(state.options, { page: 'options/options.html', open_in_tab: true }, 'Settings is the options page and opens in a tab');
         await popup.close();
 

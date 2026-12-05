@@ -112,7 +112,7 @@ a { color: var(--color-accent); }
 .notice[data-kind="problem"]::before { background: var(--color-error); }
 
 .switch { appearance: none; position: relative; flex: none; inline-size: 40px; block-size: 24px; margin: 0; border-radius: var(--radius-pill); background: var(--switch-off); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out); }
-.switch::before { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; inline-size: 18px; block-size: 18px; border-radius: 50%; background: var(--switch-thumb); box-shadow: var(--shadow-thumb); transition: transform var(--dur-short) var(--ease-out); }
+.switch::before { content: ""; position: absolute; inset-block-start: 3px; inset-inline-start: 3px; inline-size: 18px; block-size: 18px; border-radius: 50%; background: var(--switch-thumb); box-shadow: var(--shadow-thumb); transition: transform var(--motion-indicator); }
 .switch:checked { background: var(--color-accent); }
 .switch:checked::before { transform: translateX(16px); }
 .switch:disabled { cursor: progress; }
@@ -125,7 +125,12 @@ a { color: var(--color-accent); }
 .segment { display: flex; inline-size: 100%; padding: 3px; gap: 2px; border-radius: var(--radius-pill); background: var(--color-paper-2); box-shadow: inset 0 0 0 1px var(--color-rule); }
 .segment__item { flex: 1 1 auto; min-inline-size: 0; min-block-size: 30px; padding: 0 var(--space-2xs); white-space: nowrap; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--color-ink-2); font: 500 var(--text-xs)/1.1 var(--font-body); cursor: pointer; }
 .segment__item:hover { background: var(--color-light); color: var(--color-ink); }
-.segment__item[aria-checked="true"] { background: var(--color-light); color: var(--color-ink); font-weight: 600; box-shadow: inset 0 0 0 1.5px var(--color-accent), var(--shadow-chosen); }
+.segment__item[aria-checked="true"] { color: var(--color-ink); font-weight: 600; }
+
+[role="radiogroup"] { isolation: isolate; }
+[role="radiogroup"] > [role="radio"] { position: relative; transition: background-color var(--dur-short) var(--ease-out), color var(--motion-indicator); }
+.choice__mark { position: absolute; inset: 0; z-index: 1; border-radius: inherit; pointer-events: none; background: var(--color-light); box-shadow: inset 0 0 0 1.5px var(--color-accent), var(--shadow-chosen); }
+.choice__label { position: relative; z-index: 2; }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

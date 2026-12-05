@@ -81,7 +81,7 @@
 
     (async () => {
         await builds;
-        await withChrome({ extension, screenshots }, async ({ open }) => {
+        await withChrome({ extension, screenshots }, async ({ open, send }) => {
             let popup = await open('popup/popup.html');
             await popup.ready(`document.getElementById('popup').dataset.view === 'unsupportedPage'`);
             const blocked = await popup.evaluate(`new Promise(resolve => {
@@ -93,6 +93,24 @@
                 fetch(url).catch(() => {});
             })`);
             assert(blocked, 'Extension pages must restrict connections to bundled resources with connect-src');
+            await send('Page.enable', {}, popup.sessionId);
+            const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+                const opening = window.opening = { shifts: 0 };
+                new PerformanceObserver(list => { for (const entry of list.getEntries()) opening.shifts += entry.value; }).observe({ type: 'layout-shift', buffered: true });
+                requestAnimationFrame(() => {
+                    const root = document.getElementById('popup');
+                    opening.firstFrame = root.hasAttribute('aria-busy') ? getComputedStyle(root).visibility : 'rendered';
+                });
+                addEventListener('load', () => { opening.viewAtLoad = document.getElementById('popup').dataset.view ?? null; });
+            })()` }, popup.sessionId);
+            await send('Page.reload', {}, popup.sessionId);
+            await popup.ready(`document.getElementById('popup').dataset.view === 'unsupportedPage'`);
+            const opening = await popup.evaluate('window.opening');
+            await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }, popup.sessionId);
+            assert.strictEqual(opening.viewAtLoad, 'unsupportedPage', 'the popup renders before its load event, when Chrome shows and sizes the popup window');
+            assert.notStrictEqual(opening.firstFrame, 'visible', 'the empty popup frame is never painted before the first render');
+            assert.strictEqual(opening.shifts, 0, 'nothing in the popup moves when its content arrives');
+            console.log('PASS: the popup opens in its final state');
             await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: 'en', claudeEnabled: false })`);
             await popup.evaluate(FAKE);
             await popup.evaluate(`fake({ granted: ${JSON.stringify([...registry.get('gemini').matches, ...registry.get('claude').matches])} })`);
@@ -295,6 +313,43 @@
             assert.strictEqual(drag.text, false, 'width-only sites have no text card');
             await popup.close();
             console.log('PASS: throttled Google width drag previews and final storage commit');
+
+            popup = await open('popup/popup.html');
+            await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, popup.sessionId);
+            await popup.ready('true');
+            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+            const MOTION = `(() => ({
+                running: document.getAnimations().length,
+                marks: [...document.querySelectorAll('[role="radiogroup"]')].map(g => g.querySelectorAll('.choice__mark').length + ':' + (g.querySelector('.choice__mark')?.parentElement.getAttribute('aria-checked') ?? '-')),
+                leaving: !!document.querySelector('.fold__out'),
+                folding: document.getElementById('body').hasAttribute('data-folding')
+            }))()`;
+            let motion = await popup.evaluate(MOTION);
+            assert(motion.running === 0 && !motion.leaving && !motion.folding && motion.marks.length === 4 && motion.marks.every(mark => mark === '1:true'),
+                `the popup opens in its final state with one mark on each selected choice and no animation (${JSON.stringify(motion)})`);
+            await popup.click('[data-control="width"] .chip[data-value="3"]');
+            motion = await popup.evaluate(MOTION);
+            assert(motion.marks.every(mark => mark === '1:true') && await popup.evaluate(`document.querySelector('[data-control="width"] .chip[data-value="3"] .choice__mark').getAnimations().length === 1`),
+                `the width mark slides to the new choice (${JSON.stringify(motion)})`);
+            await popup.click('input.switch[data-control="siteEnabled"]');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'off'`);
+            motion = await popup.evaluate(MOTION);
+            assert(motion.leaving && motion.folding, 'turning the site off folds the body while the controls fade out');
+            assert(await popup.evaluate(`document.querySelector('.fold__out').inert && document.querySelectorAll('[data-control="width"]:not(.fold__out *)').length === 0`),
+                'the outgoing controls cannot be focused');
+            await popup.evaluate('new Promise(r => setTimeout(r, 900))');
+            motion = await popup.evaluate(MOTION);
+            view = await popup.evaluate(VIEW);
+            assert(!motion.leaving && !motion.folding && view.fits && !view.scrolls, `the fold settles on the one-line message (${view.height} px)`);
+            await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, popup.sessionId);
+            await popup.click('input.switch[data-control="siteEnabled"]');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`);
+            motion = await popup.evaluate(MOTION);
+            assert(!motion.leaving && !motion.folding, 'with reduced motion the controls replace the message without a fold');
+            await popup.close();
+            console.log('PASS: choice marks slide, the site switch folds the body, reduced motion skips the fold');
 
             const states = [
                 ['ready', `{ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: ${healthy('chatgpt')} }`],

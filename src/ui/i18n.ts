@@ -39,6 +39,7 @@ export function names(list: string[]): string {
 }
 
 export function helpUrl(): string {
-    const lang = t('localeCode') === 'zh-CN' ? 'zh-CN' : 'en';
+    const code = t('localeCode');
+    const lang = code === 'zh-CN' || code === 'zh-TW' ? code : 'en';
     return `https://planetes1mal.github.io/roomy/?lang=${lang}#/help`;
 }

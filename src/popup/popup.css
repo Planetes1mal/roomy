@@ -1,9 +1,14 @@
 body { inline-size: 400px; overflow: hidden; }
 .popup { display: flex; flex-direction: column; inline-size: 400px; max-block-size: 600px; overflow: hidden; }
+.popup[aria-busy="true"] { visibility: hidden; }
 .popup h2 { font: 500 var(--text-sm)/1.3 var(--font-body); color: var(--color-ink); text-wrap: pretty; }
 .popup__bar { display: flex; align-items: center; gap: var(--space-sm); flex: none; min-block-size: 52px; padding: var(--space-2xs) var(--space-md); border-block-end: 1px solid var(--color-rule); }
 .popup__body { flex: 1 1 auto; min-block-size: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-xs); padding: var(--space-xs) var(--space-md); }
 .popup__body:empty { display: none; }
+.popup__body[data-folding] { position: relative; overflow: clip; }
+.fold__out { position: absolute; inset: 0 0 auto; display: flex; flex-direction: column; gap: inherit; padding: inherit; pointer-events: none; }
+.card:has(> .card__surface) { position: relative; isolation: isolate; background: none; box-shadow: none; }
+.card__surface { position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: var(--color-panel); box-shadow: var(--panel-shadow); }
 .popup__foot { display: flex; align-items: center; justify-content: space-between; flex: none; min-block-size: 40px; padding: 0 var(--space-xs); border-block-start: 1px solid var(--color-rule); }
 .footlink { display: inline-flex; align-items: center; gap: 6px; min-block-size: 32px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-ink-2); font: 500 var(--text-xs)/1 var(--font-body); text-decoration: none; cursor: pointer; }
 .footlink:hover { background: var(--color-paper-2); color: var(--color-ink); }
@@ -27,7 +32,7 @@ body { inline-size: 400px; overflow: hidden; }
 
 .units { display: inline-flex; flex: none; padding: var(--space-2xs); gap: var(--space-3xs); border-radius: var(--radius-pill); background: color-mix(in oklab, var(--color-paper-2) 90%, transparent); box-shadow: inset 0 0 0 1px var(--color-rule); }
 .units__item { min-block-size: 30px; min-inline-size: 44px; padding: 0 var(--space-sm); border: 0; border-radius: var(--radius-pill); cursor: pointer; font: 500 var(--text-xs)/1 var(--font-body); color: var(--color-ink-2); background: transparent; }
-.units__item[aria-checked="true"] { color: var(--color-ink); background: var(--color-light); box-shadow: inset 0 0 0 1.5px var(--color-accent), var(--shadow-chosen); }
+.units__item[aria-checked="true"] { color: var(--color-ink); }
 
 .range { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); }
 .range__end { color: var(--color-muted); font-size: 0.75rem; }
@@ -38,10 +43,11 @@ body { inline-size: 400px; overflow: hidden; }
 .slider:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .chips { display: flex; gap: var(--space-xs); inline-size: 100%; }
-.chip { flex: 1 1 0; min-inline-size: 0; min-block-size: 32px; padding: 0 var(--space-2xs); white-space: nowrap; border: 0; border-radius: var(--radius-pill); cursor: pointer; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-rule); color: var(--color-ink-2); font: 500 var(--text-xs)/1 var(--font-body); transition: background-color var(--dur-short) var(--ease-out), color var(--dur-short) var(--ease-out); }
+.chip { flex: 1 1 0; min-inline-size: 0; min-block-size: 32px; padding: 0 var(--space-2xs); white-space: nowrap; border: 0; border-radius: var(--radius-pill); cursor: pointer; background: var(--color-panel); box-shadow: inset 0 0 0 1px var(--color-rule); color: var(--color-ink-2); font: 500 var(--text-xs)/1 var(--font-body); }
 .chips:not(.chips--even) .chip:first-child { flex: 0 0 auto; padding-inline: var(--space-sm); }
 .chip:hover { background: var(--color-light); color: var(--color-ink); }
-.chip[aria-checked="true"] { background: var(--color-accent); color: var(--color-accent-ink); font-weight: 600; box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-light) 35%, transparent); }
+.chip[aria-checked="true"] { color: var(--color-accent-ink); font-weight: 600; }
+.chips .choice__mark { background: var(--color-accent); box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-light) 35%, transparent); }
 
 .control { display: grid; gap: var(--space-xs); }
 .control + .control { padding-block-start: var(--space-xs); border-block-start: 1px solid var(--color-rule); }
