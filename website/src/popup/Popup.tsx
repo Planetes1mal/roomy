@@ -45,11 +45,11 @@ export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, 
     }
 
     return (
-        <div className="popup" data-view={view} data-asking={state.asking || undefined}>
+        <div className="popup" data-view={view} data-asking={state.asking ? true : undefined}>
             <Header state={state} id={id} t={t} view={view} showSwitch={view !== 'needsAccess' && view !== 'unsupportedPage'} dispatch={dispatch} />
             <div className="popup__body">
                 <Fold group={group}>
-                    {group === 'needsAccess' && <Grant {...props} title={fill(t.accessTitle, { site: siteInfo(id).name })} />}
+                    {group === 'needsAccess' && <Grant {...props} only={id} title={fill(t.accessTitle, { site: siteInfo(id).name })} />}
                     {group === 'unsupportedPage' && <Unsupported {...props} />}
                     {group === 'off' && <p className="offline" role="status">{fill(t.offCollapsed, { site: siteInfo(id).name })}</p>}
                     {group === 'ready' && <Controls {...props} />}
@@ -67,7 +67,7 @@ export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, 
                 {state.asking && (
                     <motion.div key="dialog" className="mockdialog__layer"
                         initial={{ opacity: 0 }} animate={{ opacity: 1, transition: transition(M.dialog.in) }} exit={{ opacity: 0, transition: transition(M.dialog.out) }}>
-                        <ChromeDialog t={t} hosts={missingAccess(state).map(site => site.host)} onAnswer={answer} />
+                        <ChromeDialog t={t} hosts={state.asking.map(site => siteInfo(site).host)} onAnswer={answer} />
                     </motion.div>
                 )}
             </AnimatePresence>
@@ -108,7 +108,7 @@ function Header({ state, id, t, view, showSwitch, dispatch }: { state: PopupStat
     );
 }
 
-function Grant({ state, t, dispatch, title, compact, morph }: Body & { title: string; compact?: boolean }) {
+function Grant({ state, t, dispatch, title, compact, morph, only }: Body & { title: string; compact?: boolean; only?: SiteId }) {
     const heading = useId();
     return (
         <div role="group" className={compact ? 'card grant grant--compact' : 'card grant'} data-control="access" aria-labelledby={heading}>
@@ -116,7 +116,12 @@ function Grant({ state, t, dispatch, title, compact, morph }: Body & { title: st
             <h2 id={heading}>{title}</h2>
             {!compact && <p>{t.accessBody}</p>}
             {state.denied && <p className="fielderror" role="status">{t.denied}</p>}
-            <button type="button" className={compact ? 'btn btn--small' : 'btn'} data-walk="grant" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>
+            {only ? (
+                <div className="grant__actions">
+                    <button type="button" className="btn" data-walk="grant" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>
+                    <button type="button" className="textbtn" data-walk="grantSite" onClick={() => dispatch({ type: 'ask', only })}>{t.grantSite}</button>
+                </div>
+            ) : <button type="button" className={compact ? 'btn btn--small' : 'btn'} data-walk="grant" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>}
         </div>
     );
 }

@@ -73,7 +73,7 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
                     {current === 'diagnostics' && <Diagnostics state={state} t={t} />}
                 </main>
             </div>
-            {state.asking && <ChromeDialog t={t} hosts={missing.map(site => site.host)} onAnswer={answer} />}
+            {state.asking && <ChromeDialog t={t} hosts={state.asking.map(site => siteInfo(site).host)} onAnswer={answer} />}
         </div>
     );
 }

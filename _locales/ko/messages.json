@@ -125,6 +125,9 @@
   "grantAll": {
     "message": "모든 사이트에서 사용"
   },
+  "grantSite": {
+    "message": "이 사이트에서만 사용"
+  },
   "denied": {
     "message": "Chrome에서 허용되지 않았습니다. 다시 시도해 보세요."
   },

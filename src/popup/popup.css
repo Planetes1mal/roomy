@@ -66,6 +66,7 @@ body { inline-size: 400px; }
 .grant h2 { font-size: var(--text-md); }
 .grant p { color: var(--color-ink-2); font-size: var(--text-xs); }
 .grant .btn { justify-self: start; }
+.grant__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); }
 .grant--compact { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-xs) var(--space-sm); }
 .grant--compact h2 { flex: 1 1 10em; font-size: var(--text-sm); }
 .offline { margin: 0; padding: var(--space-sm) var(--space-md); border-radius: var(--radius-inner); background: var(--color-paper-2); color: var(--color-ink); font-size: var(--text-xs); }

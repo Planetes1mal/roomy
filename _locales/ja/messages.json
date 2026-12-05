@@ -125,6 +125,9 @@
   "grantAll": {
     "message": "すべてのサイトで有効にする"
   },
+  "grantSite": {
+    "message": "このサイトだけ有効にする"
+  },
   "denied": {
     "message": "Chrome で許可されませんでした。もう一度お試しください。"
   },

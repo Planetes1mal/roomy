@@ -125,6 +125,9 @@
   "grantAll": {
     "message": "在所有網站啟用"
   },
+  "grantSite": {
+    "message": "只在這個網站啟用"
+  },
   "denied": {
     "message": "Chrome 沒有允許，可以再試一次。"
   },

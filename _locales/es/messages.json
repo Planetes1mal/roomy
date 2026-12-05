@@ -125,6 +125,9 @@
   "grantAll": {
     "message": "Activar en todos los sitios"
   },
+  "grantSite": {
+    "message": "Solo en este sitio"
+  },
   "denied": {
     "message": "Chrome no lo permitió. Puedes volver a intentarlo."
   },

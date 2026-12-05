@@ -41,8 +41,8 @@ export async function loadGranted() {
     store.granted = Object.fromEntries(entries);
 }
 
-export function requestAccess(): Promise<boolean> {
-    const origins = SITES.filter(site => !store.granted[site.id]).flatMap(site => site.matches);
+export function requestAccess(sites: readonly string[] = SITES.map(site => site.id)): Promise<boolean> {
+    const origins = sites.filter(site => !store.granted[site]).flatMap(site => getSite(site)!.matches);
     return chrome.permissions.request({ origins });
 }
 

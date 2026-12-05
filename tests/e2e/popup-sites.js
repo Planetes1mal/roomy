@@ -169,6 +169,37 @@
             await popup.close();
             console.log('PASS: needs-access grant, focus after grant, new-site line');
 
+            for (const locale of ['en', 'zh_CN']) {
+                const say = key => dictionaries[locale][key].message;
+                popup = await open('popup/popup.html');
+                await popup.ready('true');
+                await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: '${locale}' })`);
+                await popup.evaluate(FAKE);
+                await popup.evaluate(`fake({ url: 'https://chat.deepseek.com/a/chat/s/1', granted: ${ONLY_GEMINI}, reply: ${healthy('deepseek')} })`);
+                assert.deepStrictEqual(await popup.evaluate(`[...document.querySelectorAll('[data-control="access"] button')].map(b => [b.dataset.action, b.textContent])`),
+                    [['grant', say('grantAll')], ['grantSite', say('grantSite')]], 'the access card offers all sites first and this site as a quiet second choice');
+                await popup.capture(`flow-grant-site-${locale}`);
+                await popup.click('[data-action="grantSite"]');
+                await popup.ready(`document.querySelector('#body .fielderror')`);
+                assert.strictEqual(await popup.evaluate(`document.activeElement.dataset.action`), 'grant', 'after a denial focus returns to the main action');
+                await popup.capture(`flow-grant-site-denied-${locale}`);
+                await popup.evaluate('window.allow = true');
+                await popup.click('[data-action="grantSite"]');
+                await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`);
+                assert.deepStrictEqual(await popup.evaluate('window.requests'), [
+                    { origins: registry.get('deepseek').matches, inClick: true }, { origins: registry.get('deepseek').matches, inClick: true }],
+                    'Only this site asks for the current site alone, inside the click');
+                assert.deepStrictEqual(await popup.evaluate(`Object.entries(store.granted).filter(([, on]) => on).map(([site]) => site)`), ['gemini', 'deepseek']);
+                assert.strictEqual(await popup.evaluate(`new Promise(resolve => setTimeout(() => resolve(document.getElementById('announce').textContent), 100))`), say('siteOn').replace('{site}', 'DeepSeek'));
+                await popup.capture(`flow-grant-site-done-${locale}`, false);
+                await popup.close();
+            }
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: 'en' })`);
+            await popup.close();
+            console.log('PASS: Only this site grants the current site alone, en and zh_CN');
+
             popup = await open('popup/popup.html');
             await popup.ready('true');
             await popup.evaluate(FAKE);

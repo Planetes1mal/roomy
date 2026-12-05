@@ -72,9 +72,9 @@ function editReading(site: string, edit: Stored) {
     render();
 }
 
-function grant(button: HTMLButtonElement) {
+function grant(button: HTMLButtonElement, site?: string) {
     state.denied = false;
-    const request = requestAccess();
+    const request = requestAccess(site ? [site] : undefined);
     button.disabled = true;
     const refused = () => {
         render();
@@ -87,7 +87,7 @@ function grant(button: HTMLButtonElement) {
         state.focusWidth = allowed;
         if (!allowed) return refused();
         render();
-        announce(t('allOn'));
+        announce(site ? fill(t('siteOn'), { site: siteName(site) }) : t('allOn'));
     }, error => {
         console.error('[Roomy] Could not request site access:', error);
         state.denied = true;
@@ -95,14 +95,15 @@ function grant(button: HTMLButtonElement) {
     }).finally(() => { button.disabled = false; });
 }
 
-function grantCard(title: string, body: string | null, compact = false): HTMLElement {
+function grantCard(title: string, body: string | null, site: string | null, compact = false): HTMLElement {
     const button: HTMLButtonElement = h('button', { type: 'button', class: compact ? 'btn btn--small' : 'btn', 'data-action': 'grant', onclick: () => grant(button) }, t('grantAll'));
+    const one: HTMLButtonElement | null = site ? h('button', { type: 'button', class: 'textbtn', 'data-action': 'grantSite', onclick: () => grant(one!, site) }, t('grantSite')) : null;
     const heading = `grant-${compact ? 'compact' : 'main'}`;
     return h('section', { class: `card grant${compact ? ' grant--compact' : ''}`, 'aria-labelledby': heading, 'data-control': 'access', 'data-morph': compact ? null : 'card' },
         h('h2', { id: heading }, title),
         body && h('p', {}, body),
         state.denied && h('p', { class: 'fielderror' }, t('denied')),
-        button);
+        one ? h('div', { class: 'grant__actions' }, button, one) : button);
 }
 
 function header(view: PopupView): HTMLElement[] {
@@ -183,7 +184,7 @@ function unsupported(view: Extract<PopupView, { kind: 'unsupportedPage' }>): HTM
                 h('span', { class: 'visually-hidden' }, ` ${t('newTab')}`)))))
     ];
     if (view.missing.length) {
-        nodes.push(grantCard(view.missing.length === 1 ? t('needOne') : fill(t('needCount'), { count: view.missing.length }), null, true));
+        nodes.push(grantCard(view.missing.length === 1 ? t('needOne') : fill(t('needCount'), { count: view.missing.length }), null, null, true));
     }
     return nodes;
 }
@@ -210,7 +211,7 @@ export function render() {
     if (!built.endsWith(`|${shape}`)) {
         controls = [];
         content = [...notices(view), ...(view.kind === 'unsupportedPage' ? unsupported(view)
-            : view.kind === 'needsAccess' ? [grantCard(fill(t('accessTitle'), { site: siteName(view.site) }), t('accessBody'))]
+            : view.kind === 'needsAccess' ? [grantCard(fill(t('accessTitle'), { site: siteName(view.site) }), t('accessBody'), view.site)]
                 : view.kind === 'off' ? [h('p', { class: 'offline', role: 'status' }, fill(t('offCollapsed'), { site: siteName(view.site) }))]
                     : panel(view))];
     }

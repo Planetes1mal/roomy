@@ -68,7 +68,7 @@ export interface PopupState {
     page: PageCondition;
     sites: Record<SiteId, SiteState>;
     uiLanguage: UiLanguage;
-    asking: boolean;
+    asking: SiteId[] | null;
     denied: boolean;
     reloaded: boolean;
     fresh: SiteId[];
@@ -88,7 +88,7 @@ const fresh = (granted: boolean, patch: Partial<SiteState> = {}): SiteState => (
 });
 
 const base = (current: SiteId | null, sites: Record<SiteId, SiteState>): PopupState => ({
-    site: current ?? 'chatgpt', current, page: 'ok', sites, uiLanguage: 'auto', asking: false, denied: false, reloaded: false, fresh: []
+    site: current ?? 'chatgpt', current, page: 'ok', sites, uiLanguage: 'auto', asking: null, denied: false, reloaded: false, fresh: []
 });
 
 export function initialState(current: SiteId | null = 'chatgpt'): PopupState {
@@ -155,7 +155,7 @@ export type Action =
     | { type: 'width'; id?: SiteId; patch: Partial<SiteState['width']> }
     | { type: 'unit'; id?: SiteId; unit: Unit }
     | { type: 'spacing'; id?: SiteId; step: SpacingStep | 'custom' }
-    | { type: 'ask' }
+    | { type: 'ask'; only?: SiteId }
     | { type: 'answer'; allow: boolean }
     | { type: 'reload' }
     | { type: 'range'; id: SiteId; unit: Unit; index: 0 | 1; value: number }
@@ -187,11 +187,12 @@ export function reduce(state: PopupState, action: Action): PopupState {
             return put(id, { spacingCustom: false, compactness, ...density(compactness) });
         }
         case 'ask':
-            return { ...state, asking: true, denied: false };
+            return { ...state, asking: action.only ? [action.only] : missingAccess(state).map(site => site.id), denied: false };
         case 'answer': {
-            if (!action.allow) return { ...state, asking: false, denied: true };
-            const sites = Object.fromEntries(SITES.map(site => [site.id, { ...state.sites[site.id], granted: true }])) as Record<SiteId, SiteState>;
-            return { ...state, sites, asking: false, denied: false };
+            if (!action.allow) return { ...state, asking: null, denied: true };
+            const asked = state.asking ?? [];
+            const sites = Object.fromEntries(SITES.map(site => [site.id, { ...state.sites[site.id], granted: state.sites[site.id].granted || asked.includes(site.id) }])) as Record<SiteId, SiteState>;
+            return { ...state, sites, asking: null, denied: false };
         }
         case 'reload':
             return { ...state, page: 'ok', reloaded: true };
