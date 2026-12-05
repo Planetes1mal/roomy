@@ -29,10 +29,10 @@ export function compareTestNumbers(): string[] {
         }
         const before = counts(git(['show', `${BASE}:${file}`]));
         const after = counts(readFileSync(join(root, file), 'utf8'));
-        const changes = [...new Set([...before.keys(), ...after.keys()])].sort()
+        const changes = [...before.keys()].sort()
             .map(literal => [literal, (after.get(literal) ?? 0) - (before.get(literal) ?? 0)] as const)
-            .filter(([, delta]) => delta !== 0)
-            .map(([literal, delta]) => `${literal} ${delta > 0 ? '+' : ''}${delta}`);
+            .filter(([, delta]) => delta < 0)
+            .map(([literal, delta]) => `${literal} ${delta}`);
         if (changes.length) problems.push(`${file}: ${changes.join(', ')}`);
     }
     if (!files.length) problems.push(`no files under ${SCOPE} at ${BASE}`);
@@ -42,8 +42,10 @@ export function compareTestNumbers(): string[] {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const problems = compareTestNumbers();
     if (problems.length) {
-        console.error(`Numeric literals under ${SCOPE} differ from ${BASE}:\n${problems.join('\n')}`);
+        console.error(`Numeric literals under ${SCOPE} were changed or removed since ${BASE}. New cases may add numbers, ` +
+            `but every number the suites held at ${BASE} must stay, so a refactor cannot loosen an existing check:\n${problems.join('\n')}`);
         process.exit(1);
     }
-    console.log(`test numbers unchanged since ${BASE} under ${SCOPE}; the popup redesign rewrote and skips ${[...SUITES_REWRITTEN_FOR_POPUP_REDESIGN].join(', ')}`);
+    console.log(`every numeric literal held at ${BASE} under ${SCOPE} is still present (new cases may add numbers); ` +
+        `the popup redesign rewrote and skips ${[...SUITES_REWRITTEN_FOR_POPUP_REDESIGN].join(', ')}`);
 }
