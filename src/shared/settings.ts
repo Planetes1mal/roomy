@@ -18,11 +18,13 @@ export type Density = {
 export type ReadingSettings = Density & { messageFontSize: number; userFullWidth: boolean };
 export type ReadingKey = keyof ReadingSettings;
 export type UiLanguage = typeof UI_LANGUAGES[number];
+export type UiTheme = typeof UI_THEMES[number];
 export type NormalizedStorage = WidthFields & ReadingSettings & {
     legacyChatWidth: number;
     presets: Preset[];
     codeWrap: boolean;
     uiLanguage: UiLanguage;
+    uiTheme: UiTheme;
 };
 
 const PRESET_COUNT = 5;
@@ -39,6 +41,7 @@ const DENSITY_APPLIED_MAX_PARAGRAPH_SPACING = 11;
 const DENSITY_APPLIED_MIN_PARAGRAPH_SPACING = 2;
 export const FONT_SIZE_RANGE: Range = { min: 75, max: 200, step: 5 };
 const UI_LANGUAGES = ['auto', 'en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es'] as const;
+export const UI_THEMES = ['auto', 'light', 'dark'] as const;
 
 const DEFAULT_PRESETS_BY_UNIT: PresetsByUnit = {
     [UNIT_PX]: [
@@ -73,7 +76,8 @@ export const DEFAULTS = {
     messageParagraphSpacing: DENSITY_DEFAULT_PARAGRAPH_SPACING,
     messageSpacingCustom: false,
     messageFontSize: 100,
-    uiLanguage: 'auto' as UiLanguage
+    uiLanguage: 'auto' as UiLanguage,
+    uiTheme: 'auto' as UiTheme
 };
 
 export function asRecord(value: unknown): Stored | null {
@@ -265,6 +269,10 @@ export function normalizeUiLanguage(value: unknown): UiLanguage {
     return (UI_LANGUAGES as readonly unknown[]).indexOf(value) !== -1 ? value as UiLanguage : DEFAULTS.uiLanguage;
 }
 
+export function normalizeUiTheme(value: unknown): UiTheme {
+    return (UI_THEMES as readonly unknown[]).includes(value) ? value as UiTheme : DEFAULTS.uiTheme;
+}
+
 export function getWidthCssValue(setting: unknown): string {
     const record = asRecord(setting);
     const normalizedUnit = normalizeUnit(record?.unit);
@@ -309,6 +317,7 @@ export function normalizeStorage(result: unknown): NormalizedStorage {
         userFullWidth,
         messageFontSize: normalizeFontSize(source.messageFontSize),
         uiLanguage: normalizeUiLanguage(source.uiLanguage),
+        uiTheme: normalizeUiTheme(source.uiTheme),
         ...density
     };
 }

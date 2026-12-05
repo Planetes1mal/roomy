@@ -25,7 +25,7 @@
         assert.strictEqual(state.version, expected.version);
         assert.strictEqual(state.versionName, expected.version_name);
         assert.deepStrictEqual(state.sites, plain(registry.SITES.map(site => site.id)), 'The site list follows the registry');
-        assert.deepStrictEqual(state.scripts, ['module'], 'The popup loads as one module script');
+        assert.deepStrictEqual(state.scripts, ['', 'module'], 'The popup loads the theme script, then one module script');
         assert.strictEqual(state.width, '400px', 'Packaged popup CSS should apply');
         assert.strictEqual(state.styles, true, 'Packaged popup stylesheet should load');
         assert(!state.name.startsWith('__MSG_'), 'Manifest localization should resolve');
@@ -41,7 +41,7 @@
             nav: [...document.querySelectorAll('.navitem')].map(item => item.dataset.section)
         })`, 'Packaged settings page should initialize');
         assert(page.version.includes(expected.version_name || expected.version));
-        assert.deepStrictEqual(page.scripts, ['module'], 'Settings loads as one module script');
+        assert.deepStrictEqual(page.scripts, ['', 'module'], 'Settings loads the theme script, then one module script');
         assert.strictEqual(page.styles, true, 'Packaged settings stylesheet should load');
         assert.deepStrictEqual(page.nav, [...registry.SITES.map(site => site.id), 'general', 'diagnostics']);
         await settings.click('[data-action="createReport"]');

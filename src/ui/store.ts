@@ -1,19 +1,20 @@
 import { SITES, get as getSite, getContentScript } from '../shared/sites.ts';
 import {
-    getSiteEnabledPatch, getSiteNavigationPatch, getSiteReadingPatch, getSiteStorageKeys, getSiteWidthStoragePayload,
+    getSiteDotsTimelinePatch, getSiteEnabledPatch, getSiteNavigationPatch, getSiteReadingPatch, getSiteStorageKeys, getSiteWidthStoragePayload,
     normalizeSiteSettings, normalizeSiteWidthSettings, type Patch, type SiteSettings
 } from '../shared/codecs.ts';
-import { normalizeDensity, normalizeUiLanguage, type Stored, type UiLanguage } from '../shared/settings.ts';
+import { normalizeDensity, normalizeUiLanguage, normalizeUiTheme, type Stored, type UiLanguage, type UiTheme } from '../shared/settings.ts';
 import { PROTOCOL_VERSION, type LayoutStatus, type RestoreReply, type SiteMessage } from '../shared/protocol.ts';
 
 export const store = {
     stored: {} as Record<string, unknown>,
     settings: {} as Record<string, SiteSettings>,
     granted: {} as Record<string, boolean>,
-    uiLanguage: 'auto' as UiLanguage
+    uiLanguage: 'auto' as UiLanguage,
+    uiTheme: 'auto' as UiTheme
 };
 
-const STORAGE_KEYS = [...new Set(SITES.flatMap(site => getSiteStorageKeys(site.id))), 'uiLanguage'];
+const STORAGE_KEYS = [...new Set(SITES.flatMap(site => getSiteStorageKeys(site.id))), 'uiLanguage', 'uiTheme'];
 const SAVE_GAP_MS = 1000;
 const PREVIEW_GAP_MS = 50;
 type Draft = { width: boolean; reading: Stored | null };
@@ -33,6 +34,7 @@ export async function loadSettings() {
     store.stored = await chrome.storage.sync.get(STORAGE_KEYS);
     for (const site of SITES) store.settings[site.id] = normalizeSiteSettings(store.stored, site.id);
     store.uiLanguage = normalizeUiLanguage(store.stored.uiLanguage);
+    store.uiTheme = normalizeUiTheme(store.stored.uiTheme);
 }
 
 export async function loadGranted() {
@@ -169,9 +171,21 @@ export function saveNavigation(site: string, enabled: boolean): Promise<boolean>
     return write(site, getSiteNavigationPatch(site, enabled), [{ action: 'refreshSettings' }]);
 }
 
+export function saveDotsTimeline(site: string, enabled: boolean): Promise<boolean> {
+    store.settings[site]!.dotsTimeline = enabled;
+    return write(site, getSiteDotsTimelinePatch(site, enabled), [{ action: 'refreshSettings' }]);
+}
+
 export function saveLanguage(language: UiLanguage): Promise<void> {
     store.uiLanguage = language;
     const run = chrome.storage.sync.set({ uiLanguage: language });
+    track(run);
+    return run;
+}
+
+export function saveTheme(theme: UiTheme): Promise<void> {
+    store.uiTheme = theme;
+    const run = chrome.storage.sync.set({ uiTheme: theme });
     track(run);
     return run;
 }

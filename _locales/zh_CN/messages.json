@@ -29,8 +29,8 @@
   "badgeNew": {
     "message": "新"
   },
-  "navigationMessage": {
-    "message": "第 {n} 条消息，共 {total} 条"
+  "navigationAttachments": {
+    "message": "附件 {n} 个"
   },
   "navigationAttachment": {
     "message": "附件"
@@ -96,7 +96,13 @@
     "message": "时间线"
   },
   "timelineHint": {
-    "message": "在页面右侧为你的每条消息放一个标记，点一下就跳回那条消息。"
+    "message": "在页面右侧为你的每个问题放一条短横线。鼠标移上去会列出所有问题，点一下就跳回那个问题。"
+  },
+  "dotsTimelineLabel": {
+    "message": "在 Dots 页面显示"
+  },
+  "dotsTimelineHint": {
+    "message": "ChatGPT 的 Dots 页面默认不显示时间线，打开这一项才显示。"
   },
   "userFullWidthLabel": {
     "message": "我的消息占满宽度"
@@ -271,6 +277,18 @@
   },
   "uiLanguageAuto": {
     "message": "跟随 Chrome"
+  },
+  "themeLabel": {
+    "message": "外观"
+  },
+  "themeAuto": {
+    "message": "跟随系统"
+  },
+  "themeLight": {
+    "message": "浅色"
+  },
+  "themeDark": {
+    "message": "深色"
   },
   "helpLink": {
     "message": "帮助与反馈"

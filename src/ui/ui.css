@@ -1,5 +1,5 @@
 :root {
-    color-scheme: light dark;
+    color-scheme: light;
     --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
     --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.25rem;
     --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -46,20 +46,19 @@
     --font-body: "Funnel Sans", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
     --font-display: "Funnel Display", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
-@media (prefers-color-scheme: dark) {
-    :root {
-        --color-paper: oklch(19.5% 0.022 238); --color-paper-2: oklch(23% 0.024 238); --color-paper-3: oklch(27% 0.026 236);
-        --color-ink: oklch(95% 0.008 220); --color-ink-2: oklch(84% 0.014 225); --color-muted: oklch(70% 0.02 228);
-        --color-rule: oklch(33% 0.024 236);
-        --color-accent: oklch(74% 0.11 222); --color-accent-hi: oklch(80% 0.1 220); --color-accent-ink: oklch(19% 0.03 240);
-        --color-accent-soft: oklch(30% 0.05 230); --color-focus: oklch(78% 0.11 222);
-        --color-light: oklch(27% 0.024 236);
-        --color-error: oklch(74% 0.14 27); --color-success: oklch(76% 0.12 155);
-        --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.07), inset 0 0 0 1px oklch(100% 0 0 / 0.04);
-        --shadow-card: 0 18px 40px -24px oklch(5% 0.02 240 / 0.8), 0 2px 6px -2px oklch(5% 0.02 240 / 0.5);
-        --color-panel: color-mix(in oklab, var(--color-light) 90%, transparent);
-        --switch-thumb: var(--color-ink);
-    }
+:root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: oklch(19.5% 0.022 238); --color-paper-2: oklch(23% 0.024 238); --color-paper-3: oklch(27% 0.026 236);
+    --color-ink: oklch(95% 0.008 220); --color-ink-2: oklch(84% 0.014 225); --color-muted: oklch(70% 0.02 228);
+    --color-rule: oklch(33% 0.024 236);
+    --color-accent: oklch(74% 0.11 222); --color-accent-hi: oklch(80% 0.1 220); --color-accent-ink: oklch(19% 0.03 240);
+    --color-accent-soft: oklch(30% 0.05 230); --color-focus: oklch(78% 0.11 222);
+    --color-light: oklch(27% 0.024 236);
+    --color-error: oklch(74% 0.14 27); --color-success: oklch(76% 0.12 155);
+    --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.07), inset 0 0 0 1px oklch(100% 0 0 / 0.04);
+    --shadow-card: 0 18px 40px -24px oklch(5% 0.02 240 / 0.8), 0 2px 6px -2px oklch(5% 0.02 240 / 0.5);
+    --color-panel: color-mix(in oklab, var(--color-light) 90%, transparent);
+    --switch-thumb: var(--color-ink);
 }
 
 * { box-sizing: border-box; }

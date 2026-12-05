@@ -29,8 +29,8 @@
   "badgeNew": {
     "message": "NEW"
   },
-  "navigationMessage": {
-    "message": "{total} 件中 {n} 件目のメッセージ"
+  "navigationAttachments": {
+    "message": "添付ファイル {n} 件"
   },
   "navigationAttachment": {
     "message": "添付ファイル"
@@ -96,7 +96,13 @@
     "message": "タイムライン"
   },
   "timelineHint": {
-    "message": "右端に自分のメッセージごとの目印を表示します。クリックするとそのメッセージに戻ります。"
+    "message": "右端に自分の質問ごとの短い目印を表示します。ポインターを合わせると質問の一覧が開き、クリックするとその質問に戻ります。"
+  },
+  "dotsTimelineLabel": {
+    "message": "Dots ページにも表示"
+  },
+  "dotsTimelineHint": {
+    "message": "ChatGPT の Dots ページでは、これをオンにしない限りタイムラインを表示しません。"
   },
   "userFullWidthLabel": {
     "message": "自分のメッセージを全幅にする"
@@ -271,6 +277,18 @@
   },
   "uiLanguageAuto": {
     "message": "Chrome の設定に従う"
+  },
+  "themeLabel": {
+    "message": "外観"
+  },
+  "themeAuto": {
+    "message": "システムの設定に従う"
+  },
+  "themeLight": {
+    "message": "ライト"
+  },
+  "themeDark": {
+    "message": "ダーク"
   },
   "helpLink": {
     "message": "ヘルプ・フィードバック"

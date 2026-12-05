@@ -9,6 +9,7 @@ export type SiteSettings = WidthFields & ReadingSettings & {
     site: string;
     siteEnabled: boolean;
     navigationEnabled: boolean | undefined;
+    dotsTimeline?: boolean;
     codeWrap?: boolean;
 };
 
@@ -86,8 +87,13 @@ function getReadingSource(stored: unknown, site: string): unknown {
     return codecFor(site).readingSource(source, keysFor(site));
 }
 
+export function dotsTimelineKey(site: string): string {
+    return `${site}DotsTimelineEnabled`;
+}
+
 export function getSiteStorageKeys(site: string): string[] {
-    return codecFor(site).storageKeys(keysFor(site));
+    const keys = codecFor(site).storageKeys(keysFor(site));
+    return hasCapability(site, 'dotsTimeline') ? [...keys, dotsTimelineKey(site)] : keys;
 }
 
 export function getSiteKeys(site: string): StorageKeys {
@@ -104,6 +110,7 @@ export function normalizeSiteSettings(stored: unknown, site: string): SiteSettin
         ...normalizeSiteWidthSettings(source, site),
         ...normalizeReadingSettings(getReadingSource(source, site))
     };
+    if (hasCapability(site, 'dotsTimeline')) settings.dotsTimeline = source[dotsTimelineKey(site)] === true;
     if (hasCapability(site, 'codeWrap')) settings.codeWrap = (asRecord(getReadingSource(source, site)) || {}).codeWrap === true;
     return settings;
 }
@@ -114,6 +121,10 @@ export function getSiteEnabledPatch(site: string, enabled: unknown): Patch {
 
 export function getSiteNavigationPatch(site: string, enabled: unknown): Patch {
     return hasCapability(site, 'navigation') ? { [keysFor(site).navigation]: enabled === true } : {};
+}
+
+export function getSiteDotsTimelinePatch(site: string, enabled: unknown): Patch {
+    return hasCapability(site, 'dotsTimeline') ? { [dotsTimelineKey(site)]: enabled === true } : {};
 }
 
 export function getSiteReadingPatch(stored: unknown, site: string, edit: Stored): Patch {

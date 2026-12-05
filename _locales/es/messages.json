@@ -29,8 +29,8 @@
   "badgeNew": {
     "message": "NEW"
   },
-  "navigationMessage": {
-    "message": "Mensaje {n} de {total}"
+  "navigationAttachments": {
+    "message": "Archivos adjuntos: {n}"
   },
   "navigationAttachment": {
     "message": "Archivo adjunto"
@@ -96,7 +96,13 @@
     "message": "Cronología"
   },
   "timelineHint": {
-    "message": "Una marca por cada uno de tus mensajes en el borde derecho. Haz clic en una para volver a ese mensaje."
+    "message": "Una marca corta por cada una de tus preguntas en el borde derecho. Pasa el puntero por encima para ver la lista de preguntas y haz clic en una para volver a ella."
+  },
+  "dotsTimelineLabel": {
+    "message": "Mostrar en las páginas de Dots"
+  },
+  "dotsTimelineHint": {
+    "message": "Las páginas de Dots de ChatGPT ocultan la cronología salvo que actives esta opción."
   },
   "userFullWidthLabel": {
     "message": "Mis mensajes a todo el ancho"
@@ -271,6 +277,18 @@
   },
   "uiLanguageAuto": {
     "message": "Usar el idioma de Chrome"
+  },
+  "themeLabel": {
+    "message": "Aspecto"
+  },
+  "themeAuto": {
+    "message": "Usar el tema del sistema"
+  },
+  "themeLight": {
+    "message": "Claro"
+  },
+  "themeDark": {
+    "message": "Oscuro"
   },
   "helpLink": {
     "message": "Ayuda y comentarios"

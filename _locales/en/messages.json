@@ -29,8 +29,8 @@
   "badgeNew": {
     "message": "NEW"
   },
-  "navigationMessage": {
-    "message": "Message {n} of {total}"
+  "navigationAttachments": {
+    "message": "Attachments: {n}"
   },
   "navigationAttachment": {
     "message": "Attachment"
@@ -96,7 +96,13 @@
     "message": "Timeline"
   },
   "timelineHint": {
-    "message": "A marker for each of your messages at the right edge. Click one to jump back to it."
+    "message": "A short mark for each of your questions at the right edge. Point at it to see the list of questions, then click one to jump back."
+  },
+  "dotsTimelineLabel": {
+    "message": "Show on Dots pages"
+  },
+  "dotsTimelineHint": {
+    "message": "ChatGPT Dots pages keep the Timeline hidden unless this is on."
   },
   "userFullWidthLabel": {
     "message": "My messages use the full width"
@@ -271,6 +277,18 @@
   },
   "uiLanguageAuto": {
     "message": "Same as Chrome"
+  },
+  "themeLabel": {
+    "message": "Appearance"
+  },
+  "themeAuto": {
+    "message": "Same as system"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
   },
   "helpLink": {
     "message": "Help and feedback"

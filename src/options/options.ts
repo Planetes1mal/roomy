@@ -1,13 +1,17 @@
 import { SITES, get as getSite } from '../shared/sites.ts';
 import { getSiteStorageKeys, normalizeSiteSettings, type SiteSettings } from '../shared/codecs.ts';
 import {
-    DEFAULTS, PERCENT_RANGE, PX_RANGE, getDefaultPresetsForUnit, getRangeForUnit, type Preset, type Range, type Stored, type UiLanguage, type Unit, type WidthSetting
+    DEFAULTS, PERCENT_RANGE, PX_RANGE, UI_THEMES, getDefaultPresetsForUnit, getRangeForUnit, type Preset, type Range, type Stored, type UiLanguage, type Unit,
+    type WidthSetting
 } from '../shared/settings.ts';
 import { parseSection, sectionHash, settingsView, type Section, type SitePage, type SiteRow, type SiteStatus } from '../ui/model.ts';
 import { announce, h, icon, loadFonts, toggle, uid } from '../ui/dom.ts';
 import { resume, running } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
-import { applyReading, applyWidth, loadGranted, loadSettings, requestAccess, saveEnabled, saveLanguage, saveNavigation, store } from '../ui/store.ts';
+import { useTheme } from '../ui/theme.ts';
+import {
+    applyReading, applyWidth, loadGranted, loadSettings, requestAccess, saveDotsTimeline, saveEnabled, saveLanguage, saveNavigation, saveTheme, store
+} from '../ui/store.ts';
 
 type Snapshot = { min: number; max: number; presets: Preset[]; width: WidthSetting };
 
@@ -17,6 +21,7 @@ const LANGUAGES: { id: UiLanguage; name: string; lang?: string }[] = [
     { id: 'zh_TW', name: '繁體中文', lang: 'zh-TW' }, { id: 'ja', name: '日本語', lang: 'ja' }, { id: 'ko', name: '한국어', lang: 'ko' },
     { id: 'es', name: 'Español', lang: 'es' }
 ];
+const THEME_NAMES = { auto: 'themeAuto', light: 'themeLight', dark: 'themeDark' };
 const ISSUE_URL = 'https://github.com/Planetes1mal/roomy/issues/new/choose';
 let shownSection = '';
 
@@ -110,6 +115,8 @@ function rows(page: SitePage): HTMLElement {
             value => void saveEnabled(site, value).then(render)),
         timeline: () => switchRow('timeline', t('navigationLabel'), t('timelineHint'), settings.navigationEnabled === true,
             value => void saveNavigation(site, value).then(render)),
+        dotsTimeline: () => switchRow('dotsTimeline', t('dotsTimelineLabel'), t('dotsTimelineHint'), settings.dotsTimeline === true,
+            value => void saveDotsTimeline(site, value).then(render)),
         userFullWidth: () => switchRow('userFullWidth', t('userFullWidthLabel'), t('userFullWidthHint'), settings.userFullWidth,
             value => void applyReading(site, { userFullWidth: value })().then(render)),
         codeWrap: () => switchRow('codeWrap', t('codeWrapLabel'), t('codeWrapHint'), settings.codeWrap === true,
@@ -238,12 +245,22 @@ function general(): HTMLElement[] {
     };
     return [
         h('div', { class: 'panel__head' }, h('h1', { tabIndex: -1 }, t('general'))),
-        h('fieldset', { class: 'group radios', 'data-control': 'language' }, h('legend', {}, t('uiLanguageLabel')),
-            ...LANGUAGES.map(language => {
-                const input = h('input', { type: 'radio', name: 'uiLanguage', value: language.id, 'data-key': `lang-${language.id}`, onchange: () => void pick(language.id) });
-                input.checked = store.uiLanguage === language.id;
-                return h('label', { class: 'radio' }, input, h('span', { lang: language.lang }, language.name || t('uiLanguageAuto')));
-            }))
+        h('div', { class: 'panel__groups' },
+            h('fieldset', { class: 'group radios', 'data-control': 'language' }, h('legend', {}, t('uiLanguageLabel')),
+                ...LANGUAGES.map(language => {
+                    const input = h('input', { type: 'radio', name: 'uiLanguage', value: language.id, 'data-key': `lang-${language.id}`, onchange: () => void pick(language.id) });
+                    input.checked = store.uiLanguage === language.id;
+                    return h('label', { class: 'radio' }, input, h('span', { lang: language.lang }, language.name || t('uiLanguageAuto')));
+                })),
+            h('fieldset', { class: 'group radios', 'data-control': 'theme' }, h('legend', {}, t('themeLabel')),
+                ...UI_THEMES.map(theme => {
+                    const input = h('input', { type: 'radio', name: 'uiTheme', value: theme, 'data-key': `theme-${theme}`, onchange: () => {
+                        useTheme(theme);
+                        void saveTheme(theme);
+                    } });
+                    input.checked = store.uiTheme === theme;
+                    return h('label', { class: 'radio' }, input, h('span', {}, t(THEME_NAMES[theme])));
+                })))
     ];
 }
 
@@ -381,6 +398,7 @@ function openHash() {
 
 export async function initialize() {
     await Promise.all([loadSettings(), loadGranted()]);
+    useTheme(store.uiTheme);
     await useLanguage(store.uiLanguage);
     await loadFonts();
     openHash();
@@ -395,6 +413,7 @@ chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync') return;
     void loadSettings().then(async () => {
         if (changes.uiLanguage) await useLanguage(store.uiLanguage).then(loadFonts);
+        if (changes.uiTheme) useTheme(store.uiTheme);
         render();
     });
 });

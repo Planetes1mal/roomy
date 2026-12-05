@@ -5,6 +5,7 @@ import { pageCondition, popupView, type PageCondition, type Panel, type PopupVie
 import { announce, h, icon, loadFonts, toggle } from '../ui/dom.ts';
 import { swap } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
+import { useTheme } from '../ui/theme.ts';
 import {
     applyReading, applyWidth, flush, loadGranted, loadSettings, onOutdatedTab, onSaveFailure, readLayoutStatus, requestAccess,
     saveEnabled, saveSoon, store
@@ -281,6 +282,7 @@ async function refreshAccess() {
 
 export async function initialize() {
     await loadSettings();
+    useTheme(store.uiTheme);
     await useLanguage(store.uiLanguage);
     const [tabs] = await Promise.all([
         chrome.tabs.query({ active: true, currentWindow: true }).catch((): chrome.tabs.Tab[] => []),

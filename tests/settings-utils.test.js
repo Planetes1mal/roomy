@@ -222,6 +222,16 @@ for (const site of utils.SITE_IDS) {
 }
 
 {
+    assert.deepStrictEqual(['auto', 'light', 'dark', 'system', 'Dark', 1, null, undefined].map(utils.normalizeUiTheme),
+        ['auto', 'light', 'dark', 'auto', 'auto', 'auto', 'auto', 'auto']);
+    assert.strictEqual(utils.normalizeStorage({}).uiTheme, 'auto', 'a new install follows the system');
+    assert.strictEqual(utils.normalizeStorage({ uiTheme: 'dark' }).uiTheme, 'dark');
+    assert.strictEqual(utils.normalizeStorage({ uiTheme: 'light', uiLanguage: 'ja' }).uiTheme, 'light');
+    const payload = utils.getSiteWidthStoragePayload({ ...utils.normalizeSiteWidthSettings({}, 'chatgpt'), uiTheme: 'dark' }, 'chatgpt');
+    assert.strictEqual(payload[utils.CHATGPT_WIDTH_KEY].uiTheme, undefined, 'the theme stays out of site settings');
+}
+
+{
     const stored = {
         widthEnabled: false,
         chatWidth: 1350,
@@ -324,6 +334,12 @@ for (const site of utils.SITE_IDS) {
     assert.strictEqual(utils.normalizeSiteSettings({ chatgptMessageNavigationEnabled: false }, 'gemini').navigationEnabled, true);
     assert.deepStrictEqual(Object.keys(utils.getSiteNavigationPatch('gemini', false)), ['geminiMessageNavigationEnabled']);
     assert.ok(utils.getSiteStorageKeys('chatgpt').includes('chatgptMessageNavigationEnabled'));
+    assert.strictEqual(utils.normalizeSiteSettings({}, 'chatgpt').dotsTimeline, false, 'the Timeline stays off on ChatGPT Dots pages by default');
+    assert.strictEqual(utils.normalizeSiteSettings({ chatgptDotsTimelineEnabled: true }, 'chatgpt').dotsTimeline, true);
+    assert.deepStrictEqual(utils.getSiteDotsTimelinePatch('chatgpt', true), { chatgptDotsTimelineEnabled: true });
+    assert.ok(utils.getSiteStorageKeys('chatgpt').includes('chatgptDotsTimelineEnabled'), 'the ChatGPT script receives the Dots setting');
+    assert.strictEqual('dotsTimeline' in utils.normalizeSiteSettings({}, 'claude'), false, 'only ChatGPT has the Dots setting');
+    assert.deepStrictEqual(utils.getSiteDotsTimelinePatch('claude', true), {});
 }
 
 console.log('settings-utils tests passed');

@@ -118,7 +118,7 @@ export function sectionHash(section: Section): string {
     return `#${section.site}${section.widths ? '/widths' : ''}`;
 }
 
-export type SiteRow = 'siteEnabled' | 'timeline' | 'userFullWidth' | 'codeWrap';
+export type SiteRow = 'siteEnabled' | 'timeline' | 'dotsTimeline' | 'userFullWidth' | 'codeWrap';
 export type PopupValue = 'width' | 'textSize' | 'spacing';
 
 export interface SitePage {
@@ -145,6 +145,7 @@ export function settingsView(section: Section, settings: Settings, granted: Gran
     const own = settings[site]!;
     const rows: SiteRow[] = ['siteEnabled'];
     if (hasCapability(site, 'navigation')) rows.push('timeline');
+    if (hasCapability(site, 'dotsTimeline')) rows.push('dotsTimeline');
     if (hasCapability(site, 'userFullWidth')) rows.push('userFullWidth');
     if (hasCapability(site, 'codeWrap')) rows.push('codeWrap');
     const popup: PopupValue[] = hasCapability(site, 'reading') ? ['width', 'textSize', 'spacing'] : ['width'];

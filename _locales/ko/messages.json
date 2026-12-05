@@ -29,8 +29,8 @@
   "badgeNew": {
     "message": "NEW"
   },
-  "navigationMessage": {
-    "message": "메시지 {n}/{total}"
+  "navigationAttachments": {
+    "message": "첨부 파일 {n}개"
   },
   "navigationAttachment": {
     "message": "첨부 파일"
@@ -96,7 +96,13 @@
     "message": "타임라인"
   },
   "timelineHint": {
-    "message": "오른쪽 가장자리에 내 메시지마다 표시가 나타납니다. 클릭하면 해당 메시지로 돌아갑니다."
+    "message": "오른쪽 가장자리에 내 질문마다 짧은 표시가 나타납니다. 포인터를 올리면 질문 목록이 열리고, 클릭하면 해당 질문으로 돌아갑니다."
+  },
+  "dotsTimelineLabel": {
+    "message": "Dots 페이지에서도 표시"
+  },
+  "dotsTimelineHint": {
+    "message": "ChatGPT Dots 페이지에서는 이 옵션을 켜야 타임라인이 표시됩니다."
   },
   "userFullWidthLabel": {
     "message": "내 메시지를 전체 너비로 표시"
@@ -271,6 +277,18 @@
   },
   "uiLanguageAuto": {
     "message": "Chrome 언어 사용"
+  },
+  "themeLabel": {
+    "message": "모양"
+  },
+  "themeAuto": {
+    "message": "시스템 설정 사용"
+  },
+  "themeLight": {
+    "message": "밝게"
+  },
+  "themeDark": {
+    "message": "어둡게"
   },
   "helpLink": {
     "message": "도움말 및 피드백"

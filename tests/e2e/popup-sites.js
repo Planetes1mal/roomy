@@ -500,7 +500,8 @@
             assert.deepStrictEqual(page.nav.slice(0, 6).map(row => row[1]), ['on', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess']);
             assert.deepStrictEqual(page.nav.find(row => row[2] === 'page')[0], 'chatgpt');
             assert.strictEqual(page.banner, en('banner').replace('{names}', 'ChatGPT, Claude, DeepSeek, Google AI Mode, and NotebookLM'));
-            assert.deepStrictEqual(page.rows, [['siteEnabled', true], ['timeline', true], ['userFullWidth', false]], 'ChatGPT has no code wrap row');
+            assert.deepStrictEqual(page.rows, [['siteEnabled', true], ['timeline', true], ['dotsTimeline', false], ['userFullWidth', false]],
+                'ChatGPT has the Dots Timeline row, off by default, and no code wrap row');
             assert.deepStrictEqual(page.tags, [`${en('widthLabel')} 1000 px`, `${en('textSize')} 100%`, `${en('spacing')} ${en('spacingOriginal')}`]);
             assert.strictEqual(page.notice, en('needsAccessSite').replace('{site}', 'ChatGPT'));
             await settings.capture('settings-banner-en-light', false);
