@@ -23,13 +23,18 @@ const ROWS: Row[] = [
     { name: 'morph', what: 'Allow: the access card surface grows into the width card (transform; the content cross-fades)', value: t => t.morph },
     { name: 'dialog-in', what: 'Permission dialog mock fades in', value: t => t.dialog.in },
     { name: 'dialog-out', what: 'Permission dialog mock fades out', value: t => t.dialog.out },
+    { name: 'menu-in', what: 'Language menu opens: fades in, scales up from its trigger and drops into place', value: t => t.menu.in },
+    { name: 'menu-out', what: 'Language menu closes: fades out', value: t => t.menu.out },
+    { name: 'menu-from', what: 'Language menu: start scale', value: t => t.menu.from, unit: '' },
+    { name: 'menu-rise', what: 'Language menu: start offset toward the trigger', value: t => t.menu.rise, unit: 'px' },
     { name: 'thread-out', what: 'Demo chat: the old thread fades out', value: t => t.demo.threadOut },
     { name: 'thread-in', what: 'Demo chat: the new thread fades in (and rises)', value: t => t.demo.threadIn },
     { name: 'thread-rise', what: 'Demo chat: new thread rise', value: t => t.demo.threadRise, unit: 'px' },
     { name: 'chips', what: 'Demo chat: each follow-up chip fades in and rises after an answer', value: t => t.demo.chips },
     { name: 'chips-stagger', what: 'Demo chat: gap between chips', value: t => t.demo.chipsStagger, unit: 'ms' },
     { name: 'chips-rise', what: 'Demo chat: chip rise', value: t => t.demo.chipsRise, unit: 'px' },
-    { name: 'busy-out', what: 'Demo chat: follow-up row fades out when a question is sent', value: t => t.demo.busyOut }
+    { name: 'busy-out', what: 'Demo chat: follow-up row fades out when a question is sent', value: t => t.demo.busyOut },
+    { name: 'scroll', what: 'Help page: a contents link glides the page to its section and settles without overshoot', value: t => t.scroll }
 ];
 
 const cssValue = (value: Curve | number, unit = 'ms') => {

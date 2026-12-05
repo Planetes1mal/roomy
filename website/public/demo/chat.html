@@ -12,6 +12,10 @@
         --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans SC", sans-serif;
         --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", monospace;
     }
+    :root:lang(zh-TW) {
+        --sans: -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", monospace;
+    }
     *, ::before, ::after { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
     body { font: 16px/1.65 var(--sans); color: var(--ink); background: var(--page); -webkit-font-smoothing: antialiased; }
@@ -114,7 +118,7 @@
 </main>
 <script>
 (() => {
-    const lang = new URLSearchParams(location.search).get('lang') === 'zh-CN' ? 'zh-CN' : 'en';
+    const lang = ['zh-CN', 'zh-TW'].find(code => code === new URLSearchParams(location.search).get('lang')) ?? 'en';
     document.documentElement.lang = lang;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const $ = selector => document.querySelector(selector);

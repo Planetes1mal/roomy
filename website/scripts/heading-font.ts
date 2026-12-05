@@ -8,19 +8,23 @@ import { HELP } from '../src/pages/help-copy.ts';
 import { COPY, STATE_NAMES } from '../src/pages/flows.ts';
 
 const website = join(dirname(fileURLToPath(import.meta.url)), '..');
-const fontDir = join(website, 'src', 'assets', 'wenkai');
-const css = join(website, 'src', 'styles', 'wenkai.css');
-const pkg = join(website, 'node_modules', 'lxgw-wenkai-webfont');
-const FAMILY = 'LXGW WenKai';
 
-const site = SITE_COPY['zh-CN'];
-const help = HELP['zh-CN'];
-const HEADINGS: string[] = [
-    site.heroTitle, site.sitesTitle, site.widthTitle, site.readingTitle, site.privacyTitle, site.closeTitle,
-    help.title, ...help.sections.map(section => section.title),
-    COPY['zh-CN'].title, ...Object.values(STATE_NAMES).map(name => name['zh-CN']),
-    STORE_COPY['zh-CN'].title
+type Target = { lang: 'zh-CN' | 'zh-TW'; family: string; pkg: string; css: string; slug: string };
+const TARGETS: Target[] = [
+    { lang: 'zh-CN', family: 'LXGW WenKai', pkg: 'lxgw-wenkai-webfont', css: 'lxgwwenkai-regular', slug: 'wenkai' },
+    { lang: 'zh-TW', family: 'LXGW WenKai TC', pkg: 'lxgw-wenkai-tc-webfont', css: 'lxgwwenkaitc-regular', slug: 'wenkai-tc' }
 ];
+
+function headings(lang: Target['lang']): string[] {
+    const site = SITE_COPY[lang];
+    const help = HELP[lang];
+    return [
+        site.heroTitle, site.sitesTitle, site.widthTitle, site.readingTitle, site.privacyTitle, site.closeTitle,
+        help.title, ...help.sections.map(section => section.title),
+        COPY[lang].title, ...Object.values(STATE_NAMES).map(name => name[lang]),
+        STORE_COPY[lang].title
+    ];
+}
 
 const parseRange = (range: string): [number, number][] => range.split(',').map(part => {
     const [from = '', to = from] = part.trim().replace(/^U\+/i, '').split('-');
@@ -29,8 +33,8 @@ const parseRange = (range: string): [number, number][] => range.split(',').map(p
 const inRanges = (code: number, ranges: [number, number][]) => ranges.some(([from, to]) => code >= from && code <= to);
 const funnel = parseRange(FUNNEL_RANGE);
 
-function wanted(): Set<number> {
-    const codes = [...HEADINGS.join('')].map(char => char.codePointAt(0)!);
+function wanted(lang: Target['lang']): Set<number> {
+    const codes = [...headings(lang).join('')].map(char => char.codePointAt(0)!);
     return new Set(codes.filter(code => code > 0x20 && !inRanges(code, funnel)));
 }
 
@@ -46,38 +50,41 @@ function rangeOf(codes: number[]): string {
     return parts.join(',');
 }
 
-function slices(): { file: string; ranges: [number, number][] }[] {
-    const source = readFileSync(join(pkg, 'lxgwwenkai-regular.css'), 'utf8');
-    return [...source.matchAll(/url\('\.\/files\/(lxgwwenkai-regular-subset-\d+\.woff2)'\)[^;]*;\s*unicode-range:\s*([^;}]+)/g)]
+function slices(target: Target): { file: string; ranges: [number, number][] }[] {
+    const source = readFileSync(join(website, 'node_modules', target.pkg, `${target.css}.css`), 'utf8');
+    return [...source.matchAll(new RegExp(`url\\('\\./files/(${target.css}-subset-\\d+\\.woff2)'\\)[^;]*;\\s*unicode-range:\\s*([^;}]+)`, 'g'))]
         .map(([, file, range]) => ({ file: file!, ranges: parseRange(range!) }));
 }
 
-async function generate() {
+async function generate(target: Target) {
     const subsetFont = createRequire(import.meta.url)('subset-font') as (font: Buffer, text: string, options: { targetFormat: 'woff2' }) => Promise<Buffer>;
+    const fontDir = join(website, 'src', 'assets', target.slug);
     rmSync(fontDir, { recursive: true, force: true });
     mkdirSync(fontDir, { recursive: true });
-    const remaining = wanted();
+    const remaining = wanted(target.lang);
     const faces: string[] = [];
-    for (const slice of slices()) {
+    for (const slice of slices(target)) {
         const codes = [...remaining].filter(code => inRanges(code, slice.ranges));
         if (!codes.length) continue;
-        const output = await subsetFont(readFileSync(join(pkg, 'files', slice.file)), String.fromCodePoint(...codes), { targetFormat: 'woff2' });
+        const output = await subsetFont(readFileSync(join(website, 'node_modules', target.pkg, 'files', slice.file)), String.fromCodePoint(...codes), { targetFormat: 'woff2' });
         const kept = codes.filter(code => cmapCodePoints(output).has(code));
         if (!kept.length) continue;
         kept.forEach(code => remaining.delete(code));
-        const name = slice.file.replace('lxgwwenkai-regular-subset-', 'wenkai-');
+        const name = slice.file.replace(`${target.css}-subset-`, `${target.slug}-`);
         writeFileSync(join(fontDir, name), output);
-        faces.push(`@font-face {\n  font-family: "${FAMILY}";\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  src: url("../assets/wenkai/${name}") format("woff2");\n  unicode-range: ${rangeOf(kept)};\n}\n`);
+        faces.push(`@font-face {\n  font-family: "${target.family}";\n  font-style: normal;\n  font-weight: 400;\n  font-display: swap;\n  src: url("../assets/${target.slug}/${name}") format("woff2");\n  unicode-range: ${rangeOf(kept)};\n}\n`);
     }
-    if (remaining.size) throw new Error(`LXGW WenKai lacks ${[...remaining].map(code => String.fromCodePoint(code)).join('')}`);
-    writeFileSync(css, faces.join('\n'));
+    if (remaining.size) throw new Error(`${target.family} lacks ${[...remaining].map(code => String.fromCodePoint(code)).join('')}`);
+    writeFileSync(join(website, 'src', 'styles', `${target.slug}.css`), faces.join('\n'));
     const bytes = readdirSync(fontDir).reduce((sum, name) => sum + readFileSync(join(fontDir, name)).length, 0);
-    console.log(`LXGW WenKai: ${wanted().size} heading characters in ${faces.length} files, ${bytes} bytes`);
+    console.log(`${target.family}: ${wanted(target.lang).size} heading characters in ${faces.length} files, ${bytes} bytes`);
 }
 
 const LICENCES: [string, string][] = [
     ['lxgw-wenkai-webfont/OFL.txt', 'lxgw-wenkai.txt'],
+    ['lxgw-wenkai-tc-webfont/OFL.txt', 'lxgw-wenkai-tc.txt'],
     ['@fontsource-variable/noto-sans-sc/LICENSE', 'noto-sans-sc.txt'],
+    ['@fontsource-variable/noto-sans-tc/LICENSE', 'noto-sans-tc.txt'],
     ['@fontsource/funnel-sans/LICENSE', 'funnel-sans.txt'],
     ['@fontsource/funnel-display/LICENSE', 'funnel-display.txt']
 ];
@@ -89,5 +96,5 @@ function copyLicences() {
     for (const [from, to] of LICENCES) copyFileSync(join(website, 'node_modules', from), join(out, to));
 }
 
-await generate();
+for (const target of TARGETS) await generate(target);
 copyLicences();

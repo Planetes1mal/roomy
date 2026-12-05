@@ -1,4 +1,6 @@
-export type Lang = 'en' | 'zh-CN';
+import type { SiteLang } from '@/lib/route';
+
+export type Lang = SiteLang;
 
 const en = {
     siteOn: 'Roomy on {site}',
@@ -76,7 +78,7 @@ const en = {
     restoreDefaults: 'Restore defaults',
     language: 'Language',
     languageAuto: 'Same as Chrome',
-    languageNote: 'This prototype is written in English and Simplified Chinese only.',
+    languageNote: 'This prototype is written in English, Simplified Chinese and Traditional Chinese only.',
     helpLink: 'Help and feedback',
     version: 'Version {v}',
     reportTitle: 'Settings report',
@@ -169,7 +171,7 @@ const zh: typeof en = {
     restoreDefaults: '恢复默认',
     language: '界面语言',
     languageAuto: '跟随 Chrome',
-    languageNote: '原型只写了英文和简体中文。',
+    languageNote: '原型只写了英文、简体中文和繁体中文。',
     helpLink: '帮助与反馈',
     version: '版本 {v}',
     reportTitle: '设置报告',
@@ -186,7 +188,100 @@ const zh: typeof en = {
     iconOff: '这个标签页的图标：灰色，表示 Roomy 在这里已关闭'
 };
 
-export const STRINGS: Record<Lang, typeof en> = { en, 'zh-CN': zh };
+const zhTW: typeof en = {
+    siteOn: '在 {site} 啟用 Roomy',
+    width: '對話寬度',
+    typeWidth: '輸入寬度',
+    unit: '單位',
+    original: '原樣',
+    originalWidth: '網站原始寬度',
+    originalHint: '網站使用自己的寬度。選一個寬度即可調整。',
+    widthShortcuts: '寬度快捷值',
+    editWidths: '編輯快捷值',
+    textSize: '字型大小',
+    smaller: '縮小字級',
+    larger: '放大字級',
+    spacing: '行距與段距',
+    spacingSteps: { original: '原樣', compact: '緊湊', tighter: '更緊湊', custom: '自訂' },
+    lineHeight: '行高',
+    paragraphSpacing: '段落間距',
+    timeline: '時間軸',
+    timelineHint: '在頁面右側為你的每則訊息放一個標記，點一下就能跳回那則訊息。',
+    userFullWidth: '我的訊息使用完整寬度',
+    userFullWidthHint: '你送出的訊息和回答一樣寬。',
+    codeWrap: '程式碼長行自動換行',
+    codeWrapHint: '程式碼區塊中的長行會自動換行，不必左右捲動。',
+    undo: '復原',
+    offCollapsed: '{site} 保持原樣。你的設定已儲存，重新開啟 Roomy 後就會套用。',
+    accessTitle: 'Roomy 還不能調整 {site}',
+    accessBody: 'Chrome 只會詢問一次，之後 Roomy 就能在所有支援的網站上使用。Roomy 只調整版面，不會讀取你的對話。',
+    grantAll: '在所有網站啟用',
+    denied: 'Chrome 沒有允許，可以再試一次。',
+    unsupportedTitle: 'Roomy 可以在這些網站上使用',
+    unsupportedBody: 'Roomy 能加寬 AI 對話，讓長篇回答更好讀。開啟下列任一網站，再點一次 Roomy 圖示。',
+    statusOn: '已啟用',
+    statusOff: '已關閉',
+    statusNeedsAccess: '需要授權',
+    needCount: '還有 {count} 個網站需要你的授權。',
+    needOne: '還有 1 個網站需要你的授權。',
+    outdated: '這個分頁仍在執行舊版 Roomy，重新載入後才會套用你的設定。',
+    reload: '重新載入分頁',
+    reloaded: '已重新載入，設定已套用。',
+    siteIntroLine: '新增 {sites} 支援',
+    layoutUnknown: 'Roomy 還無法辨識 {site} 目前的版面，頁面暫時維持原始寬度。你的設定已儲存。',
+    reportProblem: '回報問題',
+    settings: '設定',
+    help: '說明',
+    newTab: '（在新分頁開啟）',
+    mockTag: 'Chrome 對話方塊（模擬）',
+    dialogTitle: '要允許 Roomy 讀取及變更你在這些網站上的資料嗎？',
+    allow: '允許',
+    dontAllow: '不允許',
+    settingsTitle: 'Roomy 設定',
+    sitesNav: '網站',
+    general: '一般',
+    diagnostics: '診斷',
+    sections: '設定類別',
+    banner: '{names} 尚未授權，Roomy 暫時無法調整這些網站。',
+    bannerOne: '{names} 尚未授權，Roomy 暫時無法調整這個網站。',
+    allOn: '所有網站都已啟用。',
+    openSite: '開啟 {host}',
+    inPopup: '在彈出視窗中調整',
+    siteSwitchHint: '如果 Roomy 讓頁面跑版，關閉這裡即可恢復原樣。你的設定會保留。',
+    needsAccessSite: '{site} 需要先授權。',
+    widths: '寬度快捷值與滑桿範圍',
+    pixels: '像素',
+    percent: '視窗百分比',
+    sliderRange: '滑桿範圍',
+    from: '最小',
+    to: '最大',
+    shortcutN: '快捷值 {n}',
+    rangeHint: '快捷值必須在滑桿範圍內。',
+    outside: '必須介於 {min} 到 {max} 之間。',
+    rangeInvalid: '請填入 {min}–{max} 之間 {step} 的倍數。',
+    saved: '已儲存。',
+    restored: '已還原預設值。',
+    restoreDefaults: '還原預設值',
+    language: '介面語言',
+    languageAuto: '跟隨 Chrome',
+    languageNote: '原型只提供英文、簡體中文和繁體中文。',
+    helpLink: '說明與回報',
+    version: '版本 {v}',
+    reportTitle: '設定報告',
+    reportBody: '分享到問題回報前，請先檢查報告。報告包含 Roomy 版本、瀏覽器、系統與介面語言，以及各網站的存取權限與設定；不包含你的對話、網頁網址與標題。Roomy 不會自動傳送報告。',
+    createReport: '產生報告',
+    copyReport: '複製報告',
+    reportLabel: '報告預覽',
+    reportReady: '報告已產生。請先檢查，再複製。',
+    copied: '已複製，可以貼到問題回報中。',
+    copyFallback: 'Chrome 不允許複製。報告已選取，請手動複製。',
+    newIssue: '在 GitHub 建立問題回報',
+    toolbarIcon: 'Roomy 工具列圖示',
+    iconOn: '這個分頁的圖示：正常',
+    iconOff: '這個分頁的圖示：灰色，表示 Roomy 在這裡已關閉'
+};
+
+export const STRINGS: Record<Lang, typeof en> = { en, 'zh-CN': zh, 'zh-TW': zhTW };
 export type Strings = typeof en;
 
 export const fill = (text: string, vars: Record<string, string | number> = {}) =>
@@ -196,7 +291,7 @@ const HAN_LATIN = /(?<=\p{Script=Han})(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=\p{Scri
 
 export function names(list: string[], lang: Lang): string {
     const joined = new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(list);
-    return lang === 'zh-CN' ? joined.replace(HAN_LATIN, ' ') : joined;
+    return lang.startsWith('zh') ? joined.replace(HAN_LATIN, ' ') : joined;
 }
 
 export const helpUrl = (lang: Lang) => `https://planetes1mal.github.io/roomy/?lang=${lang}#/help`;

@@ -6,10 +6,10 @@ const Gallery = lazy(() => import('@/pages/Gallery').then(module => ({ default: 
 const Help = lazy(() => import('@/pages/Help').then(module => ({ default: module.Help })));
 const Store = lazy(() => import('@/pages/Store').then(module => ({ default: module.Store })));
 
-const loadChineseFonts = () => Promise.all([
-    import('@fontsource-variable/noto-sans-sc/wght.css'),
-    import('@/styles/wenkai.css')
-]);
+const LANG_FONTS: Partial<Record<SiteLang, () => Promise<unknown>>> = {
+    'zh-CN': () => Promise.all([import('@fontsource-variable/noto-sans-sc/wght.css'), import('@/styles/wenkai.css')]),
+    'zh-TW': () => Promise.all([import('@fontsource-variable/noto-sans-tc/wght.css'), import('@/styles/wenkai-tc.css')])
+};
 
 export function App() {
     const route = useRoute();
@@ -17,7 +17,7 @@ export function App() {
     const [theme, setTheme] = useState<Theme>(readTheme());
     useEffect(() => {
         document.documentElement.lang = lang;
-        if (lang === 'zh-CN') loadChineseFonts();
+        LANG_FONTS[lang]?.();
     }, [lang]);
     const page = route[0] ?? '';
     const themed = page === 'popup' || page === 'store';

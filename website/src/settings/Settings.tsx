@@ -176,11 +176,13 @@ function Widths({ state, id, t, dispatch, focus }: { state: PopupState; id: Site
     );
 }
 
+const SITE_LANG_OF: Partial<Record<UiLanguage, Lang>> = { en: 'en', zh_CN: 'zh-CN', zh_TW: 'zh-TW' };
+
 function General({ state, t, dispatch, onLang }: { state: PopupState; t: Strings; dispatch: (action: Action) => void; onLang: (lang: Lang) => void }) {
     const pick = (value: UiLanguage) => {
         dispatch({ type: 'language', value });
-        if (value === 'en') onLang('en');
-        if (value === 'zh_CN') onLang('zh-CN');
+        const lang = SITE_LANG_OF[value];
+        if (lang) onLang(lang);
     };
     return (
         <>
@@ -189,7 +191,7 @@ function General({ state, t, dispatch, onLang }: { state: PopupState; t: Strings
                 <legend>{t.language}</legend>
                 {UI_LANGUAGES.map(language => (
                     <label key={language.id} className="radio">
-                        <input type="radio" name="uiLanguage" value={language.id} data-value={language.id === 'zh_CN' ? 'zh-CN' : language.id}
+                        <input type="radio" name="uiLanguage" value={language.id} data-value={SITE_LANG_OF[language.id] ?? language.id}
                             checked={state.uiLanguage === language.id} onChange={() => pick(language.id)} />
                         <span lang={language.id === 'auto' ? undefined : language.id.replace('_', '-')}>{language.name || t.languageAuto}</span>
                     </label>

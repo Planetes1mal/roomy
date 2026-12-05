@@ -106,10 +106,62 @@ const zh: typeof en = {
     popupLabel: 'Roomy 的宽度设置'
 };
 
-export const SITE_COPY: Record<SiteLang, typeof en> = { en, 'zh-CN': zh };
+const zhTW: typeof en = {
+    add: '加到 Chrome',
+    source: 'GitHub 原始碼',
+    language: '語言',
+    help: '說明',
+    skip: '跳到主要內容',
+    heroTitle: 'AI 對話要多寬，由你決定。',
+    heroLead: 'Roomy 能加寬 Gemini、ChatGPT、Claude 等六個網站的對話區域，也能分別設定字型大小。',
+    stageNote: '下方執行的是 Roomy 的實際程式碼。先在 Roomy 換個寬度，再點一個建議問題試試看。',
+    column: '對話寬度',
+    chatTitle: '執行 Roomy 的 AI 對話範例',
+    sitesTitle: '六個網站，各有各的設定。',
+    sitesLead: 'Gemini 安裝後就能用。其他網站只要各允許一次。',
+    site: '網站',
+    capWidth: '寬度',
+    capReading: '字型大小與間距',
+    capNavigation: '時間軸',
+    capCode: '程式碼換行',
+    access: '存取權限',
+    builtIn: '安裝後即可用',
+    askOnce: '允許一次',
+    yes: '支援',
+    no: '不支援',
+    widthTitle: '用像素，或用視窗比例。',
+    widthLead: '大螢幕可以設定固定的像素寬度；視窗大小常變，就用百分比。切換單位時，寬度會回到該單位的預設值：1000 px 或 70%。',
+    window: '1440 px 寬的視窗',
+    original: '網站原始寬度',
+    fixed: '固定 1000 px',
+    share: '視窗的 90%',
+    readingTitle: '字型大小隨你調，長對話有時間軸。',
+    readingLead: '點一下就能換字型大小。頁面右側的時間軸列出你問過的每個問題，點一下就能跳回去。',
+    textSize: '字型大小',
+    navigation: '時間軸',
+    readingChat: '用來試字型大小和時間軸的對話範例',
+    privacyFigure: '擴充功能送出的網路請求',
+    privacyTitle: '對話內容不會離開頁面。',
+    privacyLead: 'Roomy 只調整版面。沒有伺服器，不做數據分析，也不必註冊帳號。',
+    permissions: '權限',
+    permStorage: '把設定儲存在你的 Chrome 設定檔中。',
+    permScripting: '在你允許的網站上調整版面。',
+    permActiveTab: '讓 Roomy 知道目前分頁是哪個網站。',
+    closeTitle: '下次遇到長篇回答，試試看。',
+    closeLead: '免費、開放原始碼，就用在你平常用的網站上。',
+    privacyPolicy: '隱私權政策',
+    changelog: '更新紀錄',
+    report: '回報問題',
+    licence: 'MIT 授權條款',
+    prototype: '彈出視窗原型',
+    popupLabel: 'Roomy 的寬度設定'
+};
+
+export const SITE_COPY: Record<SiteLang, typeof en> = { en, 'zh-CN': zh, 'zh-TW': zhTW };
 export type SiteCopy = typeof en;
 
 export const STORE_COPY: Record<SiteLang, { tagline: string; title: string; lead: string; chat: string }> = {
     en: { tagline: 'Wider AI chats, easier reading.', title: 'Choose how wide your AI chats are.', lead: 'Width, text size and spacing for Gemini, ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM.', chat: 'Sample chat with Roomy running' },
-    'zh-CN': { tagline: 'AI 对话更宽，读起来更轻松。', title: 'AI 对话多宽，由你决定。', lead: '为 Gemini、ChatGPT、Claude、DeepSeek、Google AI Mode 和 NotebookLM 设置宽度、字号和间距。', chat: '运行着 Roomy 的示例对话' }
+    'zh-CN': { tagline: 'AI 对话更宽，读起来更轻松。', title: 'AI 对话多宽，由你决定。', lead: '为 Gemini、ChatGPT、Claude、DeepSeek、Google AI Mode 和 NotebookLM 设置宽度、字号和间距。', chat: '运行着 Roomy 的示例对话' },
+    'zh-TW': { tagline: 'AI 對話更寬，閱讀更輕鬆。', title: 'AI 對話要多寬，由你決定。', lead: '為 Gemini、ChatGPT、Claude、DeepSeek、Google AI Mode 和 NotebookLM 設定寬度、字型大小和間距。', chat: '執行 Roomy 的對話範例' }
 };

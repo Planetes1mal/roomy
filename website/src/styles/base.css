@@ -9,7 +9,9 @@ h1, h2, h3 { margin: 0; font-family: var(--font-headline); font-weight: var(--di
 h1 { max-width: 20ch; font-size: var(--text-display); } h2 { max-width: 30ch; font-size: var(--text-section); } h3 { max-width: 40ch; font-size: var(--text-title); line-height: 1.2; }
 .lead { font-size: var(--text-lead); line-height: 1.45; max-width: 52ch; }
 p { margin: 0; text-wrap: pretty; }
-:root:lang(zh-CN) :is(h1, h2, h3, .lead):not(.popup *, .settings *) { word-break: keep-all; }
+:root:lang(zh) :is(h1, h2, h3, .lead):not(.popup *, .settings *) { word-break: keep-all; }
+:root:not(:lang(zh-CN)) [lang="zh-CN"] { font-family: var(--font-latin-body), "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; }
+:root:not(:lang(zh-TW)) [lang="zh-TW"] { font-family: var(--font-latin-body), "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif; }
 p:not([class]) { max-width: 65ch; }
 img, video { max-width: 100%; height: auto; display: block; }
 svg { display: block; }

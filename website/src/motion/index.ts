@@ -20,6 +20,24 @@ export const demoMotion = () => {
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+const INTERRUPTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+
+export function glideTo(target: HTMLElement, instant = false): AnimationPlaybackControls | null {
+    const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    const top = Math.max(0, Math.min(target.getBoundingClientRect().top + scrollY - margin, document.documentElement.scrollHeight - innerHeight));
+    const settle = () => target.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
+    if (instant || still() || Math.abs(top - scrollY) < 2) {
+        scrollTo(0, top);
+        settle();
+        return null;
+    }
+    const controls = animate(scrollY, top, { ...transition(M.scroll), onUpdate: y => scrollTo(0, y), onComplete: settle });
+    const stop = () => controls.stop();
+    for (const name of INTERRUPTS) addEventListener(name, stop, { once: true, passive: true });
+    controls.finished.finally(() => { for (const name of INTERRUPTS) removeEventListener(name, stop); });
+    return controls;
+}
+
 function splitLines(heading: HTMLElement) {
     const node = heading.firstChild;
     if (heading.childNodes.length !== 1 || !(node instanceof Text)) return { lines: [heading], restore: () => {} };

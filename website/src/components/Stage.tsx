@@ -4,7 +4,6 @@ import { DemoChat, demoStateOf, type ColumnSize } from '@/components/DemoChat';
 import { Ripples } from '@/components/Ripples';
 import { Popup } from '@/popup/Popup';
 import { initialState, type PopupState } from '@/popup/model';
-import type { Lang } from '@/popup/strings';
 import type { SiteLang } from '@/lib/route';
 import type { SiteCopy } from '@/pages/copy';
 import { M, transition, useEntrance } from '@/motion';
@@ -40,7 +39,7 @@ export function HeroStage({ lang, c, text }: { lang: SiteLang; c: SiteCopy; text
     const demo = useMemo(() => demoStateOf(popup ?? initial), [popup, initial]);
     const onState = useCallback((state: PopupState) => setPopup(state), []);
     const chat = <DemoChat className="stage__chat" lang={lang} state={demo} title={c.chatTitle} onColumn={setSize} />;
-    const control = <Popup lang={lang as Lang} initial={initial} onState={onState} widthOnly />;
+    const control = <Popup lang={lang} initial={initial} onState={onState} widthOnly />;
 
     const hero = useRef<HTMLElement>(null);
     useEntrance(hero);

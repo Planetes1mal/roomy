@@ -16,7 +16,8 @@ export type ChatContent = { threads: Thread[]; chrome: ChatChrome };
 
 const loaders: Record<SiteLang, () => Promise<ChatContent>> = {
     en: () => import('./en').then(m => m.content),
-    'zh-CN': () => import('./zh-CN').then(m => m.content)
+    'zh-CN': () => import('./zh-CN').then(m => m.content),
+    'zh-TW': () => import('./zh-TW').then(m => m.content)
 };
 
 export const loadChatContent = (lang: SiteLang) => loaders[lang]();

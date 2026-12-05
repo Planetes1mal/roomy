@@ -8,7 +8,6 @@
 /* Hallmark · waive 39b · .textbtn at 24px · the popup's own text button, kept at the extension's real size inside the live help figures */
 /* Hallmark · waive 44c · popup tile pinned to the container's right edge · the maintainer asked that the hero and the chat stage share both edges, so the popup cannot move toward the headline */
 /* Hallmark · waive 79 · the chat stage starts right below the hero · the demo section with the live chat fills the rest of the first screen; the hero holds only the headline and the popup that drives the chat */
-/* Hallmark · dismissed F18 · the toggle group is the language switch, a control sized by its two labels and not an image slot */
 /* Hallmark · dismissed F7 · the pill radius sits on the segmented controls, switch and slider track that the popup and the reading demo use */
 /* Hallmark · dismissed F5 · .iconbtn is the popup's own round icon button, kept at the extension's real size */
 /* Hallmark · dismissed 58 · the 90-word screen holds the six-row support table, whose site names and access notes are counted as words */

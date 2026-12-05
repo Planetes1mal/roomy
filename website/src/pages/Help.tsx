@@ -1,4 +1,4 @@
-import { useEffect, useReducer, type ReactNode } from 'react';
+import { useEffect, useReducer, useRef, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Ripples } from '@/components/Ripples';
 import { SiteFooter, SiteNav } from '@/components/SiteChrome';
@@ -8,6 +8,7 @@ import { Notices, Popup } from '@/popup/Popup';
 import { STRINGS, type Lang } from '@/popup/strings';
 import { ReportCard } from '@/settings/Settings';
 import type { SiteLang } from '@/lib/route';
+import { glideTo } from '@/motion';
 import { GITHUB_URL, ISSUE_URL } from './copy';
 import { HELP, type FigureId, type HelpCopy, type Part } from './help-copy';
 
@@ -110,10 +111,22 @@ function Figure({ id, lang, h }: { id: FigureId; lang: Lang; h: HelpCopy }) {
 export function Help({ lang, onLang, section }: { lang: SiteLang; onLang: (lang: SiteLang) => void; section?: string | undefined }) {
     const h = HELP[lang];
     useEffect(() => { document.title = h.title; }, [h.title]);
+    const arrived = useRef(false);
     useEffect(() => {
         const target = section ? document.getElementById(section) : null;
-        if (target) target.scrollIntoView({ block: 'start' });
-        else scrollTo(0, 0);
+        const first = !arrived.current;
+        arrived.current = true;
+        if (!target) {
+            scrollTo(0, 0);
+            return;
+        }
+        if (first) {
+            glideTo(target, true);
+            document.fonts.ready.then(() => glideTo(target, true));
+            return;
+        }
+        const glide = glideTo(target);
+        return () => glide?.stop();
     }, [section]);
     return (
         <>
@@ -125,13 +138,14 @@ export function Help({ lang, onLang, section }: { lang: SiteLang; onLang: (lang:
                 </header>
                 <nav className="help__toc" aria-label={h.contents}>
                     <p className="help__toc-title">{h.contents}</p>
-                    <ol>{h.sections.map(item => <li key={item.id}><a href={`#/help/${item.id}`} aria-current={item.id === section ? 'location' : undefined}>{item.title}</a></li>)}</ol>
+                    <ol>{h.sections.map(item => <li key={item.id}><a href={`#/help/${item.id}`} aria-current={item.id === section ? 'location' : undefined}
+                        onClick={event => { const target = document.getElementById(item.id); if (item.id === section && target) { event.preventDefault(); glideTo(target); } }}>{item.title}</a></li>)}</ol>
                 </nav>
                 <div className="help__body">
                     {h.sections.map(item => (
                         <section key={item.id} id={item.id} className="help__section" aria-labelledby={`${item.id}-title`}>
                             <div className="help__text">
-                                <h2 id={`${item.id}-title`}>{item.title}</h2>
+                                <h2 id={`${item.id}-title`} tabIndex={-1}>{item.title}</h2>
                                 {item.body.map((part, index) => <Body key={index} part={part} />)}
                                 {item.id === 'report' && <p><a className="btn btn--large" href={ISSUE_URL}>{h.report}<ArrowUpRight aria-hidden size={18} /></a></p>}
                                 {item.id === 'privacy' && <p><a className="help__link" href={`${GITHUB_URL}/blob/main/docs/PRIVACY.md`}>{h.privacyLink}</a></p>}

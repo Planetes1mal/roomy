@@ -4,7 +4,6 @@ import { Ripples } from '@/components/Ripples';
 import { RoomyIcon } from '@/components/RoomyIcon';
 import { Popup } from '@/popup/Popup';
 import { initialState } from '@/popup/model';
-import type { Lang } from '@/popup/strings';
 import type { SiteLang } from '@/lib/route';
 import { STORE_COPY } from './copy';
 
@@ -40,7 +39,7 @@ export function Store({ kind, lang }: { kind: string; lang: SiteLang }) {
                 <div className="store__scene">
                     <Ripples />
                     <DemoChat className="store__chat" lang={lang} state={demo} title={c.chat} />
-                    <div className="store__popup" data-theme="light"><Popup lang={lang as Lang} initial={state} /></div>
+                    <div className="store__popup" data-theme="light"><Popup lang={lang} initial={state} /></div>
                 </div>
             </div>
         );
@@ -48,7 +47,7 @@ export function Store({ kind, lang }: { kind: string; lang: SiteLang }) {
     return (
         <div className="store store--shot">
             <DemoChat className="store__chat" lang={lang} state={demo} title={c.chat} />
-            <div className="store__popup" data-theme="light"><Popup lang={lang as Lang} initial={state} /></div>
+            <div className="store__popup" data-theme="light"><Popup lang={lang} initial={state} /></div>
         </div>
     );
 }

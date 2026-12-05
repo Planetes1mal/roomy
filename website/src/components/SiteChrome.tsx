@@ -1,18 +1,9 @@
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { LangSwitch } from '@/components/LangSwitch';
 import { RoomyIcon } from '@/components/RoomyIcon';
 import type { SiteLang } from '@/lib/route';
 import { GITHUB_URL, ISSUE_URL, SITE_COPY, STORE_URL } from '@/pages/copy';
 
 const VERSION = '3.4.2';
-
-function LangSwitch({ lang, onLang, label }: { lang: SiteLang; onLang: (lang: SiteLang) => void; label: string }) {
-    return (
-        <ToggleGroup type="single" className="units" value={lang} aria-label={label} onValueChange={next => { if (next) onLang(next as SiteLang); }}>
-            <ToggleGroupItem value="en" className="units__item">EN</ToggleGroupItem>
-            <ToggleGroupItem value="zh-CN" className="units__item">中文</ToggleGroupItem>
-        </ToggleGroup>
-    );
-}
 
 export function SkipLink({ label }: { label: string }) {
     return <a className="skip" href="#main" onClick={event => { event.preventDefault(); document.getElementById('main')?.focus(); }}>{label}</a>;

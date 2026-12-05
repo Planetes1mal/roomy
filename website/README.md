@@ -19,9 +19,9 @@ npm run build
 ```
 
 - `scripts/build-demo.ts` bundles Roomy's real content code into `public/demo/roomy-demo.js` and `.css`, so the demo chat runs the same code as the extension.
-- `scripts/heading-font.ts` subsets LXGW WenKai to the characters the zh-CN headings use (`src/assets/wenkai/`, `src/styles/wenkai.css`) and copies the font licences into `public/licenses/`.
+- `scripts/heading-font.ts` subsets LXGW WenKai to the characters the zh-CN headings use (`src/assets/wenkai/`, `src/styles/wenkai.css`), and LXGW WenKai TC to the characters the zh-TW headings use (`src/assets/wenkai-tc/`, `src/styles/wenkai-tc.css`). It also copies the font licences into `public/licenses/`.
 
-After that, `npm run dev` starts the dev server and `npm run preview` serves `dist/`. Run `npm run demo` again after changing the extension's content code, and `npm run fonts` after changing a zh-CN heading.
+After that, `npm run dev` starts the dev server and `npm run preview` serves `dist/`. Run `npm run demo` again after changing the extension's content code, and `npm run fonts` after changing a zh-CN or zh-TW heading.
 
 ## Routes
 
@@ -30,4 +30,4 @@ After that, `npm run dev` starts the dev server and `npm run preview` serves `di
 - `#/popup`, `#/popup/<state>`, `#/popup/settings`: the popup and settings page in every state
 - `#/store/{small,marquee,shot,social}`: store and GitHub images
 
-Add `?lang=en` or `?lang=zh-CN` to pick the language. `?theme=dark` applies on the gallery and store routes.
+Add `?lang=en`, `?lang=zh-CN` or `?lang=zh-TW` to pick the language. `?theme=dark` applies on the gallery and store routes.

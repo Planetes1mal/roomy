@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { RoomyIcon } from '@/components/RoomyIcon';
+import { LangSwitch } from '@/components/LangSwitch';
 import { Popup } from '@/popup/Popup';
 import { STATES, pageStateOf, siteInfo, type StateId } from '@/popup/model';
 import { openedFrom, useShared } from '@/popup/store';
@@ -49,10 +50,7 @@ function Switches({ lang, onLang, theme, onTheme }: StripProps) {
                 <ToggleGroupItem value="light" className="units__item">{c.light}</ToggleGroupItem>
                 <ToggleGroupItem value="dark" className="units__item">{c.dark}</ToggleGroupItem>
             </ToggleGroup>
-            <ToggleGroup type="single" className="units" value={lang} aria-label={c.language} onValueChange={next => { if (next) onLang(next as SiteLang); }}>
-                <ToggleGroupItem value="en" className="units__item">EN</ToggleGroupItem>
-                <ToggleGroupItem value="zh-CN" className="units__item">中文</ToggleGroupItem>
-            </ToggleGroup>
+            <LangSwitch lang={lang} onLang={onLang} label={c.language} />
         </div>
     );
 }
