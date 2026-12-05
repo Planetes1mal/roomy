@@ -1,6 +1,6 @@
 # Privacy Policy
 
-**Effective date:** November 27, 2026
+**Effective date:** December 5, 2026
 
 This policy describes how the **Roomy** browser extension, formerly named Wider Gemini (“Extension”, “we”, “us”), handles information when you use it. It is provided in English and Chinese; both sections have the same meaning.
 
@@ -20,13 +20,13 @@ The Extension **does not** collect, sell, or transmit your personal data, chat c
 
 After installation or an update, the Extension also saves a marker in `chrome.storage.local` for each newly supported website that still needs access. The marker records whether it came from an installation or an update, so the toolbar badge appears once. Opening the popup or granting access to the site clears its marker.
 
-**Site access.** Gemini access (`https://gemini.google.com/*`) is required. Access to ChatGPT (`https://chatgpt.com/*`), Claude (`https://claude.ai/*`), DeepSeek (`https://chat.deepseek.com/*`), Google AI Mode (`https://www.google.com/*`) and NotebookLM (`https://notebook.google.com/*`) is optional. Roomy requests it only when you click **Turn on for all sites** in the popup or on the settings page. Chrome then asks once for every one of these sites that still needs access. You can remove access to a site at any time in Chrome's extension settings. The Extension inspects page structure and applies CSS only on permitted sites. `activeTab` identifies the current site when you open the toolbar popup. The `scripting` permission registers Roomy's bundled scripts on the sites you allow and restores missing scripts in open tabs when the Extension starts, installs or updates. `storage` saves preferences. No browsing-history `tabs` permission is requested. On Google, Roomy checks the Search homepage and results page for an AI conversation layout. Ordinary search keeps its original appearance.
+**Site access.** Gemini access (`https://gemini.google.com/*`) is required. Access to ChatGPT (`https://chatgpt.com/*`), Claude (`https://claude.ai/*`), DeepSeek (`https://chat.deepseek.com/*`), Google AI Mode (`https://www.google.com/*`) and NotebookLM (`https://notebook.google.com/*`) is optional. Roomy requests it only when you click **Turn on for all sites** in the popup or on the settings page, or **Only this site** on the popup's access card. **Turn on for all sites** makes Chrome ask once for every one of these sites that still needs access; **Only this site** asks for the current site alone. On Chrome 133 and later, while a site still needs access, Roomy also asks Chrome to offer it in Chrome's own site access controls for each open tab. Roomy cannot read which page a tab shows: Chrome shows the offer only on these sites and grants nothing until you accept. You can remove access to a site at any time in Chrome's extension settings. The Extension inspects page structure and applies CSS only on permitted sites. `activeTab` identifies the current site when you open the toolbar popup. The `scripting` permission registers Roomy's bundled scripts on the sites you allow and restores missing scripts in open tabs when the Extension starts, installs or updates. `storage` saves preferences. No browsing-history `tabs` permission is requested. On Google, Roomy checks the Search homepage and results page for an AI conversation layout. Ordinary search keeps its original appearance.
 
 **Timeline previews.** On Gemini, ChatGPT, Claude and NotebookLM, the Timeline reads text from your own messages and displays a preview in the same page. Roomy does not save that text, transmit page content, or keep a history of the pages you visit. Roomy uses this data only for its conversation layout and Timeline features. Its use of user data complies with the Chrome Web Store User Data Policy, including the [Limited Use requirements](https://developer.chrome.com/docs/webstore/program-policies/limited-use/).
 
 **Optional settings report.** Under **Diagnostics** on the settings page, **Create report** shows the Extension version, browser name and version, platform, interface language, which optional websites have access, and each website's on or off switch, width, range and reading settings on your device. It excludes conversations, page URLs, titles and browsing history. Roomy sends nothing automatically. **Copy report** puts the displayed text on your clipboard. You choose whether to share it in a public GitHub issue.
 
-**Network.** The Extension makes no network requests. It loads only files bundled with it. **Help** in the popup and **Help and feedback** on the settings page open Roomy's website in a new tab. GitHub Pages hosts that website, and [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers that visit.
+**Network.** The Extension makes no network requests. It loads only files bundled with it. **Help** and **Report a problem** in the popup and **Help and feedback** on the settings page open Roomy's website in a new tab. GitHub Pages hosts that website, and [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) covers that visit.
 
 ### 3. Third parties
 
@@ -60,13 +60,13 @@ If you have questions about this policy or the Extension, open an issue in the p
 
 安装或更新后，扩展还会在 `chrome.storage.local` 中为每个仍需授权的新支持网站保存一个标记，记录这次是新安装还是更新，让工具栏角标只出现一次。打开弹窗或允许访问该网站后，相应标记即被删除。
 
-**网站访问范围。** Gemini 访问权限（`https://gemini.google.com/*`）为必选。ChatGPT（`https://chatgpt.com/*`）、Claude（`https://claude.ai/*`）、DeepSeek（`https://chat.deepseek.com/*`）、Google AI Mode（`https://www.google.com/*`）和 NotebookLM（`https://notebook.google.com/*`）的访问权限为可选。仅当您在弹窗或设置页点击 **在全部网站启用** 时，Roomy 才会请求这些权限，Chrome 会一次询问所有仍需授权的网站。您可以随时在 Chrome 的扩展设置中取消某个网站的访问权限。扩展只在已获授权的网站检查页面结构并注入 CSS 等调整。`activeTab` 用于在打开工具栏弹窗时识别当前网站。`scripting` 权限用于在您允许的网站上注册扩展自带的脚本，并在扩展启动、安装或更新时为已打开的标签页补注入缺失的脚本。`storage` 用于保存偏好。不申请读取浏览记录的 `tabs` 权限。获得 Google 授权后，Roomy 在搜索首页和结果页识别 AI 对话布局，普通搜索保留原样。
+**网站访问范围。** Gemini 访问权限（`https://gemini.google.com/*`）为必选。ChatGPT（`https://chatgpt.com/*`）、Claude（`https://claude.ai/*`）、DeepSeek（`https://chat.deepseek.com/*`）、Google AI Mode（`https://www.google.com/*`）和 NotebookLM（`https://notebook.google.com/*`）的访问权限为可选。仅当您在弹窗或设置页点击 **在全部网站启用**，或在弹窗的授权卡片上点击 **只在这个网站启用** 时，Roomy 才会请求这些权限。**在全部网站启用** 会让 Chrome 一次询问所有仍需授权的网站，**只在这个网站启用** 只询问当前网站。在 Chrome 133 及以上版本中，只要还有网站未授权，Roomy 还会请 Chrome 在每个已打开标签页的网站访问控件里提供授权入口。Roomy 无法读取标签页打开的是哪个网页：Chrome 只在上述网站显示这个入口，在您同意之前不会授予任何权限。您可以随时在 Chrome 的扩展设置中取消某个网站的访问权限。扩展只在已获授权的网站检查页面结构并注入 CSS 等调整。`activeTab` 用于在打开工具栏弹窗时识别当前网站。`scripting` 权限用于在您允许的网站上注册扩展自带的脚本，并在扩展启动、安装或更新时为已打开的标签页补注入缺失的脚本。`storage` 用于保存偏好。不申请读取浏览记录的 `tabs` 权限。获得 Google 授权后，Roomy 在搜索首页和结果页识别 AI 对话布局，普通搜索保留原样。
 
 **时间线预览。** 在 Gemini、ChatGPT、Claude 和 NotebookLM 上，时间线会读取您自己的提问文字，并在当前页面显示预览。Roomy 不保存这些文字，不传输页面内容，也不记录您访问过的网页。Roomy 仅为对话排版和时间线处理这些数据，并遵守 Chrome 应用商店用户数据政策及其中的 [Limited Use 要求](https://developer.chrome.com/docs/webstore/program-policies/limited-use/)。
 
 **可选的设置报告。** 在设置页的 **诊断** 中点击 **生成报告**，扩展会在本机显示扩展版本、浏览器名称和版本、平台、界面语言、哪些可选网站已获授权，以及各网站的启用开关、宽度、范围和阅读设置，不包含对话、页面网址、标题或浏览记录。扩展不会自动发送任何内容。**复制报告** 仅将已显示的文本放入剪贴板。是否将其分享至公开的 GitHub Issue，由您自行决定。
 
-**网络。** 本扩展不发出任何网络请求，只加载扩展自带的文件。弹窗里的 **帮助** 和设置页的 **帮助与反馈** 会在新标签页打开 Roomy 官网。官网由 GitHub Pages 托管，这次访问适用 [GitHub 隐私声明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)。
+**网络。** 本扩展不发出任何网络请求，只加载扩展自带的文件。弹窗里的 **帮助** 和 **报告问题**，以及设置页的 **帮助与反馈**，会在新标签页打开 Roomy 官网。官网由 GitHub Pages 托管，这次访问适用 [GitHub 隐私声明](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)。
 
 ### 3. 第三方
 

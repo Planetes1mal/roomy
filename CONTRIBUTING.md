@@ -47,7 +47,7 @@ node tests/e2e/popup-language.js dist local/popup-language-check
 node tests/e2e/popup-sites.js dist local/popup-sites-check
 ```
 
-All three use isolated browser profiles. CI runs `popup-sites.js` on every push to main and every pull request. The Release workflow runs `package-load.js` on the extracted ZIP. Use `popup-language.js` for an additional language check. The language and site-list checks save diagnostic screenshots under `local/`.
+All three use isolated browser profiles. CI runs all three, plus `runtime-lifecycle.js`, on the built `dist/` for every push to main and every pull request. The Release workflow runs `package-load.js` again on the extracted ZIP. The language and site-list checks save diagnostic screenshots under `local/`.
 
 For layout changes, also try the affected flow on the affected live website. Record the site, browser, OS, extension version, and steps in the PR. The existing Gemini fixtures do not establish ChatGPT compatibility, compatibility with every live site rollout, or macOS acceptance. See [engineering and compatibility notes](docs/engineering.md) for the supported boundaries and manual scenarios.
 
@@ -70,8 +70,8 @@ Locale dictionaries live in `_locales/<locale>/messages.json`. Use the English k
 
 The [Korean](./_locales/ko/messages.json), [Japanese](./_locales/ja/messages.json), and [Spanish](./_locales/es/messages.json) dictionaries are machine-assisted internal drafts awaiting native-speaker review. Review natural phrasing, technical terms, and fit at the popup's actual size before treating them as release-ready. They do not include localized store materials or additional READMEs in this iteration.
 
-Use `{site}` or `{sites}` for website names in UI messages. Link to the full site list in the store listing. Run `node tests/locales.test.js` to check the dictionaries and manifest text. Use `node tests/e2e/popup-language.js` to check language switching and browser-language matching in the popup.
+Use `{site}` or `{sites}` for website names in UI messages. Link to the full site list in the store listing. Run `node tests/locales.test.js` to check the dictionaries and manifest text. Use `node tests/e2e/popup-language.js dist local/popup-language-check` to check language switching and browser-language matching in the popup.
 
 ## Releases
 
-Maintainers update the manifest and dated changelog, run the checks, and tag a release. CI runs the same tests before building the release ZIP. `scripts/package.ts` validates the version and release notes, builds `dist/` and packages it. The Release workflow then loads that exact ZIP in Chrome on Windows and attaches it to the GitHub Release. To rehearse a release without publishing, run the Release workflow manually from the Actions tab; it stops after the Chrome check. Dependabot opens one pull request a month when the workflow actions have updates. Ordinary contributions should leave version bumps and release tags to the maintainer.
+Maintainers update the manifest and dated changelog, run the checks, and tag a release. CI runs the same tests before building the release ZIP. `scripts/package.ts` validates the version and release notes, builds `dist/` and packages it. The Release workflow then loads that exact ZIP in Chrome on Windows and attaches it to the GitHub Release. To rehearse a release without publishing, run the Release workflow manually from the Actions tab; it stops after the Chrome check. Dependabot opens one pull request a month for each group with updates: the workflow actions, the root npm packages, and the website's npm packages. Ordinary contributions should leave version bumps and release tags to the maintainer.

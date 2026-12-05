@@ -19,10 +19,19 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 ### Site access
 
 - **Turn on for all sites** asks Chrome once for every site that still needs access: ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM. It replaces the **Allow** button next to each site. Roomy asks for no new permissions, so the update shows no new warning.
+- **Only this site** on the popup's access card turns Roomy on for the site you are on and leaves the others as they are.
+- On Chrome 133 and later, a supported site that still needs access offers Roomy in Chrome's own site access controls, so you can allow it without opening the popup.
+- Roomy now needs Chrome 123 or later. Older versions of Chrome keep Roomy 3.4.2.
 
 ### Help
 
 - The help page inside the extension is removed. **Help** in the popup opens the help page on Roomy's website in a new tab. The settings report moved to **Diagnostics** on the settings page.
+- **Report a problem** in the popup opens the report section of the help page.
+
+### Fixes
+
+- Moving a slider with the arrow keys no longer makes the popup show “save failed”. The page still follows each step, and Roomy saves the value at most once a second and when the popup closes.
+- With browser zoom above 100%, the popup keeps **Settings** and **Help** visible and scrolls the controls between them.
 
 ### Look
 
