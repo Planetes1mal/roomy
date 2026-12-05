@@ -781,5 +781,44 @@
     const reshaped = geminiPage('gemini-reshaped', '', `<main><chat-window><div class="chat-container"><infinite-scroller class="chat-history">
         <div class="renamed-turn">${geminiQuery('Question')}</div></infinite-scroller></div></chat-window></main>`, `out.status = status().status;`);
     assert.strictEqual(reshaped.status, 'unsupported', 'a Gemini chat window whose turns Roomy cannot find is still reported as unsupported');
+
+    const students = geminiPage('gemini-students', `
+        learn-landing-page { display:flex; flex-direction:column; }
+        .learn-page-container { display:flex; flex-direction:column; align-items:center; max-width:760px; width:100%; margin:0 auto; overflow-y:auto; }
+        hero-tile-section { max-width:760px; width:100%; padding:0 16px; }
+        .learn-page-chat-window { max-width:100%; width:100%; padding:0 16px; }
+        chat-window, .chat-container, input-container { display:flex; flex-direction:column; width:100%; }
+        input-container { padding:0 16px; }
+        .input-area-container { max-width:628px; width:100%; margin:0 auto; }`,
+    `<main><learn-landing-page><div class="learn-page-container"><hero-tile-section id="hero">Hero</hero-tile-section>
+        <div class="learn-page-chat-window"><chat-window><div class="chat-container"><input-container><div class="input-area-container" id="composer">
+        <input-area-v2>Composer</input-area-v2></div></input-container></div></chat-window></div></div></learn-landing-page></main>`, `
+        out.active = { status:status().status, composer:rect('#composer').width, hero:rect('#hero').width };
+        await save('widthEnabled', false);
+        out.native = { composer:rect('#composer').width, hero:rect('#hero').width };`);
+    assert.strictEqual(students.active.status, 'active');
+    near(students.native.composer, 628, 'fixture: the learning page composer is narrow natively');
+    near(students.active.composer, 1000, `the learning page composer widens like the new-chat page: ${JSON.stringify(students)}`);
+    near(students.active.hero, students.native.hero, 'the learning page tiles keep their native width');
+
+    const share = geminiPage('gemini-share', `
+        share-viewer { display:flex; flex-direction:column; }
+        .chat-history { display:flex; flex-direction:column; max-width:800px; padding:0 32px; margin:0 auto; width:100%; }`,
+    `<main><share-landing-page><share-viewer><section class="share-viewer_chat-container"><div class="chat-history"><div>
+        <share-turn-viewer><div class="share-turn-viewer" id="turn">${geminiQuery('Shared question')}
+        <response-container><div class="response-container"><div class="presented-response-container"><div class="response-container-content">
+        <message-content class="message-content"><div class="markdown markdown-main-panel"><p id="answer">Shared answer</p></div></message-content>
+        </div></div></div></response-container></div></share-turn-viewer></div></div></section></share-viewer></share-landing-page></main>`, `
+        out.native = { turn:rect('#turn').width };
+        out.active = { status:status().status, turn:rect('#turn').width };
+        await save('messageFontSize', 125);
+        out.font = px('#answer', 'fontSize');
+        await save('widthEnabled', false);
+        out.off = { turn:rect('#turn').width, status:status().status };`);
+    assert.deepStrictEqual(share.errors, []);
+    assert.strictEqual(share.active.status, 'active', 'a Gemini share page is a supported conversation');
+    near(share.active.turn, 1000, `a Gemini share page widens its conversation: ${JSON.stringify(share)}`);
+    near(share.off.turn, 736, 'width off returns the share conversation to its native width');
+    near(share.font, 20, 'a Gemini share page follows the text size');
     console.log(`Passed navigation and surface regression (${temp}).`);
 })();

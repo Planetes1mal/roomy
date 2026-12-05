@@ -27,7 +27,7 @@
     const SITE_ROOT_CLASS = 'wider-gemini-active';
     const WIDTH_ROOT_CLASS = 'wider-gemini-width-enabled';
     const STORAGE_KEYS = settingsUtils.getSiteStorageKeys('gemini');
-    const WIDTH_LAYOUT_SELECTOR = '.conversation-container, conversation-container, ' +
+    const WIDTH_LAYOUT_SELECTOR = '.conversation-container, conversation-container, share-turn-viewer, ' +
         'input-container .input-area-container, input-container input-area-v2';
     const CHAT_SHELL_SELECTOR = 'chat-window, input-container, share-viewer';
     const WIDTH_RANGE_KEYS = ['widthMin', 'widthMax', 'widthPercentMin', 'widthPercentMax'];

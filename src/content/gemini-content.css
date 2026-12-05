@@ -145,6 +145,22 @@ html:where(.wider-gemini-width-enabled) {
     width: 100% !important;
 }
 
+:where(html.wider-gemini-width-enabled) .learn-page-container:has(input-container) {
+    max-width: none !important;
+}
+
+:where(html.wider-gemini-width-enabled) share-viewer :is(.chat-history, .top-container) {
+    max-width: none !important;
+}
+
+:where(html.wider-gemini-width-enabled) share-turn-viewer > .share-turn-viewer,
+:where(html.wider-gemini-width-enabled) share-viewer .share-title-section {
+    max-width: var(--gemini-chat-width) !important;
+    width: min(100%, var(--gemini-chat-width)) !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+}
+
 :where(html.wider-gemini-width-enabled) input-container .input-area-container,
 :where(html.wider-gemini-width-enabled) input-container input-area-v2 {
     max-width: var(--gemini-chat-width) !important;
