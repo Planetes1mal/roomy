@@ -94,6 +94,8 @@ assert.deepStrictEqual(manifest.host_permissions, ['https://gemini.google.com/*'
 assert.deepStrictEqual(manifest.optional_host_permissions, plain(registry.optional().flatMap(site => site.matches)), 'optional hosts');
 assert.deepStrictEqual(manifest.permissions, ['storage', 'scripting', 'activeTab'],
     'storage, injection and toolbar access must keep the existing install warnings');
+assert.strictEqual(manifest.minimum_chrome_version, '123',
+    'the popup uses CSS and APIs up to Chrome 123 (field-sizing); older Chrome keeps the previous release');
 assert.deepStrictEqual(manifest.content_scripts, plain(registry.required().map(site => {
     const script = registry.getContentScript(site.id);
     return { matches: script.matches, js: script.js, css: script.css, run_at: script.runAt };

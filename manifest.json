@@ -5,6 +5,7 @@
     "version": "3.4.2",
     "description": "__MSG_appDesc__",
     "default_locale": "en",
+    "minimum_chrome_version": "123",
     "content_security_policy": {
         "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self'"
     },
