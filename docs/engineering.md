@@ -145,6 +145,19 @@ See [Contributing](../CONTRIBUTING.md#run-the-existing-checks) for local setup a
 
 The Gemini fixture covers observed overlay and menu layouts. Two experimental fixed-width dialog wrappers were dropped because neither matched a reported live failure. Use the [manual compatibility checklist](#manual-compatibility-checklist) for live surfaces. Use `node tests/e2e/performance.js` to measure generated Gemini conversations when investigating performance.
 
+## Releasing
+
+1. Run `npm run release -- <version> [--date YYYY-MM-DD]`. The date defaults to today. The command sets the `manifest.json` version, with `version_name` for an `-alpha.N`, `-beta.N` or `-rc.N` version. It renames the first section of `CHANGELOG.md` and the two Chinese changelogs in `docs/i18n/` from the unreleased heading to `<version> (<date>)`. For a stable version it also updates the release badge and the latest-release sentence in the three READMEs. A second run with the same arguments changes nothing.
+2. Run `npm run check:release`. It fails when the manifest, changelogs and READMEs disagree on the version, or when the READMEs, `docs/PRIVACY.md`, the manifest host permissions or the bug report template disagree with the site registry in `src/shared/sites.ts`. The release command runs it too, and CI runs it in the test workflow and before packaging in the release workflow. The website reads its site list from the registry.
+3. Commit, then push the tag `v<version>`. The [release workflow](../.github/workflows/release.yml) packages and publishes it.
+
+These steps stay manual:
+
+- The Chrome Web Store descriptions in six languages under `local/promo/listing`.
+- The store images.
+- The GitHub About text.
+- Site counts written as words, such as "six other sites", in the READMEs, website copy and store descriptions.
+
 ## Manual compatibility checklist
 
 For each flow you test, record the date, extension version, browser version, OS and result.

@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node scripts/test.js",
     "check:numbers": "node scripts/check-test-numbers.ts",
+    "check:release": "node scripts/check-release.ts",
+    "release": "node scripts/release.ts",
     "fonts": "node scripts/fonts.ts"
   },
   "devDependencies": {

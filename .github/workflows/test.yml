@@ -35,6 +35,10 @@ jobs:
         if: matrix.suite == 'unit-and-popup'
         run: npm run typecheck
 
+      - name: Check that versioned places agree
+        if: matrix.suite == 'unit-and-popup'
+        run: npm run check:release
+
       - name: Run unit and packaging tests
         if: matrix.suite == 'unit-and-popup'
         run: node scripts/test.js
