@@ -449,6 +449,25 @@
                         await popup.click('[data-control="spacing"] [data-value="original"]');
                         await popup.evaluate('flush()');
                     }
+                    for (const [zoom, height] of [[125, 480], [150, 400]]) {
+                        await popup.resize(400, height);
+                        await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 200, y: height / 2, deltaX: 0, deltaY: 2000 }, popup.sessionId);
+                        await popup.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+                        const foot = await popup.evaluate(`(() => {
+                            const foot = document.getElementById('foot');
+                            const links = [...foot.querySelectorAll('a, button')].map(el => {
+                                const r = el.getBoundingClientRect();
+                                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                                return r.top >= 0 && r.bottom <= innerHeight + 0.5 && !!hit && el.contains(hit);
+                            });
+                            const r = foot.getBoundingClientRect();
+                            return { top: Math.round(r.top), bottom: Math.round(r.bottom), viewport: innerHeight, links };
+                        })()`);
+                        assert(foot.links.length && foot.links.every(Boolean),
+                            `${locale}: ${state} keeps every footer control reachable at ${zoom}% browser zoom (${height} CSS px tall): ${JSON.stringify(foot)}`);
+                        await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 200, y: height / 2, deltaX: 0, deltaY: -2000 }, popup.sessionId);
+                    }
+                    await popup.resize(400, 600);
                     const wrapped = await popup.evaluate(`[...document.querySelectorAll('.chip, .segment__item, .units__item')].filter(el => el.getClientRects()[0]?.height > 34).map(el => el.textContent)`);
                     assert.deepStrictEqual(wrapped, [], `${locale}: ${state} keeps every choice on one line`);
                     const overflow = await popup.evaluate(`[...document.querySelectorAll('#popup *:not(.visually-hidden)')].filter(el => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible').map(el => el.className)`);
