@@ -1,48 +1,62 @@
 name: Bug report / 问题反馈
-description: Report a layout or settings problem with steps we can reproduce.
+description: Report a layout or settings problem with steps we can reproduce. / 反馈排版或设置问题，并写明复现步骤。
 body:
   - type: markdown
     attributes:
       value: |
-        You can report the issue in English or Chinese. Please remove private conversation text, account details, and conversation URLs from screenshots and reports.
-        欢迎使用中文或英文。请先移除截图和描述中的私人对话、账号信息及会话链接。
+        Write in English or Chinese. Remove private chats, account details and conversation links from screenshots and text.
+        可以用中文或英文填写。请先删掉截图和文字里的私人对话、账号信息和对话链接。
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site / 网站
+      options:
+        - Gemini
+        - ChatGPT
+        - Claude
+        - DeepSeek
+        - Google AI Mode
+        - NotebookLM
+    validations:
+      required: true
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Where do you use it? / 在哪里使用？
+      options:
+        - In a browser tab / 浏览器标签页
+        - In a site installed as a Chrome app / 用 Chrome 安装的网站应用
+        - In a desktop app or Chrome's built-in Gemini panel (Roomy doesn't change these) / 桌面应用或 Chrome 内置的 Gemini 面板（Roomy 不调整这些）
+        - Other / 其他
+    validations:
+      required: true
   - type: textarea
     id: problem
     attributes:
       label: What happened? / 出现了什么问题？
-      description: Describe the expected result and what you saw instead.
+      description: What did you expect, and what did you see? / 你预期看到什么，实际看到了什么？
     validations:
       required: true
   - type: textarea
     id: steps
     attributes:
       label: Steps to reproduce / 复现步骤
-      description: Include the site, page type, width/unit, relevant switches, and non-sensitive sample content if useful.
+      description: Include the page (a conversation or a new chat), the window size and the settings you changed. / 写明页面（对话页或新对话页）、窗口大小和你改过的设置。
     validations:
       required: true
-  - type: input
-    id: environment
+  - type: textarea
+    id: report
     attributes:
-      label: Versions / 环境版本
-      description: Extension version, browser version, and OS.
-      placeholder: Roomy 3.x.x; Chrome xxx; Windows / macOS / Linux
+      label: Settings report / 设置报告
+      description: |
+        In the Roomy popup, click **Settings**, then **Diagnostics**, then **Create report** and **Copy report**. Paste the report here. It has no chats, page addresses or titles, but this issue is public, so read it first. In older versions, the report is under **Help & feedback**. If you can't create a report, write the Roomy, Chrome and system versions.
+        在 Roomy 弹窗里依次点 **设置**、**诊断**、**生成报告** 和 **复制报告**，把报告粘贴到这里。报告不含对话、网址和标题。这个问题是公开的，粘贴前请先看一遍。旧版本的报告在 **帮助与反馈** 里。生成不了报告时，请写上 Roomy、Chrome 和系统的版本。
+      placeholder: Roomy 3.x.x; Chrome 1xx; Windows / macOS / Linux
+      render: text
     validations:
       required: true
-  - type: dropdown
-    id: surface
-    attributes:
-      label: Where does it happen? / 使用入口
-      options:
-        - Gemini website in a browser tab / 浏览器中的 Gemini 网页
-        - Gemini installed as a Chrome app (PWA) / Chrome 安装的 Gemini 网站应用
-        - ChatGPT website in a browser tab / 浏览器中的 ChatGPT 网页
-        - ChatGPT installed as a Chrome app / Chrome 安装的 ChatGPT 网站应用
-        - Claude website in a browser tab / 浏览器中的 Claude 网页
-        - Claude installed as a Chrome app / Chrome 安装的 Claude 网站应用
-        - Native desktop app (Gemini, ChatGPT or Claude) or Chrome's built-in Gemini panel / 原生桌面应用（Gemini、ChatGPT 或 Claude）或 Chrome 内置的 Gemini 面板
-        - Other / 其他
   - type: textarea
     id: evidence
     attributes:
-      label: Screenshot or extra details / 截图或补充信息
-      description: Optional. Use sample content and hide personal details. Mention other layout extensions if relevant.
+      label: Screenshot or other details / 截图或补充信息
+      description: Optional. Use sample content. Name any other extension that changes page layout. / 选填。请用示例内容。如果还用了其他调整排版的扩展，请写上名字。

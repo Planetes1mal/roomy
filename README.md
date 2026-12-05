@@ -19,16 +19,15 @@ Both screenshots show the same full Gemini conversation at the same window size.
 
 ## Features
 
-- **Adjust the width**: On Gemini, ChatGPT, Claude, DeepSeek, Google AI Mode or NotebookLM, set pixels (`px`) or a percentage of the window (`%`), and save separate limits and presets for each site.
-- **Enable or pause by site**: The switch beside the site name pauses every effect on that site and restores the original page, while all settings stay editable and saved. A separate width switch turns off only widening. Unrecognized layouts keep their original width, with a notice in the popup for the current page.
-- **Adjust text size and spacing**: On Gemini, ChatGPT, Claude and DeepSeek, set message text size from 75% to 200%. Headings, code and tables scale with it. Use reading density to tighten spacing, or set line height and paragraph spacing separately.
-- **Message navigation**: On Gemini, ChatGPT, Claude and NotebookLM, click a tick beside the conversation to jump to one of your messages. The ticks also support short previews and keyboard navigation. Long conversations show up to 20 ticks around the current message. ChatGPT and Claude remember messages with stable keys as you scroll, without scanning your history automatically. You can turn navigation off for each site in the popup. DeepSeek uses its own navigation.
-- **Task presets**: Apply a reading, wide, or large-text setup in one step and restore the previous settings for that site.
-- **Wrap Gemini code**: Keep long lines of code within the conversation area. ChatGPT keeps its own per-block wrap button; Claude has no wrap button, so long lines scroll inside the code block; DeepSeek wraps code lines itself.
-- **Full-width user messages**: Left-align your messages and give them the full conversation width, just like the replies.
-- **Interface languages**: English, Simplified Chinese, Traditional Chinese, Korean, Japanese, and Spanish. Follow your browser's language or choose one manually. Korean, Japanese, and Spanish translations are machine-assisted; native-speaker improvements are welcome.
+- **Width**: On Gemini, ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM, set the conversation width in pixels (`px`) or as a percentage of the window (`%`). Drag the slider, type a value, or click one of five width shortcuts. **Original** keeps the site's own width. Each site saves its own width, shortcuts and slider range.
+- **On or off for each site**: The switch at the top of the popup, such as **Roomy on Gemini**, turns Roomy off on the current site, and the page goes back to its original layout. Roomy keeps that site's settings and applies them again when you turn it back on. When Roomy doesn't recognize a page layout, the page keeps its original width and the popup says so.
+- **Text size and spacing**: On Gemini, ChatGPT, Claude and DeepSeek, set message text from 75% to 200%. Headings, code and tables scale with it. Choose **Compact** or **Tighter** spacing, or **Custom** to set line height and paragraph spacing separately.
+- **Timeline**: On Gemini, ChatGPT, Claude and NotebookLM, the Timeline at the right edge of the page has a marker for each of your messages. Point at a marker to preview the message, and click it to jump there. The markers also work with the keyboard. Long conversations show up to 20 markers around the current message. ChatGPT and Claude remember messages as you scroll, without scanning your history. DeepSeek keeps its own navigation. You can turn the Timeline off for each site on the settings page.
+- **Wrap Gemini code**: Keep long lines of code inside the conversation area. ChatGPT keeps its own wrap button on each code block. Claude has no wrap button, so long lines scroll inside the code block. DeepSeek wraps code lines itself.
+- **Full-width messages**: Left-align your own messages and give them the full conversation width, like the answers.
+- **Interface languages**: English, Simplified Chinese, Traditional Chinese, Korean, Japanese and Spanish. Roomy follows your browser's language, or you can choose one on the settings page. The Korean, Japanese and Spanish translations are machine-assisted. Native-speaker improvements are welcome.
 
-Settings are saved automatically, and changes apply to open pages for the selected site. At their defaults, the ChatGPT, Claude and DeepSeek reading controls leave the native text size, spacing, code formatting, and user-message layout unchanged.
+Settings save on their own and apply to open pages of that site. At their defaults, the reading controls leave the site's own text size, spacing, code formatting and message layout unchanged.
 
 ## Installation
 
@@ -50,43 +49,47 @@ If you manually installed a release candidate, replace its files with the stable
 
 ## Usage
 
-1. Open [Gemini](https://gemini.google.com/), [ChatGPT](https://chatgpt.com/), [Claude](https://claude.ai/), [DeepSeek](https://chat.deepseek.com/), [Google AI Mode](https://www.google.com/), or [NotebookLM](https://notebook.google.com/) and click the Roomy icon in your browser toolbar.
-2. On a supported site the popup opens that site's settings; elsewhere it lists all sites, and each row opens its page. Choose `px` or `%`, then move the width slider or click a preset.
-3. On Gemini, ChatGPT, Claude and DeepSeek, use **−** and **+** on the site's settings page to adjust font size. Open **Reading settings** to change spacing. On Gemini you can also turn on code wrapping. ChatGPT has its own wrap button on each code block. Roomy leaves Claude and DeepSeek code wrapping unchanged.
+1. Open [Gemini](https://gemini.google.com/), [ChatGPT](https://chatgpt.com/), [Claude](https://claude.ai/), [DeepSeek](https://chat.deepseek.com/), [Google AI Mode](https://www.google.com/) or [NotebookLM](https://notebook.google.com/), and click the Roomy icon in the browser toolbar.
+2. Gemini works right after you install Roomy. On the other five sites, the popup first shows **Turn on for all sites**. Click it and allow access in Chrome's dialog. Chrome asks once for all five sites, and the popup then shows the width controls.
+3. On a supported site, the popup shows the switch for that site, such as **Roomy on ChatGPT**, then the conversation width, the text size, and the line and paragraph spacing. On any other page, it lists the six sites. Click a site to open it.
+4. To change settings that you set once, click **Settings** at the bottom of the popup. The settings page opens in a new tab.
 
-In NotebookLM, Roomy widens the messages and aligns the input with their content. Opening Sources or Studio reduces the space available for chat. The navigation markers jump to questions in the notebook.
+The settings page has a section for each site. There you can turn the Timeline on or off, give your messages the full width, wrap long code lines on Gemini, and edit the width shortcuts and slider range. Each site and unit has its own values. **General** holds the interface language, and **Diagnostics** creates the settings report for bug reports. If a site still needs access, the settings page also shows **Turn on for all sites**.
 
-In Google Search, choose AI Mode and open a conversation. Roomy adjusts the answer and follow-up box together and leaves room for source links. Ordinary search and the Chrome new-tab page keep their original layout. Google AI Mode supports width settings only.
+In NotebookLM, Roomy widens the messages and aligns the input with them. Opening Sources or Studio leaves less space for the chat. The Timeline markers jump to your questions in the notebook.
 
-After a new install, the popup opens once from the toolbar icon and lists the sites you can add. Click **Allow** next to ChatGPT, Claude, DeepSeek, Google AI Mode or NotebookLM and confirm Chrome's prompt to turn that site on. After an update that adds a site, nothing opens: a **NEW** badge appears on the toolbar icon until you next open the popup, where the new site is marked in the list. Until access is granted, the site stays under **Websites you can add** with the same button.
+In Google Search, choose AI Mode and open a conversation. Roomy adjusts the answer and the follow-up box together and leaves room for the source links. Ordinary search and the Chrome new-tab page keep their original layout. Google AI Mode supports width settings only.
 
-Open **Range & shortcuts** to edit slider limits and the five shortcuts. Each site and unit has its own values. Leaving a field saves it. The language selector is at the bottom of the site list.
+After an update, a tab that was already open can still run the older Roomy. The popup then asks you to reload the tab. Click **Reload tab**.
 
-Use **Task presets** to change the layout in one step: long reading, tables, code, or large text on Gemini; long reading, wide (tables and code), or large text on ChatGPT, Claude and DeepSeek. Click a preset to apply the values shown and turn on conversation width. **Undo last preset** restores that site’s previous settings on this device, even after closing the popup. See the [reading guide](./docs/guides/reading-layout.md) for the values and restore behavior.
+**Help** at the bottom of the popup opens the help page on Roomy's website, `planetes1mal.github.io/roomy`. The help page covers each setting and what to do when a page looks wrong.
 
-Use **Help & feedback** at the bottom of the site list for troubleshooting or to preview and copy diagnostic settings. Roomy targets Gemini, ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM webpages, including Chrome-installed site app windows; it does not change native desktop apps or Chrome’s built-in Gemini panel. On Claude it adjusts conversations and the new-chat page; projects, settings, Claude Code and shared pages stay as they are, and the content of the Artifacts panel is never changed. On DeepSeek it adjusts conversations and the new-chat page.
+Roomy changes the webpages of the six sites, including sites installed as Chrome apps. It doesn't change desktop apps or Chrome's built-in Gemini panel. On Claude, Roomy adjusts conversations and the new-chat page. Projects, settings, Claude Code and shared pages stay as they are, and Roomy never changes the content of the Artifacts panel. On DeepSeek, Roomy adjusts conversations and the new-chat page.
 
 ## Privacy
 
-Gemini access is required. ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM access is optional: Chrome asks for each only after you click **Allow** next to that site in the popup. The extension uses `activeTab` to identify the current site when you open the toolbar popup, `storage` for preferences, and `scripting` to register and restore content scripts. It does not collect or upload conversations, and it has no analytics or tracking services.
+Gemini access is required. Access to ChatGPT, Claude, DeepSeek, Google AI Mode and NotebookLM is optional. Chrome asks for these sites only after you click **Turn on for all sites**, and it asks for all of them in one dialog. Roomy uses `activeTab` to identify the current site when you open the popup, `storage` to save preferences, and `scripting` to register and restore its page scripts. Roomy makes no network requests. It doesn't collect or upload conversations, and it has no analytics or tracking.
 
-Preferences are saved in Chrome's extension storage. Whether they sync across devices depends on your browser's sync settings. See the [privacy policy](./docs/PRIVACY.md) for details.
+Roomy saves preferences in Chrome's extension storage. Whether they sync across devices depends on your browser's sync settings. See the [privacy policy](./docs/PRIVACY.md) for details.
 
 ## Local development
 
-The project uses vanilla JavaScript, HTML, and CSS. No dependencies or build step are needed.
+Roomy is written in TypeScript and bundled with esbuild. You need Node.js 24.
 
 ```bash
 git clone https://github.com/Planetes1mal/roomy.git
+cd roomy
+npm ci
+npm run build
 ```
 
-Open `chrome://extensions/`, enable **Developer mode**, click **Load unpacked**, and select the repository folder. After changing the code, reload the extension and refresh the affected site.
+The build writes the extension to `dist/`. Open `chrome://extensions/`, turn on **Developer mode**, click **Load unpacked**, and select the `dist` folder. Run `npm run dev` to rebuild after each change, then reload the extension and refresh the affected site.
 
-For internal iterations, run `node scripts/test.js --skip-packaging` for the existing unit checks without creating a ZIP. See [Contributing](./CONTRIBUTING.md) for browser and release checks and [Engineering and compatibility](./docs/engineering.md) for layout boundaries.
+Run `node scripts/test.js --skip-packaging` to build `dist/` and run the unit checks without creating a ZIP. See [Contributing](./CONTRIBUTING.md) for browser and release checks and [Engineering and compatibility](./docs/engineering.md) for layout boundaries.
 
 ## Feedback and contributions
 
-If something looks wrong, open **Help & feedback** in the popup, copy the diagnostic settings, and include the steps in an [issue](https://github.com/Planetes1mal/roomy/issues/new/choose). Remove private information from screenshots before sharing. Pull requests are welcome.
+If something looks wrong, click **Settings** in the popup and open **Diagnostics**. Click **Create report**, read the report, and click **Copy report**. Paste it with your steps into an [issue](https://github.com/Planetes1mal/roomy/issues/new/choose). Remove private information from screenshots before you share them. Pull requests are welcome.
 
 If you find Roomy useful, a GitHub star helps other people discover it.
 
