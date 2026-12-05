@@ -92,7 +92,7 @@
         [data-components] [data-control] { box-sizing:border-box; width:120px; max-width:60px; }
         [data-components] p { font-size:20px; line-height:32px; margin:16px 0 8px; }
         .hero-caption-row .caption { margin-left:24px; }
-    </style><style>${read('src/content/gemini-content.css')}</style></head><body>
+    </style><style>${read('dist/content/gemini.css')}</style></head><body>
         ${cases.map(fixture).join('')}
         <div class="conversation-container" data-components>
             <user-query><div class="user-query-bubble-container"><p data-capped>Question</p></div></user-query>
@@ -127,7 +127,7 @@
                 runtime:{id:'width-regression',onMessage:{addListener(fn){window.deliver=fn;}}},
                 storage:{sync:{get(keys,cb){cb(window.settings);}},onChanged:{addListener(fn){window.deliverStorage=fn;}}}
             };
-        `)}${script(read('src/shared/sites.js'))}${script(read('src/shared/settings-utils.js'))}${script(read('src/content/gemini-content.js'))}
+        `)}${script(read('dist/content/gemini.js'))}
         ${script(`
             window.addEventListener('load', async () => {
                 const width = node => node.getBoundingClientRect().width;
