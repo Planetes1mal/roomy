@@ -118,16 +118,16 @@
             const list = await popup.evaluate(`[...document.querySelectorAll('.sitelink')].map(a => [a.dataset.site, a.querySelector('.sitelink__status').dataset.status, a.href])`);
             assert.deepStrictEqual(list.map(row => row[0]), ids, 'the unsupported page lists every site in registry order');
             assert.deepStrictEqual(Object.fromEntries(list.map(row => [row[0], row[1]])),
-                { gemini: 'on', chatgpt: 'needsAccess', claude: 'off', deepseek: 'needsAccess', googleaimode: 'needsAccess', notebooklm: 'needsAccess' });
+                { gemini: 'on', chatgpt: 'needsAccess', claude: 'off', deepseek: 'needsAccess', googleaimode: 'needsAccess', notebooklm: 'needsAccess', grok: 'needsAccess' });
             assert.strictEqual(list.find(row => row[0] === 'googleaimode')[2], 'https://www.google.com/search?udm=50', 'Google AI Mode opens in AI Mode');
-            assert.strictEqual(await popup.evaluate(`document.querySelector('[data-control="access"] h2').textContent`), en('needCount').replace('{count}', '4'));
+            assert.strictEqual(await popup.evaluate(`document.querySelector('[data-control="access"] h2').textContent`), en('needCount').replace('{count}', '5'));
             let view = await popup.evaluate(VIEW);
             assert(view.fits && !view.scrolls, `the unsupported page fits without scrolling (${view.height} px)`);
             await popup.click('[data-action="grant"]');
             await popup.ready(`document.querySelector('#body .fielderror')`);
             let requests = await popup.evaluate('window.requests');
             assert.deepStrictEqual(requests, [{ origins: [...registry.get('chatgpt').matches, ...registry.get('deepseek').matches,
-                ...registry.get('googleaimode').matches, ...registry.get('notebooklm').matches], inClick: true }],
+                ...registry.get('googleaimode').matches, ...registry.get('notebooklm').matches, ...registry.get('grok').matches], inClick: true }],
                 'one request covers every missing origin, inside the click');
             assert.strictEqual(await popup.evaluate(`document.querySelector('#body .fielderror').textContent`), en('denied'));
             await popup.capture('flow-grant-denied-en');
@@ -135,7 +135,7 @@
             await popup.click('[data-action="grant"]');
             await popup.ready(`!document.querySelector('[data-control="access"]')`);
             assert.deepStrictEqual(await popup.evaluate(`[...document.querySelectorAll('.sitelink__status')].map(s => s.dataset.status)`),
-                ['on', 'on', 'off', 'on', 'on', 'on'], 'after the grant every site reads on or off');
+                ['on', 'on', 'off', 'on', 'on', 'on', 'on'], 'after the grant every site reads on or off');
             await popup.capture('flow-unsupported-granted-en');
             await popup.close();
             console.log('PASS: unsupported page lists sites, one grant request covers every missing origin, denial and success');
@@ -499,7 +499,7 @@
             let page = await settings.evaluate(SETTINGS);
             assert.deepStrictEqual(page.nav.slice(0, 6).map(row => row[1]), ['on', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess']);
             assert.deepStrictEqual(page.nav.find(row => row[2] === 'page')[0], 'chatgpt');
-            assert.strictEqual(page.banner, en('banner').replace('{names}', 'ChatGPT, Claude, DeepSeek, Google AI Mode, and NotebookLM'));
+            assert.strictEqual(page.banner, en('banner').replace('{names}', 'ChatGPT, Claude, DeepSeek, Google AI Mode, Gemini Notebook, and Grok'));
             assert.deepStrictEqual(page.rows, [['siteEnabled', true], ['timeline', true], ['dotsTimeline', false], ['userFullWidth', false]],
                 'ChatGPT has the Dots Timeline row, off by default, and no code wrap row');
             assert.deepStrictEqual(page.tags, [`${en('widthLabel')} 1000 px`, `${en('textSize')} 100%`, `${en('spacing')} ${en('spacingOriginal')}`]);

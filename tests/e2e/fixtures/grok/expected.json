@@ -1,0 +1,29 @@
+{
+    "viewport": [
+        1600,
+        1000
+    ],
+    "turns": 3,
+    "scrollInset": 72,
+    "unknown": {
+        "selector": "[data-probe=\"first-response\"]",
+        "attribute": "id"
+    },
+    "narrowPane": {
+        "selector": "[data-probe=\"section\"]",
+        "style": "flex:none;width:700px"
+    },
+    "home": {
+        "hide": "[data-probe=\"chat-body\"]",
+        "show": "#home",
+        "composerProbe": "home-composer"
+    },
+    "notApplicable": {
+        "hide": "[data-probe=\"chat-body\"]"
+    },
+    "widthOwners": [
+        "scroll",
+        "dock-frame",
+        "dock"
+    ]
+}

@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" class="grok-a1 grok-b2 dark" data-desktop-ui="true" style="color-scheme: dark;">
+<head>
+<meta charset="utf-8">
+<style>
+    *, ::before, ::after { box-sizing: border-box; }
+    body { margin: 0; font: 16px/24px sans-serif; background: #141414; color: #eee; }
+    .grok-shell { position: fixed; inset: 0; display: flex; overflow: hidden; }
+    .grok-sidebar { flex: none; width: 254px; }
+    .grok-section { position: relative; display: flex; flex: 1; min-width: 0; }
+    .grok-main { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+    .grok-pane { flex: none; width: calc((100vw - 254px) * 0.6); }
+    .grok-body { position: absolute; inset: 0; container-type: inline-size; }
+    .grok-scroller { position: absolute; inset: 0; overflow: scroll; scrollbar-width: none; }
+    .grok-row { max-width: 764px; padding: 0 17px; margin-inline: max(24px, calc((100% - 764px) / 2)); }
+    .grok-response { display: flex; flex-direction: column; }
+    .grok-bleed { display: flex; flex-direction: column; margin: 0 -17px; padding: 0 17px; }
+    .grok-user-column { display: flex; flex-direction: column; align-items: flex-end; margin-top: 24px; }
+    [data-testid="user-message"] { position: relative; padding: 12px 16px; border-radius: 24px; background: #262626; }
+    [data-bubble-text] { white-space: pre-wrap; }
+    .grok-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
+    [data-testid="user-message-actions"] { position: absolute; top: 48px; left: -48px; display: flex; }
+    [data-testid="assistant-message"] { position: relative; margin-top: 16px; }
+    [data-testid="conversation-trace-slot"] { display: flow-root; margin: 0 -17px; padding: 0 17px; }
+    [data-response-markdown] p { margin: 0 0 16px; }
+    [data-response-markdown] h3 { margin: 24px 0 8px; font-size: 20px; line-height: 28px; }
+    [data-response-markdown] ul { margin: 0 0 16px; padding-left: 24px; }
+    [data-response-markdown] code { font-family: monospace; font-size: .875em; }
+    [data-response-markdown] blockquote { margin: 0 0 16px; padding-left: 12px; border-left: 2px solid #555; }
+    .grok-code { margin: 0 0 16px; border: 1px solid #333; border-radius: 12px; }
+    .grok-code pre { margin: 0; padding: 12px; overflow-x: auto; font: 14px/21px monospace; white-space: pre; }
+    .grok-code pre code { font-size: inherit; }
+    .grok-table { margin: 0 0 16px; overflow-x: auto; }
+    .grok-table table { min-width: 2400px; border-collapse: collapse; font-size: 15px; line-height: 22px; }
+    .answer-filler { min-height: 420px; }
+    [data-testid="response-footer-actions"] { display: flex; height: 20px; margin-top: 12px; }
+    button { font: inherit; font-size: 13px; }
+    .grok-dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; max-width: 764px; margin-inline: auto; }
+    .grok-dock-stack { display: flex; flex-direction: column; align-items: center; }
+    .grok-dock-frame { display: flex; flex-direction: column; flex-shrink: 0; width: min(100%, calc(100cqw - 48px)); max-width: 764px; margin-bottom: 16px; }
+    form[data-composer-surface] { display: grid; grid-template-columns: 32px minmax(0, 1fr) 72px; align-items: center;
+        margin: 0; padding: 12px; border-radius: 24px; background: #1f1f1f; }
+    [data-composer-field] { padding: 0 8px; }
+    [data-testid="chat-input"] { min-height: 24px; font-size: 16px; outline: none; }
+    [data-empty-chat-hero] { position: absolute; inset: 0; overflow: auto; }
+    .grok-hero { display: flex; flex-direction: column; max-width: 764px; margin-inline: max(24px, calc((100% - 764px) / 2)); padding: 56px 0; }
+    .grok-share-scroller { position: absolute; inset: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
+    .grok-share-row { max-width: 764px; margin: 0 auto; padding: 0 17px; }
+</style>
+</head>
+<body>
+<div id="grok-app-root" data-app-shell class="grok-shell grok-c3">
+    <aside id="app-sidebar" aria-label="Sidebar" class="grok-sidebar grok-d4">
+        <button type="button" aria-label="Toggle sidebar" aria-expanded="true">Menu</button>
+        <button type="button">Earlier chat</button>
+    </aside>
+    <section class="grok-section grok-e5" data-probe="section">
+        <main id="grok-content-area" role="main" tabindex="-1" class="grok-main grok-f6">
+            <div class="grok-body grok-g7" data-probe="chat-body">
+                <div role="presentation" style="position:absolute;inset:0 0 46px 0">
+                    <div role="log" tabindex="-1" aria-label="Chat" data-testid="chat-transcript-scroller" data-transcript-renderer="chat"
+                        class="grok-scroller grok-h8" style="overflow: scroll;" data-probe="scroll">
+                        <div role="presentation" style="min-width: 0px;"><div style="position:relative">
+                            <div data-plane-row="row-u1" class="grok-row grok-i9" data-probe="column">
+                                <div id="response-u1" data-user-message-row data-probe="first-response" class="grok-response">
+                                    <div class="grok-bleed"><div class="grok-user-column">
+                                        <div dir="auto" role="article" aria-labelledby="turn-heading-u1" data-testid="user-message" data-message-bubble
+                                            style="max-width: 584px; width: 533px;" data-probe="bubble">
+                                            <h2 id="turn-heading-u1" class="grok-sr" tabindex="-1" data-no-copy="true">You said</h2>
+                                            <span data-bubble-text data-probe="user">Short user question</span>
+                                            <div data-testid="user-message-actions"><button type="button" data-testid="user-message-action-edit">Edit</button></div>
+                                        </div>
+                                    </div></div>
+                                </div>
+                            </div>
+                            <div data-plane-row="row-a1" class="grok-row grok-i9">
+                                <div id="response-a1" class="grok-response">
+                                    <div dir="auto" role="article" aria-labelledby="turn-heading-a1" data-testid="assistant-message" data-message-bubble>
+                                        <h2 id="turn-heading-a1" class="grok-sr" tabindex="-1" data-no-copy="true">Grok said</h2>
+                                        <div data-testid="conversation-trace-slot" data-trace-slot></div>
+                                        <div style="display:contents"><div>
+                                            <div data-response-markdown="true" data-probe="markdown">
+                                                <h3 data-probe="h">Heading</h3>
+                                                <p data-probe="p1">First paragraph <code data-probe="inline">inline</code>
+                                                    <span class="katex" data-probe="katex" style="font-size:1.21em;line-height:1.2">x</span></p>
+                                                <p data-probe="p2">Second paragraph</p>
+                                                <ul data-probe="ul"><li data-probe="li">Item</li></ul>
+                                                <blockquote><p>Quoted line</p></blockquote>
+                                                <div class="grok-code"><div><span>python</span><button type="button" data-probe="copy">Copy</button></div>
+                                                    <pre data-probe="pre"><code class="language-python" data-probe="code">long_code_without_spaces_long_code_without_spaces_long_code_without_spaces_long_code_without_spaces_long_code_without_spaces_long_code_without_spaces_long_code_without_spaces_long_code_without_spaces_long_code_without_spaces_long_code_without_spaces_</code></pre></div>
+                                                <div class="grok-table" data-probe="table-scroll"><table><tbody>
+                                                    <tr><td data-probe="td">wide cell wide cell wide cell wide cell wide cell wide cell</td></tr></tbody></table></div>
+                                                <div class="answer-filler"></div>
+                                            </div>
+                                        </div></div>
+                                    </div>
+                                    <div data-testid="response-footer-actions"><button type="button" aria-label="Copy response">Copy</button></div>
+                                </div>
+                            </div>
+                            <div data-plane-row="row-u2" class="grok-row grok-i9">
+                                <div id="response-u2" data-user-message-row class="grok-response"><div class="grok-bleed"><div class="grok-user-column">
+                                    <div dir="auto" role="article" aria-labelledby="turn-heading-u2" data-testid="user-message" data-message-bubble style="max-width: 584px; width: 160px;">
+                                        <h2 id="turn-heading-u2" class="grok-sr" data-no-copy="true">You said</h2>
+                                        <span data-bubble-text>Second question</span>
+                                    </div>
+                                </div></div></div>
+                            </div>
+                            <div data-plane-row="row-a2" class="grok-row grok-i9">
+                                <div id="response-a2" class="grok-response">
+                                    <div dir="auto" role="article" aria-labelledby="turn-heading-a2" data-testid="assistant-message" data-message-bubble>
+                                        <h2 id="turn-heading-a2" class="grok-sr" data-no-copy="true">Grok said</h2>
+                                        <div data-response-markdown="true"><p>Second answer</p><div class="answer-filler"></div></div>
+                                    </div>
+                                    <div data-testid="response-footer-actions"><button type="button">Copy</button></div>
+                                </div>
+                            </div>
+                            <div data-plane-row="row-u3" class="grok-row grok-i9">
+                                <div id="response-u3" data-user-message-row class="grok-response"><div class="grok-bleed"><div class="grok-user-column">
+                                    <div dir="auto" role="article" aria-labelledby="turn-heading-u3" data-testid="user-message" data-message-bubble style="max-width: 584px; width: 140px;">
+                                        <h2 id="turn-heading-u3" class="grok-sr" data-no-copy="true">You said</h2>
+                                        <span data-bubble-text>Third question</span>
+                                    </div>
+                                </div></div></div>
+                            </div>
+                            <div data-plane-row="row-a3" class="grok-row grok-i9">
+                                <div id="response-a3" class="grok-response">
+                                    <div dir="auto" role="article" aria-labelledby="turn-heading-a3" data-testid="assistant-message" data-message-bubble>
+                                        <h2 id="turn-heading-a3" class="grok-sr" data-no-copy="true">Grok said</h2>
+                                        <div data-response-markdown="true"><p>Third answer</p><div class="answer-filler"></div></div>
+                                    </div>
+                                    <div data-testid="response-footer-actions"><button type="button">Copy</button></div>
+                                </div>
+                            </div>
+                        </div></div>
+                    </div>
+                </div>
+                <div class="grok-dock grok-j1" data-probe="dock"><div><div class="grok-dock-stack">
+                    <div class="grok-dock-frame grok-k2" data-probe="dock-frame"><div><div style="position:relative">
+                        <form data-composer data-composer-surface="true" data-composer-layout="inline" data-composer-variant="default" data-probe="composer">
+                            <button type="button" data-testid="attach-button" aria-label="Attach">+</button>
+                            <div data-composer-surface="true" data-composer-field><div data-testid="chat-input" contenteditable="true" aria-label="Message Grok" data-probe="composer-input"></div></div>
+                            <button type="submit" data-testid="chat-submit" aria-label="Submit">Send</button>
+                        </form>
+                    </div></div></div>
+                </div></div></div>
+            </div>
+            <div id="home" class="grok-body" hidden>
+                <div data-empty-chat-hero>
+                    <div class="grok-hero grok-l3" data-probe="home-composer">
+                        <h1>Good evening</h1>
+                        <div style="position:relative"><div role="presentation"><div>
+                            <form data-composer data-composer-surface="true" data-composer-layout="inline" data-composer-variant="default" id="home-form">
+                                <button type="button" data-testid="attach-button" aria-label="Attach">+</button>
+                                <div data-composer-surface="true" data-composer-field><div data-testid="chat-input" contenteditable="true" aria-label="Message Grok"></div></div>
+                                <button type="button" aria-label="Voice mode">Voice</button>
+                            </form>
+                        </div></div></div>
+                        <div role="tablist"><button type="button" role="tab">Suggestions</button><button type="button" role="tab">Files</button></div>
+                    </div>
+                </div>
+            </div>
+            <div id="share-page" class="grok-body" hidden>
+                <div role="region" aria-label="Shared chat" data-testid="share-transcript-scroller" data-transcript-renderer="share" class="grok-share-scroller" id="share-scroll">
+                    <div style="position:relative">
+                        <div data-plane-row="share-u1"><div class="grok-share-row" id="share-row">
+                            <div id="response-s1" data-user-message-row class="grok-response"><div class="grok-bleed"><div class="grok-user-column">
+                                <div role="article" data-testid="user-message" data-message-bubble style="max-width: 584px; width: 180px;"><span data-bubble-text>Shared question</span></div>
+                            </div></div></div>
+                        </div></div>
+                        <div data-plane-row="share-a1"><div class="grok-share-row">
+                            <div id="response-s2" class="grok-response"><div role="article" data-testid="assistant-message" data-message-bubble>
+                                <div data-response-markdown="true"><p id="share-answer">Shared answer</p><div class="answer-filler"></div></div>
+                            </div></div>
+                        </div></div>
+                        <div data-plane-row="share-u2"><div class="grok-share-row">
+                            <div id="response-s3" data-user-message-row class="grok-response"><div class="grok-bleed"><div class="grok-user-column">
+                                <div role="article" data-testid="user-message" data-message-bubble style="max-width: 584px; width: 220px;"><span data-bubble-text>Second shared question</span></div>
+                            </div></div></div>
+                        </div></div>
+                        <div data-plane-row="share-a2"><div class="grok-share-row">
+                            <div id="response-s4" class="grok-response"><div role="article" data-testid="assistant-message" data-message-bubble>
+                                <div data-response-markdown="true"><p>Second shared answer</p><div class="answer-filler"></div></div>
+                            </div></div>
+                        </div></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </section>
+    <aside id="right-pane" aria-label="Files" class="grok-pane grok-m4" hidden></aside>
+</div>
+</body>
+</html>

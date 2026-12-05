@@ -23,7 +23,8 @@
         "https://claude.ai/*",
         "https://chat.deepseek.com/*",
         "https://www.google.com/*",
-        "https://notebook.google.com/*"
+        "https://notebook.google.com/*",
+        "https://grok.com/*"
     ],
     "options_ui": {
         "page": "options/options.html",

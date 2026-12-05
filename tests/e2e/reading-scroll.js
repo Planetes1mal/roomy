@@ -104,7 +104,7 @@ function main() {
     const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-reading-scroll-'));
     try {
-        for (const name of ['gemini', 'chatgpt', 'chatgpt-reverse', 'claude', 'deepseek']) {
+        for (const name of ['gemini', 'chatgpt', 'chatgpt-reverse', 'claude', 'deepseek', 'grok']) {
             const reverse = name === 'chatgpt-reverse';
             const file = path.join(dir, name + '.html');
             fs.writeFileSync(file, page(reverse ? 'chatgpt' : name, reverse));

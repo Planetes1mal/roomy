@@ -37,7 +37,8 @@ for (const site of sites) {
         minorReleases.add(release);
     }
     const [major, minor] = manifest.version.split('.').map(Number);
-    assert.ok(registry.compareVersions(site.since, `${major}.${minor + 1}.0`) <= 0, `${site.id}: since ${site.since} is later than the next release ${major}.${minor + 1}.0`);
+    assert.ok(site.since === `${major + 1}.0.0` || registry.compareVersions(site.since, `${major}.${minor + 1}.0`) <= 0,
+        `${site.id}: since ${site.since} is later than the next minor release ${major}.${minor + 1}.0 and is not the next major ${major + 1}.0.0`);
     assert.ok(['core', 'legacy'].includes(site.runtime), `${site.id}: runtime`);
     assert.ok(['default', 'gemini-legacy'].includes(site.storage), `${site.id}: storage codec`);
     assert.ok(site.capabilities.length && site.capabilities.every(c => registry.CAPABILITIES.includes(c)), `${site.id}: capabilities`);
@@ -116,6 +117,17 @@ assert.strictEqual(notebook.access, 'optional');
 assert.deepStrictEqual(plain(notebook.capabilities), ['width', 'navigation']);
 assert.ok(registry.addedSince('3.3.2').includes(notebook), 'offer NotebookLM to users upgrading from 3.3.2');
 assert.strictEqual(registry.forUrl('https://notebook.google.com.example.org/notebook/example'), null);
+const grokSite = registry.forUrl('https://grok.com/c/example?rid=1');
+assert.strictEqual(grokSite.id, 'grok');
+assert.strictEqual(grokSite.access, 'optional');
+assert.ok(registry.addedSince('3.4.2').includes(grokSite), 'offer Grok to users upgrading from 3.4.2');
+assert.strictEqual(registry.forUrl('https://grok.com.example.org/c/example'), null);
+const grokAdapter = require('../src/content/sites/grok.ts').default;
+for (const pathname of ['/automations', '/automations/', '/tasks']) {
+    globalThis.location = { pathname };
+    assert.deepStrictEqual(plain(grokAdapter.discover(null, null)), { kind: 'notApplicable' }, `Grok ${pathname} stays native`);
+}
+delete globalThis.location;
 assert.strictEqual(registry.forUrl('https://www.google.com/search?q=test&udm=50'), google);
 for (const url of ['https://www.google.com/', 'https://www.google.com/search?q=test']) {
     assert.strictEqual(registry.candidateForUrl(url), google);

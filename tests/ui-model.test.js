@@ -16,7 +16,7 @@ let view = model.popupView(inputs({ tabSite: null, granted: onlyGemini,
 assert.strictEqual(view.kind, 'unsupportedPage');
 assert.deepStrictEqual(plain(view.sites.map(row => row.site)), ids, 'the unsupported page lists every site in registry order');
 assert.deepStrictEqual(Object.fromEntries(view.sites.map(row => [row.site, row.status])),
-    { gemini: 'on', chatgpt: 'needsAccess', claude: 'needsAccess', deepseek: 'needsAccess', googleaimode: 'needsAccess', notebooklm: 'needsAccess' });
+    { gemini: 'on', chatgpt: 'needsAccess', claude: 'needsAccess', deepseek: 'needsAccess', googleaimode: 'needsAccess', notebooklm: 'needsAccess', grok: 'needsAccess' });
 assert.deepStrictEqual(plain(view.missing), ids.slice(1));
 
 view = model.popupView(inputs({ tabSite: null, settings: settingsFrom({ claudeEnabled: false }) }));

@@ -133,7 +133,7 @@ export const SITES: Site[] = [
     },
     {
         id: 'notebooklm',
-        name: 'NotebookLM',
+        name: 'Gemini Notebook',
         url: 'https://notebook.google.com/',
         matches: ['https://notebook.google.com/*'],
         access: 'optional',
@@ -142,6 +142,18 @@ export const SITES: Site[] = [
         storage: 'default',
         capabilities: ['width', 'navigation'],
         adapter: { ts: 'src/content/sites/notebooklm.ts', css: 'src/content/sites/notebooklm.css' }
+    },
+    {
+        id: 'grok',
+        name: 'Grok',
+        url: 'https://grok.com/',
+        matches: ['https://grok.com/*'],
+        access: 'optional',
+        since: '4.0.0',
+        runtime: 'core',
+        storage: 'default',
+        capabilities: ['width', 'navigation', 'reading', 'userFullWidth'],
+        adapter: { ts: 'src/content/sites/grok.ts', css: 'src/content/sites/grok.css' }
     }
 ];
 
