@@ -176,11 +176,13 @@
                 const captions = [];
                 for (const value of [1000, 1400]) {
                     const setting = {value,unit:'px'};
-                    send({action:'updateWidthSetting',setting});
                     const host = document.querySelector('[data-captions]');
-                    const measure = via => captions.push({value,via,
+                    const measure = via => captions.push({value,via,width:width(host),
                         image:host.querySelector('img').getBoundingClientRect().left,
                         caption:host.querySelector('.caption').getBoundingClientRect().left});
+                    send({action:'previewSettings',values:{chatWidthSetting:setting}});
+                    measure('preview');
+                    send({action:'updateWidthSetting',setting});
                     measure('message');
                     window.deliverStorage({chatWidthSetting:{newValue:setting}},'sync');
                     measure('duplicate-storage');
@@ -333,6 +335,9 @@
     assert.deepStrictEqual(reading.compact, [25, 36.4, 9, 4.5], 'font, line height and margins follow native metrics');
     assert.deepStrictEqual(reading.spacing8, [25, 37.5, 8, 0]);
     assert.deepStrictEqual(reading.spacing0, [25, 37.5, 0, 0], 'manual paragraph spacing accepts zero');
+    const via = name => report.captions.filter(caption => caption.via === name).map(caption => caption.width);
+    assert.deepStrictEqual(via('preview'), via('message'), 'a preview message applies an unsaved width like a width message');
+    assert.notDeepStrictEqual(via('preview'), via('preview').slice().reverse(), 'each preview changes the width');
     for (const caption of report.captions) {
         assert(Math.abs(caption.image - caption.caption) <= 1,
             `Image caption misaligned after ${caption.via} at ${caption.value}px`);

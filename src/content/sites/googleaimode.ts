@@ -1,4 +1,4 @@
-import { getWidthCssValue, normalizeWidthSetting, type WidthSetting } from '../../shared/settings.ts';
+import { getWidthCssValue } from '../../shared/settings.ts';
 import { chat, defineAdapter, defineEffect, home, NATIVE, NOT_APPLICABLE, owners, UNKNOWN, widthOwners,
     type SiteContext } from '../runtime/adapter.ts';
 import type { Declaration } from '../runtime/ledger.ts';
@@ -20,7 +20,6 @@ export const selectors = {
 const STATE = 'data-wg-aim-motion';
 const GRID = 'data-wg-aim-grid';
 const READY = 'data-wg-aim-ready';
-const PREVIEW_PORT = 'roomy-google-width-preview';
 const GROUP = 'motion';
 const TRACKS = 22;
 
@@ -46,8 +45,6 @@ let paintToken = 0;
 let returning = -1;
 let waiting = false;
 let entering = false;
-let previewPort: chrome.runtime.Port | null = null;
-let previewWidth: WidthSetting | null = null;
 
 const plain = (value: string): Declaration => ({ value, priority: '' });
 
@@ -113,7 +110,7 @@ function readMotion(ctx: SiteContext, reads: Reads): Motion {
     }
     variables.set('--wg-aim-native', plain(reads.computed(grid, '--center-width').trim() || '652px'));
     variables.set('--wg-aim-source-space', plain(`calc(${reads.computed(grid, '--rhs-width').trim()} + ${reads.computed(grid, '--rhs-margin').trim()})`));
-    variables.set('--wg-aim-requested', plain(getWidthCssValue(previewWidth ?? ctx.settings.chatWidthSetting)));
+    variables.set('--wg-aim-requested', plain(getWidthCssValue(ctx.settings.chatWidthSetting)));
     if (state === 'wide') return { ...motion, moving };
     ++version;
     let markGrid = false;
@@ -188,9 +185,6 @@ const motion = defineEffect<Motion, 'enter' | 'clear' | null>({
         writes.release(GROUP);
         host = grid = null;
         wasPainted = false;
-        previewPort?.disconnect();
-        previewPort = null;
-        previewWidth = null;
     }
 });
 
@@ -218,22 +212,5 @@ export default defineAdapter({
             'textarea', selectors.question, '.xEFZqe', selectors.tabs, selectors.sidebar].join(', '),
         attributes: ['data-artifact-opened', 'data-mlbl', 'aria-hidden']
     },
-    effects: [motion],
-    connect(port, ctx) {
-        if (port.name !== PREVIEW_PORT) return;
-        previewPort?.disconnect();
-        previewPort = port;
-        previewWidth = null;
-        port.onMessage.addListener((setting: { value?: unknown } | null) => {
-            if (port !== previewPort || !ctx.widthActive || !host || !Number.isFinite(setting?.value)) return;
-            previewWidth = normalizeWidthSetting(setting, ctx.settings);
-            ctx.flush('effect');
-        });
-        port.onDisconnect.addListener(() => {
-            if (port !== previewPort) return;
-            previewPort = null;
-            previewWidth = null;
-            if (host && ctx.widthActive && !ctx.retired) ctx.flush('effect');
-        });
-    }
+    effects: [motion]
 });

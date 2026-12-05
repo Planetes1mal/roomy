@@ -56,7 +56,8 @@
             return window.allow;
         };
         chrome.tabs.query = async query => query.active || url && query.url?.some(pattern => url.startsWith(pattern.replace('*', ''))) ? [tab] : [];
-        chrome.tabs.sendMessage = async (tabId, message) => { window.sent.push(message.action); return reply(message); };
+        window.messages = [];
+        chrome.tabs.sendMessage = async (tabId, message) => { window.sent.push(message.action); window.messages.push(message); return reply(message); };
         chrome.tabs.reload = async tabId => { window.reloads.push(tabId); };
         chrome.tabs.create = async details => { window.created = details.url; };
         window.close = () => { window.didClose = true; };
@@ -242,6 +243,39 @@
 
             popup = await open('popup/popup.html');
             await popup.ready('true');
+            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en', messageSpacingCustom: true, messageLineHeight: 1.2 }))`);
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+            await popup.evaluate(`(() => {
+                window.writes = 0;
+                const set = chrome.storage.sync.set.bind(chrome.storage.sync);
+                chrome.storage.sync.set = (...args) => { window.writes++; return set(...args); };
+                document.querySelector('.custom .slider').focus();
+                window.started = performance.now();
+                window.messages = [];
+            })()`);
+            for (let i = 0; i < 40; i++) await popup.key('ArrowRight', 39);
+            const keyed = await popup.evaluate(`(async () => {
+                const elapsed = performance.now() - window.started;
+                const slider = document.querySelector('.custom .slider');
+                await new Promise(resolve => setTimeout(resolve, 120));
+                const last = window.messages.filter(m => m.action === 'previewSettings' || m.action === 'updateReadingSettings').at(-1);
+                return { elapsed, writes: window.writes, value: slider.valueAsNumber, live: last?.action === 'previewSettings' ? last.values.messageLineHeight : (await chrome.storage.sync.get('messageLineHeight')).messageLineHeight,
+                    failed: !!document.querySelector('#body .notice[data-kind="problem"]') };
+            })()`);
+            assert.strictEqual(keyed.value, 1.6, 'forty arrow presses move line height from 1.20 to 1.60');
+            assert(keyed.writes <= Math.ceil(keyed.elapsed / 1000) + 1, `keyboard steps write sync storage at most once a second (${keyed.writes} writes in ${Math.round(keyed.elapsed)} ms)`);
+            assert.strictEqual(keyed.live, 1.6, 'the open tab follows every step while writes are held back');
+            assert(!keyed.failed, 'no save failure');
+            await popup.close();
+            popup = await open('popup/popup.html');
+            await popup.ready(`document.getElementById('popup').dataset.view`);
+            assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('messageLineHeight').then(s => s.messageLineHeight)`), 1.6, 'closing the popup saves the last step');
+            await popup.close();
+            console.log('PASS: keyboard slider steps update the tab live, write storage at a bounded rate and save the last value on close');
+
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
             await popup.evaluate(FAKE);
             await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: () => ({ site: 'chatgpt', protocolVersion: 1 }) })`);
             view = await popup.evaluate(VIEW);
@@ -285,34 +319,36 @@
             await popup.evaluate(FAKE);
             const drag = await popup.evaluate(`(async () => {
                 await fake({ url: 'https://www.google.com/search?udm=50', granted: ${GRANTED_ALL}, reply: ${healthy('googleaimode')} });
-                const sent = [];
-                let disconnected = false;
-                chrome.tabs.connect = (tabId, { name, frameId }) => ({
-                    onDisconnect: { addListener() {} },
-                    postMessage(setting) { sent.push({ tabId, name, frameId, value: setting.value, time: performance.now() }); },
-                    disconnect() { disconnected = true; }
-                });
+                const previews = [];
+                let writes = 0;
+                const send = chrome.tabs.sendMessage;
+                chrome.tabs.sendMessage = (tabId, message) => {
+                    if (message.action === 'previewSettings') previews.push({ tabId, value: message.values.googleaimodeWidthSettings.chatWidthSetting.value, time: performance.now() });
+                    return send(tabId, message);
+                };
+                const set = chrome.storage.sync.set.bind(chrome.storage.sync);
+                chrome.storage.sync.set = (...args) => { writes++; return set(...args); };
                 const slider = document.querySelector('[data-control="width"] .slider');
                 for (let i = 0; i < 12; i++) {
                     slider.value = 1050 + i * 50;
                     slider.dispatchEvent(new Event('input', { bubbles: true }));
                     await new Promise(resolve => setTimeout(resolve, 15));
                 }
+                await new Promise(resolve => setTimeout(resolve, 80));
                 const read = async () => (await chrome.storage.sync.get('googleaimodeWidthSettings')).googleaimodeWidthSettings?.chatWidthSetting.value;
-                const beforeRelease = await read();
+                const duringDrag = { writes, saved: await read() };
                 slider.dispatchEvent(new Event('change', { bubbles: true }));
                 await flush();
-                return { sent, beforeRelease, saved: await read(), disconnected, text: !!document.querySelector('[data-control="text"]') };
+                return { previews, duringDrag, saved: await read(), text: !!document.querySelector('[data-control="text"]') };
             })()`);
-            assert(drag.sent.length >= 2, 'the active Google tab receives intermediate targets during a drag');
-            assert(drag.sent.every((msg, i) => msg.tabId === 5 && msg.frameId === 0 && msg.name === 'roomy-google-width-preview' &&
-                (!i || msg.time - drag.sent[i - 1].time >= 30)), 'previews are scoped to the active tab and throttled');
-            assert.strictEqual(drag.beforeRelease, undefined, 'continuous input does not write to sync storage');
+            assert(drag.previews.length >= 2, 'the Google tab receives intermediate widths during a drag');
+            assert(drag.previews.every((msg, i) => msg.tabId === 5 && (!i || msg.time - drag.previews[i - 1].time >= 45)), 'previews are throttled');
+            assert.strictEqual(drag.previews.at(-1).value, 1600, 'the last preview carries the last slider value');
+            assert.deepStrictEqual(drag.duringDrag, { writes: 1, saved: 1050 }, 'a drag writes sync storage once at its start, then holds writes back');
             assert.strictEqual(drag.saved, 1600);
-            assert(drag.disconnected, 'the saved width supersedes the transient preview');
             assert.strictEqual(drag.text, false, 'width-only sites have no text card');
             await popup.close();
-            console.log('PASS: throttled Google width drag previews and final storage commit');
+            console.log('PASS: Google width drag previews the tab live and writes sync storage at a bounded rate');
 
             popup = await open('popup/popup.html');
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, popup.sessionId);

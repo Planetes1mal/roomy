@@ -8,6 +8,7 @@ export type SiteMessage =
     | { action: 'updateReadingSettings' }
     | { action: 'refreshSettings' }
     | { action: 'getLayoutStatus' }
+    | { action: 'previewSettings'; values: Record<string, unknown> }
     | {
         action: 'updateWidthSetting';
         setting: WidthSetting;

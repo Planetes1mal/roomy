@@ -4,7 +4,7 @@ import { FONT_STEPS, SPACING_STEPS, spacingStep, widthChoice, type SpacingStep, 
 import { choiceGroup, h, icon, uid } from '../ui/dom.ts';
 import { fill, t } from '../ui/i18n.ts';
 
-export type Edit = (edit: Stored, dragging?: boolean) => void;
+export type Edit = (edit: Stored) => void;
 export interface Control { el: HTMLElement; update(settings: SiteSettings): void }
 
 const PERCENT_DEFAULT = 70;
@@ -18,15 +18,13 @@ function setRange(input: HTMLInputElement, min: number, max: number, step: numbe
     input.style.setProperty('--fill', `${((value - min) / (max - min || 1)) * 100}%`);
 }
 
-function slider(label: string, onInput: (value: number) => void, onCommit: () => void): HTMLInputElement {
+function slider(label: string, onInput: (value: number) => void): HTMLInputElement {
     const input = h('input', { type: 'range', class: 'slider', 'aria-label': label });
     input.addEventListener('input', () => onInput(input.valueAsNumber));
-    input.addEventListener('change', onCommit);
-    input.addEventListener('blur', onCommit);
     return input;
 }
 
-export function widthCard(edit: Edit, commit: () => void, onEditShortcuts: () => void): Control {
+export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
     const heading = uid('width');
     const errorId = uid('width-error');
     let settings: SiteSettings | null = null;
@@ -52,7 +50,7 @@ export function widthCard(edit: Edit, commit: () => void, onEditShortcuts: () =>
     });
     units.update(null, [{ value: 'px', label: 'px' }, { value: 'percent', label: '%' }]);
     const error = h('p', { class: 'fielderror', id: errorId, role: 'alert', hidden: true });
-    const range = slider(t('widthLabel'), value => edit({ chatWidthSetting: { value, unit: settings!.chatWidthSetting.unit } }, true), commit);
+    const range = slider(t('widthLabel'), value => edit({ chatWidthSetting: { value, unit: settings!.chatWidthSetting.unit } }));
     const low = h('span', { class: 'range__end num', 'aria-hidden': 'true' });
     const high = h('span', { class: 'range__end num', 'aria-hidden': 'true' });
     const rangeBox = h('div', { class: 'range' }, low, range, high);
@@ -122,7 +120,7 @@ export function widthCard(edit: Edit, commit: () => void, onEditShortcuts: () =>
     };
 }
 
-export function textCard(edit: Edit, commit: () => void): Control {
+export function textCard(edit: Edit): Control {
     const sizeHeading = uid('size');
     const spacingHeading = uid('spacing');
     let settings: SiteSettings | null = null;
@@ -141,9 +139,9 @@ export function textCard(edit: Edit, commit: () => void): Control {
     });
     steps.update(null, (['original', 'compact', 'tighter', 'custom'] as const).map(choice => ({ value: choice, label: labels[choice] })));
     const lineValue = h('output', { class: 'custom__value num' });
-    const line = slider(t('lineHeightLabel'), next => edit({ messageLineHeight: next }, true), commit);
+    const line = slider(t('lineHeightLabel'), next => edit({ messageLineHeight: next }));
     const paragraphValue = h('output', { class: 'custom__value num' });
-    const paragraph = slider(t('paragraphSpacingLabel'), next => edit({ messageParagraphSpacing: next }, true), commit);
+    const paragraph = slider(t('paragraphSpacingLabel'), next => edit({ messageParagraphSpacing: next }));
     const custom = h('div', { class: 'custom' },
         h('div', { class: 'custom__row' }, h('span', { class: 'custom__label' }, t('lineHeightLabel')), line, lineValue),
         h('div', { class: 'custom__row' }, h('span', { class: 'custom__label' }, t('paragraphSpacingLabel')), paragraph, paragraphValue));

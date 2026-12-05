@@ -1,13 +1,13 @@
 import { candidateForUrl, forUrl, get as getSite, optional } from '../shared/sites.ts';
 import { SITE_INTRO_KEYS } from '../shared/codecs.ts';
-import type { Stored, WidthSetting } from '../shared/settings.ts';
+import type { Stored } from '../shared/settings.ts';
 import { pageCondition, popupView, type PageCondition, type Panel, type PopupView } from '../ui/model.ts';
 import { announce, h, icon, loadFonts, toggle } from '../ui/dom.ts';
 import { swap } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
 import {
     applyReading, applyWidth, flush, loadGranted, loadSettings, onOutdatedTab, onSaveFailure, readLayoutStatus, requestAccess,
-    saveEnabled, store
+    saveEnabled, saveSoon, store
 } from '../ui/store.ts';
 import { textCard, widthCard, type Control } from './controls.ts';
 
@@ -32,10 +32,6 @@ const GROUPS: Record<PopupView['kind'], string> = {
     unsupportedPage: 'unsupportedPage', needsAccess: 'needsAccess', off: 'off', ready: 'panel', pageOutdated: 'panel', layoutUnknown: 'panel'
 };
 let controls: Control[] = [];
-let pending: (() => unknown) | null = null;
-let timer: ReturnType<typeof setTimeout> | undefined;
-type Preview = { port: chrome.runtime.Port | null; setting: WidthSetting; timer: ReturnType<typeof setTimeout> | null };
-let preview: Preview | null = null;
 
 const siteName = (site: string) => getSite(site)!.name;
 const siteHost = (site: string) => new URL(getSite(site)!.url).hostname;
@@ -55,73 +51,24 @@ async function openSettings(hash: string) {
     window.close();
 }
 
-function previewGoogleWidth(setting: WidthSetting) {
-    if (!preview) {
-        const session: Preview = { port: chrome.tabs.connect(state.tab!.id!, { name: 'roomy-google-width-preview', frameId: 0 }), setting, timer: null };
-        preview = session;
-        session.port!.onDisconnect.addListener(() => {
-            void chrome.runtime.lastError;
-            clearTimeout(session.timer ?? undefined);
-            session.port = null;
-        });
-    }
-    const session = preview;
-    session.setting = setting;
-    if (session.port && session.timer === null) {
-        session.timer = setTimeout(() => {
-            session.timer = null;
-            try {
-                session.port?.postMessage(session.setting);
-            } catch {
-                session.port = null;
-            }
-        }, 32);
-    }
-}
-
-function endPreview(setting: WidthSetting) {
-    if (preview?.setting !== setting) return;
-    clearTimeout(preview.timer ?? undefined);
-    preview.port?.disconnect();
-    preview = null;
-}
-
-export function commit() {
-    clearTimeout(timer);
-    const save = pending;
-    pending = null;
-    save?.();
-}
-
-function schedule(save: () => Promise<boolean>, dragging: boolean) {
-    const run = () => save().then(ok => {
+function save() {
+    void saveSoon().then(ok => {
         if (ok && state.failed) {
             state.failed = false;
             render();
         }
     });
-    clearTimeout(timer);
-    if (!dragging) {
-        commit();
-        void run();
-        return;
-    }
-    pending = run;
-    timer = setTimeout(commit, 200);
 }
 
-function editWidth(site: string, edit: Stored, dragging = false) {
-    const save = applyWidth(site, edit);
-    const settings = store.settings[site]!;
-    const setting = settings.chatWidthSetting;
-    const previewing = dragging && site === 'googleaimode' && state.tabSite === site && state.tab?.id !== undefined && settings.widthEnabled;
-    if (previewing) previewGoogleWidth(setting);
-    schedule(previewing ? () => save().finally(() => endPreview(setting)) : save, dragging);
+function editWidth(site: string, edit: Stored) {
+    applyWidth(site, edit);
+    save();
     render();
 }
 
-function editReading(site: string, edit: Stored, dragging = false) {
-    schedule(applyReading(site, edit), dragging);
+function editReading(site: string, edit: Stored) {
+    applyReading(site, edit);
+    save();
     render();
 }
 
@@ -167,7 +114,6 @@ function header(view: PopupView): HTMLElement[] {
     }
     const label = fill(t('siteOn'), { site: siteName(site) });
     const input = toggle(label, store.settings[site]!.siteEnabled, async enabled => {
-        commit();
         await flush();
         const saved = saveEnabled(site, enabled);
         render();
@@ -214,11 +160,11 @@ function notices(view: PopupView): HTMLElement[] {
 
 function panel(view: PopupView & { panel: Panel }): HTMLElement[] {
     const { site } = view.panel;
-    const width = widthCard((edit, dragging) => editWidth(site, edit, dragging), commit, () => void openSettings(`#${site}/widths`));
+    const width = widthCard(edit => editWidth(site, edit), () => void openSettings(`#${site}/widths`));
     controls = [width];
     const nodes = [width.el];
     if (view.panel.reading) {
-        const text = textCard((edit, dragging) => editReading(site, edit, dragging), commit);
+        const text = textCard(edit => editReading(site, edit));
         controls.push(text);
         nodes.push(text.el);
     }
@@ -360,7 +306,7 @@ onOutdatedTab(tabId => {
 const onAccessChange = () => refreshAccess().then(render);
 chrome.permissions.onAdded.addListener(onAccessChange);
 chrome.permissions.onRemoved.addListener(onAccessChange);
-window.addEventListener('pagehide', commit);
+window.addEventListener('pagehide', () => void flush());
 
 function holdLoad(until: Promise<unknown>, limit: number) {
     const frame = h('iframe', { hidden: true });

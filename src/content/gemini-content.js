@@ -596,6 +596,11 @@
                 sendResponse(getLayoutStatus());
                 return;
             }
+            if (request.action === 'previewSettings') {
+                onStorageChanged(Object.fromEntries(Object.entries(request.values || {}).map(([key, newValue]) => [key, { newValue }])), 'sync');
+                sendResponse({ success: true });
+                return;
+            }
             if (['updateSiteEnabled', 'updateReadingSettings', 'refreshSettings'].includes(request.action)) {
                 if (settingsLoaded) applySettings();
                 sendResponse({ success: true, protocolVersion: settingsUtils.PROTOCOL_VERSION });
@@ -814,20 +819,22 @@
     }
 
     if (isExtensionContextValid()) {
-        chrome.storage.onChanged.addListener(function (changes, namespace) {
-            if (!isExtensionContextValid() || namespace !== 'sync') return;
-            const values = {};
-            for (const key of STORAGE_KEYS) {
-                if (Object.hasOwn(changes, key)) values[key] = changes[key].newValue;
-            }
-            if (!Object.keys(values).length) return;
-            if (changes.chatWidth && !changes.chatWidthSetting) {
-                values.chatWidthSetting = { value: changes.chatWidth.newValue, unit: 'px' };
-            }
-            ++readToken;
-            if (!settingsLoaded) applySettings();
-            mergeSettings(values);
-        });
+        chrome.storage.onChanged.addListener(onStorageChanged);
+    }
+
+    function onStorageChanged(changes, namespace) {
+        if (!isExtensionContextValid() || namespace !== 'sync') return;
+        const values = {};
+        for (const key of STORAGE_KEYS) {
+            if (Object.hasOwn(changes, key)) values[key] = changes[key].newValue;
+        }
+        if (!Object.keys(values).length) return;
+        if (changes.chatWidth && !changes.chatWidthSetting) {
+            values.chatWidthSetting = { value: changes.chatWidth.newValue, unit: 'px' };
+        }
+        ++readToken;
+        if (!settingsLoaded) applySettings();
+        mergeSettings(values);
     }
 
     if (typeof window !== 'undefined') {

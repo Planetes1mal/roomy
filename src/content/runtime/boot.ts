@@ -312,9 +312,14 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
 
     function onMessage(request: unknown, _sender: chrome.runtime.MessageSender, sendResponse: (reply: unknown) => void) {
         if (!contextValid() || retired || !request || typeof request !== 'object') return;
-        const message = request as { action?: unknown; enabled?: unknown; ranges?: unknown; setting?: unknown };
+        const message = request as { action?: unknown; enabled?: unknown; ranges?: unknown; setting?: unknown; values?: unknown };
         if (message.action === 'getLayoutStatus') {
             sendResponse(status());
+        } else if (message.action === 'previewSettings') {
+            if (message.values && typeof message.values === 'object') {
+                onStorage(Object.fromEntries(Object.entries(message.values).map(([key, newValue]) => [key, { newValue }])), 'sync');
+            }
+            sendResponse({ success: true });
         } else if (message.action === 'updateSiteEnabled' || message.action === 'updateReadingSettings' || message.action === 'refreshSettings') {
             if (loaded) readSettings();
             sendResponse({ success: true, protocolVersion: PROTOCOL_VERSION });
@@ -366,13 +371,6 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
 
     chrome.storage.onChanged.addListener(onStorage);
     chrome.runtime.onMessage.addListener(onMessage);
-    if (adapter.connect) {
-        const connect = (port: chrome.runtime.Port) => {
-            if (!retired) adapter.connect!(port, ctx);
-        };
-        chrome.runtime.onConnect?.addListener(connect);
-        listeners.signal.addEventListener('abort', () => chrome.runtime.onConnect?.removeListener(connect));
-    }
     if (document.readyState === 'loading') {
         if (adapter.watch.timing === 'beforePaint') start();
         document.addEventListener('DOMContentLoaded', () => {

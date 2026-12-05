@@ -135,8 +135,15 @@
                 window.deliverStorage({ chatgptReadingSettings:{ newValue:window.store.chatgptReadingSettings } }, 'sync');
                 await frames();
                 out.duplicate = snapshot();
+                const fontReading = window.store.chatgptReadingSettings;
                 await reading({ messageCompactness:100 });
                 out.dense = snapshot();
+                window.deliver({ action:'previewSettings', values:{ chatgptReadingSettings:fontReading } }, {}, r => { out.previewAck = r; });
+                await frames();
+                out.preview = snapshot();
+                window.deliver({ action:'previewSettings', values:{ chatgptReadingSettings:window.store.chatgptReadingSettings } }, {}, () => {});
+                await frames();
+                out.previewBack = snapshot();
                 await reading({ messageSpacingCustom:true, messageLineHeight:1.3, messageParagraphSpacing:0, messageCompactness:100 });
                 out.custom = snapshot();
                 await reading({ userFullWidth:true, messageFontSize:125 });
@@ -227,6 +234,9 @@
     near(r.font.pLine, n.pLine * 1.25, 'prose line height keeps its native ratio');
     for (const key of ['copy', 'tableBtn', 'toolbar', 'composer']) near(r.font[key], n[key], `${key} stays native`);
     assert.deepStrictEqual(r.duplicate, r.font, 'duplicate storage/message delivery does not compound');
+    assert.deepStrictEqual(r.previewAck, { success: true }, 'the ChatGPT script answers a preview');
+    assert.deepStrictEqual(r.preview, r.font, 'a preview applies unsaved reading values like a storage change');
+    assert.deepStrictEqual(r.previewBack, r.dense, 'a preview of the saved values restores the saved layout');
     assert.strictEqual(r.ack.protocolVersion, 2);
 
     near(r.dense.pLine, Math.min(n.pLine, Math.max(n.p * 1.15, n.pLine * 0.82)), 'dense prose line');

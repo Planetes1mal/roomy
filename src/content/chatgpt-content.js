@@ -652,7 +652,7 @@
 
     if (!isExtensionContextValid()) return;
 
-    chrome.storage.onChanged.addListener(function (changes, area) {
+    function onStorageChanged(changes, area) {
         if (area !== 'sync' || !isExtensionContextValid()) return;
         const values = {};
         for (const key of STORAGE_KEYS) {
@@ -667,12 +667,16 @@
         }
         Object.assign(storedSettings, values);
         applyAllSettings();
-    });
+    }
 
+    chrome.storage.onChanged.addListener(onStorageChanged);
     chrome.runtime.onMessage.addListener(function (request, sender, sendResponse) {
         if (!isExtensionContextValid()) return;
         if (request.action === 'getLayoutStatus') {
             sendResponse(getLayoutStatus());
+        } else if (request.action === 'previewSettings') {
+            onStorageChanged(Object.fromEntries(Object.entries(request.values || {}).map(([key, newValue]) => [key, { newValue }])), 'sync');
+            sendResponse({ success: true });
         } else if (['updateSiteEnabled', 'updateReadingSettings', 'refreshSettings'].includes(request.action)) {
             if (settingsLoaded) readSettings();
             sendResponse({ success: true, protocolVersion: settingsUtils.PROTOCOL_VERSION });

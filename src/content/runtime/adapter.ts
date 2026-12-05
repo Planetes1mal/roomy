@@ -107,7 +107,6 @@ export type SiteAdapter = {
     readonly turnText?: string;
     readonly watch: Watch;
     readonly effects?: readonly Effect<unknown, unknown>[];
-    connect?(port: chrome.runtime.Port, ctx: SiteContext): void;
 };
 
 export function defineEffect<A, B = null>(effect: Effect<A, B>): Effect<unknown, unknown> {
