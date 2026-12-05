@@ -4,6 +4,12 @@
             var(--wg-chatgpt-nav-gutter, 0px) * 2)) !important;
 }
 
+:where(html.wider-chatgpt-width-active) [class~="max-w-[var(--thread-content-max-width)]"][data-wgc-width] {
+    box-sizing: content-box !important;
+    width: auto !important;
+    max-width: var(--wg-chatgpt-width, 1000px) !important;
+}
+
 :where(html.wider-chatgpt-width-active, html.wider-chatgpt-nav-gutter)
     :is(section[data-web-mobile-conversation], [data-composer-positioner])[data-wgc-width] {
     max-width: calc(min(var(--wg-chatgpt-width, 1000px), 100% - var(--mobile-thread-content-margin-inline, 0px) * 2 -

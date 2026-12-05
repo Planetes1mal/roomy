@@ -10,7 +10,8 @@
     const ACTIVE_CLASS = 'wider-chatgpt-width-active';
     const GUTTER_CLASS = 'wider-chatgpt-nav-gutter';
     const NATIVE_WIDTH = '[class~="max-w-(--thread-body-max-width)"]';
-    const HOME_OWNER = `${NATIVE_WIDTH}:has(form[data-chatgpt-composer][data-composer-placement="home"])`;
+    const PROJECT_WIDTH = '[class~="max-w-[var(--thread-content-max-width)]"]';
+    const HOME_OWNER = `:is(${NATIVE_WIDTH}, ${PROJECT_WIDTH}):has(form[data-chatgpt-composer][data-composer-placement="home"])`;
     const EXCLUDED = '[role="dialog"], [role="menu"], dialog, [data-composer-overlay-floating-ui]';
     const SURFACE_MARKERS = '[data-thread-user-message-navigation-content], [data-pip-obstacle], ' +
         'form[data-chatgpt-composer], .messaging-root, .message-list, [data-role="messages-scroll"], ' +
@@ -167,7 +168,7 @@
                 footer, widthOwners: composer ? [loggedOut, composer] : [loggedOut]
             };
         }
-        const home = findVisible(`main ${HOME_OWNER}`, document, nativeOwner) ||
+        const home = findVisible(`main ${HOME_OWNER}`, document, node => !node.closest(EXCLUDED)) ||
             findVisible('main[data-default-home] [data-composer-positioner]');
         if (home) return { kind: 'home', root: null, widthOwners: [home] };
         if (findVisible('[data-page-document-selection]') || /^\/space(\/|$)/.test(location.pathname) ||

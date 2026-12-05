@@ -97,6 +97,8 @@
         [data-markdown-copy="exclude"] { font-size:14px; }
         section[data-pip-obstacle="quick-chat"] { position:fixed; right:20px; bottom:20px; width:572px; height:420px; display:flex; flex-direction:column; background:#fff; }
         .thread-scroll-container { overflow-y:auto; flex:1; }
+        .max-w-\\[var\\(--thread-content-max-width\\)\\] { max-width:var(--thread-content-max-width); width:100%; margin-inline:auto;
+            padding-inline:20px; display:flex; flex-direction:column; }
         #quick-portal { position:fixed; inset:0; z-index:50; transform:translateZ(0); pointer-events:none; }
         #quick-portal > section { pointer-events:auto; }
         #quick [data-thread-user-message-navigation-content] { padding-inline-end:16px; }
@@ -140,6 +142,11 @@
         <div class="route" id="images" hidden-route><main><div data-pip-obstacle="app-shell-header"></div><div>Library</div>
             <div class="${native}"><div><form data-chatgpt-composer data-composer-placement="thread"><div role="textbox" contenteditable="true"></div></form></div></div>
         </main></div>
+        <div class="route" id="project" hidden-route><main><div style="--thread-content-max-width:42rem"><div>
+            <div class="max-w-[var(--thread-content-max-width)]" id="project-owner"><div><div>Project</div>
+                <form data-chatgpt-composer data-composer-placement="home" id="project-form"><div role="textbox" contenteditable="true"></div></form>
+            </div><div><ol><li>Project chat</li></ol></div></div>
+        </div></div></main></div>
         <div class="route" id="page" hidden-route><div data-page-document-selection="true" role="presentation">
             <div role="textbox" aria-label="Page document" contenteditable="true">
                 <div data-page-block-row data-page-block-type="paragraph"><div data-page-block-viewport><p id="page-p">Document text</p></div></div>
@@ -354,6 +361,16 @@
                     await wait();
                     out[id] = { surface:s.surface.kind, status:s.status, width:s.capabilities.width, owners:qa('[data-wgc-width]').length };
                 }
+                show('project');
+                s = status();
+                await wait();
+                out.project = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgc-width]').map(el => el.id), composer:rect('#project-form').width };
+                await save('chatgptWidthSettings', { widthEnabled:false, chatWidthSetting:{ value:1000, unit:'px' } });
+                out.projectNative = { composer:rect('#project-form').width, owners:qa('[data-wgc-width]').length };
+                await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } });
+                show('ordinary');
+                status();
+                await wait();
                 await save('chatgptEnabled', false);
                 s = status();
                 out.paused = { rail:qa('.wg-nav, .wg-nav-preview').length, owners:qa('[data-wgc-width]').length,
@@ -445,6 +462,10 @@
         assert.deepStrictEqual([c[id].surface, c[id].status, c[id].width, c[id].owners], ['notApplicable', 'notApplicable', 'notApplicable', 0],
             `a ChatGPT page without a conversation or a new-chat composer is not applicable: ${id} ${JSON.stringify(c[id])}`);
     }
+    assert.deepStrictEqual([c.project.surface, c.project.status, c.project.owners], ['home', 'active', ['project-owner']],
+        `project home widens its composer like a new chat: ${JSON.stringify(c.project)}`);
+    near(c.project.composer, 1000, 'project home composer reaches the requested width');
+    assert.deepStrictEqual(c.projectNative, { composer: 632, owners: 0 }, 'width off returns the project composer to its native 42rem');
     assert.strictEqual(c.recovered.surface, 'chat');
     near(c.recovered.font, 20, 'recognition recovers when markers return');
     assert.deepStrictEqual([c.paused.rail, c.paused.owners, c.paused.markers, c.paused.navigation, c.paused.gutter],
