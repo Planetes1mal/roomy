@@ -45,10 +45,11 @@ async function withChrome({ extension, args = [], screenshots }, check) {
         });
     }
     try {
-        const { id } = await send('Extensions.loadUnpacked', { path: extension }, undefined, 90000);
-        assert(id, 'Chrome accepts the extension source');
+        const id = extension ? (await send('Extensions.loadUnpacked', { path: extension }, undefined, 90000)).id : null;
+        assert(id || !extension, 'Chrome accepts the extension source');
         async function open(file, { width = 400, height = 600 } = {}) {
-            const { targetId } = await send('Target.createTarget', { url: `chrome-extension://${id}/${file}` });
+            const url = /^[a-z]+:/.test(file) ? file : `chrome-extension://${id}/${file}`;
+            const { targetId } = await send('Target.createTarget', { url });
             const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
             await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);

@@ -29,7 +29,7 @@ export default defineAdapter({
     },
     turns(surface) {
         return Array.from(surface.root.querySelectorAll(selectors.userText), element => ({
-            element, text: element.textContent.replace(/\s+/g, ' ').trim()
+            element, key: null, text: element.textContent, attachments: []
         }));
     },
     rail: { topInset: 8, bottomInset: 8, scrollInset: 16 },

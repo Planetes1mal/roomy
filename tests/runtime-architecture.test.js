@@ -11,7 +11,7 @@ const RULES = [
     },
     {
         name: 'DOM write',
-        owners: ['runtime/ledger.ts', 'runtime/rail.ts'],
+        owners: ['runtime/ledger.ts', 'runtime/timeline.ts'],
         pattern: /\.style\b|\bsetProperty\b|\bremoveProperty\b|\bclassList\b|\bsetAttribute\b|\bremoveAttribute\b|\btoggleAttribute\b|\bclassName\s*=[^=]|\bcssText\b/
     },
     {

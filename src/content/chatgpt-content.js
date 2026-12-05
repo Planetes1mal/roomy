@@ -23,8 +23,11 @@
     const ASSISTANT_ROOT = ':is([data-markdown-text-style="assistant-message"], ' +
         '[data-message-author-role="assistant"] .markdown, [data-assistant-markdown])';
     const DOTS_USER_ROW = 'article.message-row.self:has(.message-surface)';
+    const DOTS_PAGE = /^\/dots(\/|$)/;
     const USER_BUBBLE = ':is([data-user-message-bubble], [data-message-author-role="user"] .user-message-bubble-color, ' +
         '[data-message-author-role="user"] .whitespace-pre-wrap, article.message-row.self .message-surface > .message-bubble)';
+    const USER_TURN = `${USER_BUBBLE}, article.message-row.self`;
+    const isTurnNode = node => node.nodeType === 1 && (node.matches(USER_TURN) || node.querySelector(USER_TURN) !== null);
     const MESSAGE_ROOT = `:is(${ASSISTANT_ROOT}, ${USER_BUBBLE})`;
     const BLOCK_CODE = '[data-markdown-copy="code-block"] code';
     const WRITING_EDITOR = '[data-testid="chatgpt-writing-block"] [contenteditable]';
@@ -200,15 +203,21 @@
         restoreProperty(insetProperty);
         insetProperty = null;
         columnWidth = 0;
+        const columnStyle = surface.column ? getComputedStyle(surface.column) : null;
         if (surface.column) {
-            const style = getComputedStyle(surface.column);
             columnWidth = surface.column.getBoundingClientRect().width -
-                parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+                parseFloat(columnStyle.paddingLeft) - parseFloat(columnStyle.paddingRight);
         }
         const nativeFree = railWanted ? navigationBounds().right - contentRight() : Infinity;
         const gutterOnly = !widthActive && railWanted && surface.widthOwners.length > 0 &&
             nativeFree < window.widerMessageNavigation.RAIL_WIDTH - 1;
         const reserve = widthActive || gutterOnly;
+        const parent = surface.column ? surface.column.parentElement : null;
+        const parentWidth = parent ? parent.clientWidth : 0;
+        const gutter = !railWanted ? 0 : widthActive ? neededGutter(parentWidth, columnStyle ? parseFloat(columnStyle.paddingRight) || 0 : 0)
+            : gutterOnly ? Math.ceil(window.widerMessageNavigation.RAIL_WIDTH - nativeFree) + 1 : 0;
+        const quickInset = railWanted && surface.kind === 'quickChat' && nativeFree < window.widerMessageNavigation.RAIL_WIDTH - 1
+            ? (parseFloat(columnStyle.paddingInlineEnd) || 0) + Math.ceil(window.widerMessageNavigation.RAIL_WIDTH - nativeFree) + 1 : 0;
         if (root.classList.contains(ACTIVE_CLASS) !== widthActive) root.classList.toggle(ACTIVE_CLASS, widthActive);
         if (root.classList.contains(GUTTER_CLASS) !== gutterOnly) root.classList.toggle(GUTTER_CLASS, gutterOnly);
 
@@ -217,8 +226,7 @@
         owners.forEach(owner => owner.setAttribute(WIDTH_ATTR, ''));
         markedOwners = owners;
 
-        const parent = reserve && surface.column ? surface.column.parentElement : null;
-        const observed = [parent, surface.scroll, surface.host].filter(Boolean);
+        const observed = [reserve ? parent : null, surface.scroll, surface.host].filter(Boolean);
         if (observed.length !== observedTargets.length || observed.some((el, i) => el !== observedTargets[i])) {
             availableWidthObserver.disconnect();
             observedTargets = observed;
@@ -233,7 +241,7 @@
         } else {
             rootProperty = writeProperty(rootProperty, root, '--wg-chatgpt-width', widthActive
                 ? settingsUtils.getWidthCssValue(settings.chatWidthSetting) : `${columnWidth}px`);
-            const available = parent ? `${parent.clientWidth}px` : null;
+            const available = parent ? `${parentWidth}px` : null;
             const extra = surface.widthOwners.slice(1);
             ownerProperties.slice(extra.length).forEach(restoreProperty);
             ownerProperties = available ? extra.map((owner, i) =>
@@ -242,19 +250,13 @@
                 markFullPaths(surface.column.querySelectorAll(USER_BUBBLE));
             }
         }
-        const gutter = !railWanted ? 0 : widthActive ? neededGutter()
-            : gutterOnly ? Math.ceil(window.widerMessageNavigation.RAIL_WIDTH - nativeFree) + 1 : 0;
         if (gutter) {
             gutterProperty = writeProperty(gutterProperty, root, '--wg-chatgpt-nav-gutter', `${gutter}px`);
         } else {
             restoreProperty(gutterProperty);
             gutterProperty = null;
         }
-        if (railWanted && surface.kind === 'quickChat' && nativeFree < window.widerMessageNavigation.RAIL_WIDTH - 1) {
-            const nativePadding = parseFloat(getComputedStyle(surface.column).paddingInlineEnd) || 0;
-            insetProperty = writeProperty(null, surface.column, 'padding-inline-end',
-                `${nativePadding + Math.ceil(window.widerMessageNavigation.RAIL_WIDTH - nativeFree) + 1}px`);
-        }
+        if (quickInset) insetProperty = writeProperty(null, surface.column, 'padding-inline-end', `${quickInset}px`);
         if (changed && document.readyState !== 'loading') applyReading();
         queueNavigation();
     }
@@ -345,6 +347,7 @@
 
     function markFullPaths(bubbles) {
         if (!(columnWidth > 0) || !surface.column) return;
+        const marks = [];
         for (const node of bubbles) {
             const bubble = outerBubble(node);
             if (!bubble || bubble.hasAttribute(PATH_ATTR) || isExcluded(bubble)) continue;
@@ -363,9 +366,9 @@
                 path.push(el);
             }
             if (!reachedColumn) continue;
-            path.forEach(el => el.setAttribute(PATH_ATTR,
-                el === bubble ? 'bubble' : el.matches('.message-bubble-wrap') ? 'actions' : ''));
+            for (const el of path) marks.push([el, el === bubble ? 'bubble' : el.matches('.message-bubble-wrap') ? 'actions' : '']);
         }
+        for (const [el, value] of marks) el.setAttribute(PATH_ATTR, value);
     }
 
     function measureReading(scopes) {
@@ -445,7 +448,8 @@
                     for (const child of mutation.target.children) measuredNodes.delete(child);
                     scopes.push(mutation.target);
                 }
-                turnsChanged = true;
+                turnsChanged ||= Boolean(mutation.target.closest?.(USER_TURN)) ||
+                    [...mutation.addedNodes, ...mutation.removedNodes].some(isTurnNode);
             }
             if (scopes.length) measureReading(scopes);
             if (turnsChanged) queueNavigation();
@@ -504,10 +508,10 @@
             ? [...surface.column.querySelectorAll(DOTS_USER_ROW)]
             : [...new Set([...surface.column.querySelectorAll(USER_BUBBLE)].map(outerBubble))];
         return elements.filter(element => element && !isExcluded(element)).map(element => {
-            const text = (element.querySelector('.message-text') || element).textContent.replace(/\s+/g, ' ').trim();
+            const text = (element.querySelector('.message-text') || element).textContent;
             const owner = element.closest('[data-turn-key], [data-message-id]');
             const key = owner && (owner.getAttribute('data-turn-key') || owner.getAttribute('data-message-id'));
-            return key ? { element, text, key } : { element, text };
+            return { element, text, key: key || null, attachments: [] };
         });
     }
 
@@ -519,10 +523,8 @@
         return { left, right: left + surface.scroll.clientWidth, top, bottom: Math.min(rect.bottom, footerTop) - 8 };
     }
 
-    function neededGutter() {
+    function neededGutter(available, padding) {
         if (!surface.column || !surface.column.parentElement) return 0;
-        const available = surface.column.parentElement.clientWidth;
-        const padding = parseFloat(getComputedStyle(surface.column).paddingRight) || 0;
         const setting = settings.chatWidthSetting;
         const requested = setting.unit === 'percent' ? innerWidth * setting.value / 100 : setting.value;
         const side = (available - Math.min(requested, available - padding * 2)) / 2;
@@ -531,8 +533,8 @@
     }
 
     function navigationWanted() {
-        return siteActive && settings.navigationEnabled && Boolean(window.widerMessageNavigation) &&
-            isChatSurface() && Boolean(surface.scroll);
+        return siteActive && settings.navigationEnabled && (settings.dotsTimeline || !DOTS_PAGE.test(location.pathname)) &&
+            Boolean(window.widerMessageNavigation) && isChatSurface() && Boolean(surface.scroll);
     }
 
     function contentRight() {
@@ -549,25 +551,11 @@
             navigation = null;
             return;
         }
-        const turns = userTurns();
-        const bounds = navigationBounds();
-        const fits = bounds.right - contentRight() >= window.widerMessageNavigation.RAIL_WIDTH - 1;
-        if (!navigation) {
-            navigation = window.widerMessageNavigation.create({
-                labels: {
-                    rail: chrome.i18n.getMessage('navigationLabel') || 'Message navigation',
-                    message: (n, total) => (chrome.i18n.getMessage('navigationMessage') || 'Message {n} of {total}')
-                        .replace('{n}', n).replace('{total}', total),
-                    attachment: chrome.i18n.getMessage('navigationAttachment') || 'Attachment',
-                    older: chrome.i18n.getMessage('navigationEarlier') || 'Earlier messages'
-                },
-                topInset: () => (surface.kind === 'quickChat' ? 16 : 72),
-                onStale: queueNavigation
-            });
-        }
+        if (!navigation) navigation = window.widerMessageNavigation.create({ onStale: queueNavigation });
         const container = surface.kind === 'quickChat'
             ? (surface.host !== surface.scroll ? surface.host : surface.host.parentElement) : null;
-        navigation.update(fits ? { turns, scrollRoot: surface.scroll, bounds, container } : null);
+        navigation.update({ turns: userTurns(), scrollRoot: surface.scroll, bounds: navigationBounds(),
+            scrollInset: surface.kind === 'quickChat' ? 16 : 72, container, contentRight: contentRight() });
     }
 
     function queueNavigation() {

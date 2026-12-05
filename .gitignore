@@ -34,7 +34,9 @@ tests/e2e/*
 !tests/e2e/performance.js
 !tests/e2e/package-load.js
 !tests/e2e/popup-language.js
+!tests/e2e/appearance.js
 !tests/e2e/sites.js
+!tests/e2e/timeline.js
 !tests/e2e/popup-sites.js
 !tests/e2e/browser.js
 !tests/e2e/runtime-lifecycle.js

@@ -12,7 +12,7 @@
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-navigation-surfaces-'));
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const { bundleScript, bundleStyle } = require('../../scripts/build.ts');
-    const rail = { js: bundleScript(['src/content/message-navigation.js']), css: bundleStyle(['src/content/message-navigation.css']) };
+    const rail = { js: bundleScript(['src/content/timeline-bridge.ts']), css: bundleStyle(['src/content/timeline.css']) };
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const near = (actual, expected, label, tolerance = 1) => assert(Math.abs(actual - expected) <= tolerance,
         `${label}: ${actual}, expected ${expected}`);
@@ -222,13 +222,14 @@
                 qa('.wg-nav-tick')[0].focus();
                 q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowDown', bubbles:true }));
                 out.keyboard = { focused:qa('.wg-nav-tick').indexOf(document.activeElement), tabbable:qa('.wg-nav-tick').filter(b => b.tabIndex === 0).length,
-                    preview:!q('.wg-nav-preview').hidden };
-                const clamp = q('.wg-nav-preview-text');
-                clamp.textContent = 'long preview '.repeat(40);
-                out.keyboard.clamp = { inner:clamp.clientHeight, clipped:clamp.scrollHeight > clamp.clientHeight + 1,
-                    outer:q('.wg-nav-preview').getBoundingClientRect().height };
+                    open:q('.wg-nav').dataset.state === 'open' };
+                const line = q('.wg-nav-tick .wg-nav-line');
+                line.textContent = 'long preview '.repeat(40);
+                out.keyboard.line = { height:line.getBoundingClientRect().height, clipped:line.scrollWidth > line.clientWidth + 1,
+                    row:line.closest('.wg-nav-row').getBoundingClientRect().height };
                 q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true }));
-                out.keyboard.previewAfterEscape = !q('.wg-nav-preview').hidden;
+                out.keyboard.openAfterEscape = q('.wg-nav').dataset.state === 'open';
+                out.keyboard.focusAfterEscape = !!document.activeElement.closest('.wg-nav');
                 document.activeElement.blur();
                 await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:100, unit:'percent' } });
                 status();
@@ -244,7 +245,8 @@
                 document.documentElement.setAttribute('data-theme', 'dark');
                 status();
                 await wait();
-                out.dark = { ink:q('.wg-nav').style.getPropertyValue('--wg-nav-ink'), surface:q('.wg-nav-preview').style.getPropertyValue('--wg-nav-surface') };
+                out.dark = { ink:q('.wg-nav').style.getPropertyValue('--wg-nav-ink'), surface:q('.wg-nav').style.getPropertyValue('--wg-nav-surface'),
+                    tone:q('.wg-nav').dataset.tone };
                 document.documentElement.removeAttribute('data-theme');
                 const widthBefore = list.getBoundingClientRect().width;
                 const host = q('#dots-composer-host');
@@ -319,19 +321,19 @@
                     railInside:!!q('.wg-nav') && rect('.wg-nav').right <= rect('#quick-scroll').right + 0.5 &&
                         rect('.wg-nav').left >= Math.max(...qa('#quick [data-markdown-text-style], #quick [data-user-message-bubble]').map(el => el.getBoundingClientRect().right)) - 0.5,
                     inset:q('#quick [data-thread-user-message-navigation-content]').style.getPropertyValue('padding-inline-end') };
-                const hits = () => qa('.wg-nav-tick').map(b => { const r = b.getBoundingClientRect();
+                const hits = () => qa('.wg-nav-mark').map(b => { const r = b.getBoundingClientRect();
                     const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!el && el.closest('.wg-nav') !== null; });
                 const quickRail = () => { const host = rect('#quick'), nav = rect('.wg-nav'), sc = q('#quick-scroll');
                     const sr = sc.getBoundingClientRect();
                     return { inside:nav.left >= host.left - 0.5 && nav.right <= sr.left + sc.clientLeft + sc.clientWidth + 0.5 &&
                         nav.top >= host.top - 0.5 && nav.bottom <= host.bottom + 0.5, hits:hits() }; };
                 out.quickStack = { parent:q('.wg-nav').parentElement.id, ...quickRail() };
-                const quickList = q('.wg-nav-list');
-                const firstTick = qa('.wg-nav-tick')[0].getBoundingClientRect();
-                quickList.dispatchEvent(new PointerEvent('pointermove', { clientX:firstTick.left + 12, clientY:firstTick.top + 12, bubbles:true }));
-                const pv = rect('.wg-nav-preview'), hostRect = rect('#quick');
-                out.quickStack.preview = !q('.wg-nav-preview').hidden && pv.left >= hostRect.left && pv.right <= hostRect.right;
-                quickList.dispatchEvent(new PointerEvent('pointerleave', { bubbles:false }));
+                q('.wg-nav').dispatchEvent(new PointerEvent('pointerenter', { pointerType:'mouse' }));
+                await wait(200);
+                const pv = rect('.wg-nav-surface'), hostRect = rect('#quick');
+                out.quickStack.preview = q('.wg-nav').dataset.state === 'open' && pv.left >= hostRect.left && pv.right <= hostRect.right;
+                q('.wg-nav').dispatchEvent(new PointerEvent('pointerleave', { pointerType:'mouse' }));
+                await wait(400);
                 const railBefore = rect('.wg-nav'), hostBefore = rect('#quick');
                 q('#quick').style.right = '180px';
                 q('#quick').style.bottom = '100px';
@@ -408,17 +410,18 @@
     assert.strictEqual(c.dotsJump.current, 1);
     assert.strictEqual(c.keyboard.focused, 1, 'ArrowDown moves focus within the rail');
     assert.strictEqual(c.keyboard.tabbable, 1, 'one Tab stop');
-    assert.strictEqual(c.keyboard.preview, true);
-    assert.strictEqual(c.keyboard.previewAfterEscape, false, 'Escape dismisses the preview');
-    assert(c.keyboard.clamp.clipped && c.keyboard.clamp.inner <= 36, `preview clamps to two lines: ${JSON.stringify(c.keyboard.clamp)}`);
-    assert(c.keyboard.clamp.outer <= 36 + 12 + 2 + 0.5, 'no third line shows inside the preview padding');
+    assert.strictEqual(c.keyboard.open, true, 'keyboard focus opens the panel');
+    assert.deepStrictEqual([c.keyboard.openAfterEscape, c.keyboard.focusAfterEscape], [false, true], 'Escape closes the panel and keeps focus');
+    assert(c.keyboard.line.clipped && c.keyboard.line.height <= 18 && c.keyboard.line.row === 30,
+        `a long question stays on one truncated line: ${JSON.stringify(c.keyboard.line)}`);
     assert.strictEqual(c.gutter.value, '9px', 'gutter reserves only the missing space beyond native padding');
     assert(c.gutter.visible, 'rail stays visible at 100% width with both-edge scrollbar gutters');
     assert(c.gutter.railRight <= c.gutter.clientRight + 0.5 && c.gutter.railLeft >= c.gutter.contentRight - 0.5,
         `rail fits between column and pane edge: ${JSON.stringify(c.gutter)}`);
     near(c.gutter.composer, c.gutter.list, 'Dots composer stays aligned with the list');
     assert.strictEqual(c.dark.ink, 'rgb(236, 236, 236)', 'ticks follow the dark host text color');
-    assert.strictEqual(c.dark.surface, 'rgb(14, 14, 14)', 'preview follows the dark host surface');
+    assert.strictEqual(c.dark.surface, 'rgb(14, 14, 14)', 'the panel follows the dark host surface');
+    assert.strictEqual(c.dark.tone, 'dark', 'light host text marks a dark theme');
     assert.strictEqual(c.reply.surface, 'dots');
     near(c.reply.after, c.reply.before, 'Reply keeps the main Dots column width');
     assert.deepStrictEqual(c.reply.owners, ['dots-list'], 'the relocated reply composer stays native');
@@ -525,7 +528,8 @@
                 await save('messageFontSize', 100);
                 await save('messageCompactness', 0);
                 await save('messageSpacingCustom', false);
-                out.label = qa('.wg-nav-tick')[1].getAttribute('aria-label');
+                out.label = qa('.wg-nav-tick .wg-nav-line')[1].textContent;
+                out.longLabel = qa('.wg-nav-tick .wg-nav-line')[0].textContent;
                 qa('.wg-nav-tick')[1].click();
                 await wait(400);
                 out.jump = { targetTop:q('#c2 user-query').getBoundingClientRect().top - scroller.getBoundingClientRect().top,
@@ -549,11 +553,11 @@
                 editor.value = 'Unsaved draft';
                 prompt.replaceWith(editor);
                 await wait();
-                out.edit = { label:qa('.wg-nav-tick')[2].getAttribute('aria-label') };
+                out.edit = { label:qa('.wg-nav-tick .wg-nav-line')[2].textContent };
                 prompt.textContent = 'Saved Gemini question';
                 editor.replaceWith(prompt);
                 await wait();
-                out.edit.saved = qa('.wg-nav-tick')[2].getAttribute('aria-label');
+                out.edit.saved = qa('.wg-nav-tick .wg-nav-line')[2].textContent;
                 await save('chatWidthSetting', { value:100, unit:'percent' });
                 await wait();
                 const nav = rect('.wg-nav');
@@ -600,48 +604,44 @@
         ${script(`
             window.addEventListener('load', async () => {
                 const pane = q('#pane');
-                const turns = () => qa('.bubble').map(element => ({ element, text:element.textContent }));
+                const turns = () => qa('.bubble').map(element => ({ element, key:null, text:element.textContent, attachments:[] }));
                 const r = pane.getBoundingClientRect();
                 const bounds = { left:r.left, right:r.left + pane.clientWidth, top:r.top + 16, bottom:r.top + 330 };
-                const nav = widerMessageNavigation.create({ labels:{ rail:'Nav', message:(n, t) => n + '/' + t, attachment:'Att', older:'Earlier' },
-                    topInset:() => 16 });
+                const nav = widerMessageNavigation.create({ onStale() {} });
+                const source = () => ({ turns:turns(), scrollRoot:pane, bounds, scrollInset:16, container:null, contentRight:0 });
                 pane.scrollTop = pane.scrollHeight;
-                nav.update({ turns:turns(), scrollRoot:pane, bounds });
+                nav.update(source());
                 await wait(200);
                 const out = {};
                 const ticks = () => qa('.wg-nav-tick');
-                const text = i => ticks()[i].getAttribute('aria-label').split(': ')[1];
+                const text = button => button.querySelector('.wg-nav-line').textContent;
+                const position = button => +button.closest('li').getAttribute('aria-posinset');
+                const current = () => qa('.wg-nav-tick[aria-current]').map(button => position(button));
                 const railRect = rect('.wg-nav');
-                out.all = { count:ticks().length, first:text(0), last:text(ticks().length - 1), inside:ticks().every(b => { const t = b.getBoundingClientRect();
-                        return t.top + 12 >= railRect.top - 0.5 && t.top + 12 <= railRect.bottom + 0.5; }),
-                    listScrolls:['auto', 'scroll'].includes(getComputedStyle(q('.wg-nav-list')).overflowY),
-                    active:ticks().findIndex(b => b.hasAttribute('aria-current')), older:!q('.wg-nav-older').hidden };
-                const list = q('.wg-nav-list');
-                const target = ticks()[12];
-                const y = target.getBoundingClientRect().top + 12;
-                list.dispatchEvent(new PointerEvent('pointermove', { clientY:y, clientX:railRect.left + 12, bubbles:true }));
-                await wait();
-                const centers = ticks().map(b => b.getBoundingClientRect().top + 12);
-                out.magnify = { gap:centers[13] - centers[12], farGap:centers[2] - centers[1],
-                    minGap:Math.min(...centers.slice(1).map((c, i) => c - centers[i])),
-                    hovered:ticks().findIndex(b => b.classList.contains('wg-nav-hover')), preview:!q('.wg-nav-preview').hidden };
-                list.dispatchEvent(new MouseEvent('click', { clientY:centers[12], clientX:railRect.left + 12, detail:1, bubbles:true }));
-                await wait(300);
-                out.jump = { top:q('#u33').getBoundingClientRect().top - pane.getBoundingClientRect().top,
-                    active:ticks().findIndex(b => b.hasAttribute('aria-current')) };
-                list.dispatchEvent(new PointerEvent('pointerleave', { bubbles:false }));
-                const before = rect('.wg-nav-list').top;
-                q('#u37').scrollIntoView();
-                pane.scrollTop -= 16;
-                pane.dispatchEvent(new Event('scroll'));
+                out.all = { rendered:ticks().length, size:+q('.wg-nav-row').getAttribute('aria-setsize'), current:current(),
+                    inside:railRect.top >= bounds.top - 0.5 && railRect.bottom <= bounds.bottom + 0.5, width:railRect.width,
+                    tabStops:ticks().filter(b => b.tabIndex === 0).map(position), older:!q('.wg-nav-older').hidden,
+                    ordered:ticks().every((b, i, all) => i === 0 || position(b) > position(all[i - 1])) };
+                q('.wg-nav').dispatchEvent(new PointerEvent('pointerenter', { pointerType:'mouse' }));
+                await wait(40);
+                out.early = q('.wg-nav').dataset.state;
                 await wait(200);
-                out.scrolled = { active:ticks().findIndex(b => b.hasAttribute('aria-current')), railMoved:rect('.wg-nav-list').top - before,
-                    first:text(0) };
+                out.open = q('.wg-nav').dataset.state;
+                const target = ticks().find(b => text(b) === 'Question 33');
+                out.target = !!target;
+                target.click();
+                await wait(300);
+                out.jump = { top:q('#u33').getBoundingClientRect().top - pane.getBoundingClientRect().top, current:current() };
+                q('.wg-nav').dispatchEvent(new PointerEvent('pointerleave', { pointerType:'mouse' }));
+                await wait(400);
+                out.closed = q('.wg-nav').dataset.state;
+                const before = rect('.wg-nav').top;
                 q('#u12').scrollIntoView();
                 pane.scrollTop -= 16;
                 pane.dispatchEvent(new Event('scroll'));
                 await wait(200);
-                out.slid = { count:ticks().length, current:text(ticks().findIndex(b => b.hasAttribute('aria-current'))), first:text(0) };
+                out.slid = { rendered:ticks().length, current:current(), shown:ticks().some(b => text(b) === 'Question 12'),
+                    railMoved:rect('.wg-nav').top - before };
                 out.olderBefore = !q('.wg-nav-older').hidden;
                 q('.wg-nav-older').click();
                 await wait(200);
@@ -654,32 +654,31 @@
                 early.innerHTML = '<div class="bubble" id="u0">Earlier question</div><div class="answer"></div>';
                 pane.prepend(early);
                 pane.scrollTop = 400;
-                nav.update({ turns:turns(), scrollRoot:pane, bounds });
+                nav.update(source());
                 await wait(200);
-                out.prepended = { count:ticks().length, older:!q('.wg-nav-older').hidden };
+                out.prepended = { size:+q('.wg-nav-row').getAttribute('aria-setsize'), older:!q('.wg-nav-older').hidden };
                 nav.destroy();
-                out.destroyed = qa('.wg-nav, .wg-nav-preview').length;
+                out.destroyed = qa('.wg-nav').length;
                 report(out);
             });
         `)}</body></html>`;
     const o = run('overview', overview);
-    assert.deepStrictEqual([o.all.count, o.all.first, o.all.last], [20, 'Question 21', 'Question 40'],
-        `at most 20 ticks, around the current (last) message: ${JSON.stringify(o.all)}`);
-    assert(o.all.inside && !o.all.listScrolls, `all shown ticks fit without an inner scroll: ${JSON.stringify(o.all)}`);
-    assert.strictEqual(o.all.active, 19, 'bottom of the conversation marks the last message');
-    assert(o.magnify.gap >= 20 && o.magnify.farGap < 16 && o.magnify.minGap > 0.5, `pointer magnifies nearby ticks: ${JSON.stringify(o.magnify)}`);
-    assert.strictEqual(o.magnify.hovered, 12);
-    assert(o.magnify.preview);
-    near(o.jump.top, 16, 'pointer click on a compressed rail jumps to the nearest tick', 2);
-    assert.strictEqual(o.jump.active, 12);
-    assert.deepStrictEqual([o.scrolled.active, o.scrolled.first], [16, 'Question 21'], 'active follows message 37 inside the same window');
-    assert.strictEqual(o.scrolled.railMoved, 0, 'the rail itself never pages');
-    assert.strictEqual(o.slid.count, 20);
-    assert.strictEqual(o.slid.current, 'Question 12', `window follows the current message: ${JSON.stringify(o.slid)}`);
+    assert.strictEqual(o.all.size, 40, `every question has a place in the list: ${JSON.stringify(o.all)}`);
+    assert(o.all.rendered < 20 && o.all.ordered, `only the rows near the visible part of the list are rendered, in order: ${JSON.stringify(o.all)}`);
+    assert.deepStrictEqual([o.all.current, o.all.tabStops], [[40], [40]], 'bottom of the conversation marks the last message, which is the Tab stop');
+    assert(o.all.inside && o.all.width === 24, `the collapsed rail is 24 px wide inside its bounds: ${JSON.stringify(o.all)}`);
+    assert.deepStrictEqual([o.early, o.open], ['closed', 'open'], 'the panel opens only after the pointer rests');
+    assert(o.target, 'the open panel shows question 33 near the current one');
+    near(o.jump.top, 16, 'a click jumps to the question', 2);
+    assert.deepStrictEqual(o.jump.current, [33]);
+    assert.strictEqual(o.closed, 'closed', 'leaving closes the panel');
+    assert.deepStrictEqual(o.slid.current, [12], `the current question follows the scroll: ${JSON.stringify(o.slid)}`);
+    assert(o.slid.shown && o.slid.rendered < 20, `the collapsed list follows the current question: ${JSON.stringify(o.slid)}`);
+    assert.strictEqual(o.slid.railMoved, 0, 'the rail itself never pages');
     assert(o.olderBefore, 'earlier-messages marker shows away from the top');
     assert.strictEqual(o.olderScrolled, 0, 'marker scrolls to the beginning');
     assert.strictEqual(o.olderAfter, false, 'marker hides once the top is stable');
-    assert.deepStrictEqual(o.prepended, { count: 20, older: true }, 'a prepended batch re-enables the marker');
+    assert.deepStrictEqual(o.prepended, { size: 41, older: true }, 'a prepended batch joins the list and re-enables the marker');
     assert.strictEqual(o.destroyed, 0);
 
     const virtual = `<!doctype html><html><head><meta charset="utf-8"><style>
@@ -703,13 +702,12 @@
                     q('#win').style.top = first * 400 + 'px';
                     q('#win').innerHTML = Array.from({ length:last - first + 1 }, (_, i) => first + i)
                         .map(i => '<div class="item" data-turn-key="k' + i + '"><div class="bubble">Question ' + i + '</div></div>').join('');
-                    nav.update({ turns:qa('.bubble').map(element => ({ element, text:element.textContent,
-                        key:element.closest('[data-turn-key]').getAttribute('data-turn-key') })), scrollRoot:pane, bounds });
+                    nav.update({ turns:qa('.bubble').map(element => ({ element, text:element.textContent, attachments:[],
+                        key:element.closest('[data-turn-key]').getAttribute('data-turn-key') })), scrollRoot:pane, bounds, scrollInset:16, container:null, contentRight:0 });
                 }
-                nav = widerMessageNavigation.create({ labels:{ rail:'Nav', message:(n, t) => n + '/' + t, attachment:'Att', older:'Earlier' },
-                    topInset:() => 16, onStale:() => render() });
+                nav = widerMessageNavigation.create({ onStale:() => render() });
                 const ticks = () => qa('.wg-nav-tick');
-                const text = i => ticks()[i].getAttribute('aria-label').split(': ')[1];
+                const text = i => ticks()[i].querySelector('.wg-nav-line').textContent;
                 const out = {};
                 pane.scrollTop = pane.scrollHeight;
                 render();
@@ -722,10 +720,10 @@
                     await wait(150);
                 }
                 const labels = ticks().map((b, i) => text(i));
-                out.scrolled = { mounted:qa('.bubble').length, ticks:labels.length, first:labels[0], last:labels[labels.length - 1],
+                out.scrolled = { mounted:qa('.bubble').length, ticks:labels.length, size:+q('.wg-nav-row').getAttribute('aria-setsize'), first:labels[0], last:labels[labels.length - 1],
                     ordered:labels.every((l, i) => i === 0 || +l.split(' ')[1] > +labels[i - 1].split(' ')[1]),
                     current:text(ticks().findIndex(b => b.hasAttribute('aria-current'))) };
-                const targetIndex = labels.length - 1;
+                const targetIndex = labels.findLastIndex(l => +l.split(' ')[1] <= 50);
                 const targetText = labels[targetIndex];
                 out.targetMountedBefore = qa('.bubble').some(b => b.textContent === targetText);
                 ticks()[targetIndex].click();
@@ -740,8 +738,8 @@
         `)}</body></html>`;
     const v = run('virtual', virtual);
     assert(v.initial.mounted < 6 && v.initial.ticks === v.initial.mounted, `only mounted turns at first: ${JSON.stringify(v.initial)}`);
-    assert(v.scrolled.mounted < 6 && v.scrolled.ticks === 20 && v.scrolled.ordered,
-        `remembered unmounted turns keep ticks, capped at 20 and ordered: ${JSON.stringify(v.scrolled)}`);
+    assert(v.scrolled.mounted < 6 && v.scrolled.size >= 26 && v.scrolled.ticks < v.scrolled.size && v.scrolled.ordered,
+        `remembered unmounted turns stay in the list, only nearby rows render, in order: ${JSON.stringify(v.scrolled)}`);
     assert.strictEqual(v.scrolled.current, 'Question 31');
     assert.strictEqual(v.targetMountedBefore, false, 'the clicked tick belongs to an unmounted turn');
     assert(v.relocated.mounted && Math.abs(v.relocated.top - 16) <= 2 && v.relocated.current === v.relocated.text,
@@ -760,12 +758,13 @@
         near(row.inline, row.p, 'Gemini inline code follows its paragraph line height');
         near(row.p, row.manual ? 16 * scale * 1.2 : 26 * 0.892 * scale, 'Gemini prose spacing stays unchanged');
     }
-    assert(g.label.endsWith(': Gemini question 2 sassy'), `preview keeps text once without hidden labels: ${g.label}`);
+    assert.strictEqual(g.label, 'Gemini question 2 sassy', 'the row keeps the question once, without hidden labels');
+    assert(g.longLabel.startsWith('Gemini question 1 sassy long') && g.longLabel.length <= 200, `a long question is capped: ${g.longLabel.length}`);
     near(g.jump.targetTop, 16, 'Gemini jump uses the chat-history scroller', 2);
     near(g.prependJump.targetTop, 16, 'a jump stays on target when earlier messages load during the scroll', 2);
     assert.strictEqual(g.jump.collapsed, true, 'collapsed long message is not expanded');
-    assert(g.edit.label.endsWith(': Gemini question 3 sassy'), 'editing retains the saved prompt preview');
-    assert(g.edit.saved.endsWith(': Saved Gemini question'), 'saving replaces the remembered prompt preview');
+    assert.strictEqual(g.edit.label, 'Gemini question 3 sassy', 'editing retains the saved prompt preview');
+    assert.strictEqual(g.edit.saved, 'Saved Gemini question', 'saving replaces the remembered prompt preview');
     assert(/^min\(100vw, \d+px\)$/.test(g.gutter.width), `Gemini caps width for the rail: ${g.gutter.width}`);
     assert(g.gutter.railLeft >= g.gutter.columnRight - 0.5, `rail clears the column: ${JSON.stringify(g.gutter)}`);
     assert.deepStrictEqual(g.off, { rail: 0, navigation: 'off', width: '100vw' }, 'navigation off removes the rail and releases the gutter');

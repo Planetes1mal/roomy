@@ -26,7 +26,7 @@
     assert(selected.length, `no fixture for ${requested.join(', ')}`);
 
     const sharedScripts = ['src/content/globals.ts'];
-    const sharedStyles = ['src/content/message-navigation.css', ...registry.CORE_CSS];
+    const sharedStyles = ['src/content/timeline.css', ...registry.CORE_CSS];
     const { bundleScript, bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
 
     const harness = id => `
@@ -159,7 +159,7 @@
                     qa('.wg-nav-tick')[0].focus();
                     q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowDown', bubbles:true }));
                     out.keyboard = { focused:qa('.wg-nav-tick').indexOf(document.activeElement), tabbable:qa('.wg-nav-tick').filter(b => b.tabIndex === 0).length,
-                        preview:!q('.wg-nav-preview').hidden };
+                        open:q('.wg-nav').dataset.state === 'open' };
                     document.activeElement.blur();
                     await width({ chatWidthSetting:{ value:100, unit:'percent' } });
                     status();
@@ -396,7 +396,7 @@
             assert.strictEqual(r.jump.current, 1);
             assert.strictEqual(r.keyboard.focused, 1, label('ArrowDown moves focus within the rail'));
             assert.strictEqual(r.keyboard.tabbable, 1, label('one Tab stop'));
-            assert.strictEqual(r.keyboard.preview, true);
+            assert.strictEqual(r.keyboard.open, true, label('keyboard focus opens the Timeline panel'));
             assert(parseFloat(r.gutter.value) > 0, label(`100% width reserves a gutter: ${JSON.stringify(r.gutter)}`));
             assert.strictEqual(r.gutter.visible, 1, label('rail stays visible at 100% width'));
             assert(r.gutter.railRight <= r.gutter.paneRight + 0.5 && r.gutter.railLeft >= r.gutter.contentRight - 0.5,

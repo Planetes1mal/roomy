@@ -23,9 +23,9 @@
             const elements = [...new Set([...surface.column.querySelectorAll(reading.USER_BUBBLE)].map(reading.outerBubble))];
             return elements.filter(element => element && !ctx.isExcluded(element)).map(element => {
                 const textNode = site.turnText ? element.querySelector(site.turnText) : null;
-                const text = (textNode || element).textContent.replace(/\s+/g, ' ').trim();
+                const text = (textNode || element).textContent;
                 const key = site.turnKey ? site.turnKey(element, ctx) : null;
-                return key ? { element, text, key } : { element, text };
+                return { element, text, key: key || null, attachments: [] };
             });
         }
 
@@ -73,24 +73,10 @@
                 navigation = null;
                 return;
             }
-            const current = turns();
-            const paneBounds = bounds();
-            const fits = paneBounds.right - contentRight() >= railWidth() - 1;
-            if (!navigation) {
-                navigation = window.widerMessageNavigation.create({
-                    labels: {
-                        rail: chrome.i18n.getMessage('navigationLabel') || 'Message navigation',
-                        message: (n, total) => (chrome.i18n.getMessage('navigationMessage') || 'Message {n} of {total}')
-                            .replace('{n}', n).replace('{total}', total),
-                        attachment: chrome.i18n.getMessage('navigationAttachment') || 'Attachment',
-                        older: chrome.i18n.getMessage('navigationEarlier') || 'Earlier messages'
-                    },
-                    topInset: () => ctx.resolve(site.navigation.scrollInset, ctx.surface, ctx),
-                    onStale: queue
-                });
-            }
-            const container = ctx.surface.navigationContainer || null;
-            navigation.update(fits ? { turns: current, scrollRoot: ctx.surface.scroll, bounds: paneBounds, container } : null);
+            if (!navigation) navigation = window.widerMessageNavigation.create({ onStale: queue });
+            navigation.update({ turns: turns(), scrollRoot: ctx.surface.scroll, bounds: bounds(),
+                scrollInset: ctx.resolve(site.navigation.scrollInset, ctx.surface, ctx),
+                container: ctx.surface.navigationContainer || null, contentRight: contentRight() });
         }
 
         function queue() {

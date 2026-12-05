@@ -1,4 +1,4 @@
-export type Capability = 'width' | 'navigation' | 'reading' | 'userFullWidth' | 'codeWrap';
+export type Capability = 'width' | 'navigation' | 'reading' | 'userFullWidth' | 'codeWrap' | 'dotsTimeline';
 
 interface SiteBase {
     id: string;
@@ -48,14 +48,14 @@ export type SiteContentScript = {
     loadedFlag: string;
 };
 
-const SHARED_JS = ['src/content/globals.ts', 'src/content/message-navigation.js'];
-const SHARED_CSS = ['src/content/message-navigation.css'];
+const SHARED_JS = ['src/content/globals.ts', 'src/content/timeline-bridge.ts'];
+const SHARED_CSS = ['src/content/timeline.css'];
 export const CORE_JS = ['src/content/core/runtime.js', 'src/content/core/width.js', 'src/content/core/reading.js',
     'src/content/core/navigation.js'];
 export const CORE_CSS = ['src/content/core/core.css'];
 export const CORE_LOADED_FLAG = 'widerCoreContentLoaded';
 export const CORE_TAKEOVER_EVENT = 'wider-core-takeover';
-export const CAPABILITIES: Capability[] = ['width', 'navigation', 'reading', 'userFullWidth', 'codeWrap'];
+export const CAPABILITIES: Capability[] = ['width', 'navigation', 'reading', 'userFullWidth', 'codeWrap', 'dotsTimeline'];
 
 export const SITES: Site[] = [
     {
@@ -84,7 +84,7 @@ export const SITES: Site[] = [
         since: '3.0.0',
         runtime: 'legacy',
         storage: 'default',
-        capabilities: ['width', 'navigation', 'reading', 'userFullWidth'],
+        capabilities: ['width', 'navigation', 'reading', 'userFullWidth', 'dotsTimeline'],
         legacy: {
             js: [...SHARED_JS, 'src/content/chatgpt-content.js'],
             css: [...SHARED_CSS, 'src/content/chatgpt-content.css'],

@@ -76,13 +76,14 @@ for (const site of sites) {
         assert.ok(modules.includes(site.adapter.ts) && modules.includes('src/content/runtime/boot.ts'), `${site.id}: the bundle boots the runtime with its adapter`);
         assert.deepStrictEqual(modules.filter(module => module.startsWith('src/content/sites/')), [site.adapter.ts], `${site.id}: one site module per bundle`);
         assert.ok(!modules.some(module => module.startsWith('src/content/core/') || module === 'src/content/globals.ts' ||
-            module === 'src/content/message-navigation.js'), `${site.id}: the bundle does not load the 3.4.2 core`);
+            module === 'src/content/timeline-bridge.ts'), `${site.id}: the bundle does not load the legacy core or its Timeline bridge`);
         assert.ok(bundle.includes(`"${registry.CORE_LOADED_FLAG}"`) && bundle.includes(`"${registry.CORE_TAKEOVER_EVENT}"`),
             `${site.id}: the runtime keeps the 3.4.2 core loaded flag and takeover event`);
     } else {
         assert.deepStrictEqual(plain(sources.js.slice(0, 1)), ['src/content/globals.ts'], `${site.id}: the registry and settings globals load first`);
         for (const file of sources.js) assert.ok(source(file), `${site.id}: bundle source ${file} exists`);
-        assert.deepStrictEqual(modules.filter(module => !module.startsWith('src/shared/')), plain(sources.js), `${site.id}: the bundle runs its sources in registry order`);
+        const imported = module => module.startsWith('src/shared/') || module.startsWith('src/ui/') || module.startsWith('src/content/runtime/');
+        assert.deepStrictEqual(modules.filter(module => !imported(module)), plain(sources.js), `${site.id}: the bundle runs its sources in registry order`);
         assert.ok(modules.slice(0, modules.indexOf('src/content/globals.ts')).every(module => module.startsWith('src/shared/')), `${site.id}: shared modules run before the globals entry`);
     }
 }
@@ -128,7 +129,7 @@ assert.strictEqual(registry.forUrl(undefined), null);
 assert.ok(registry.matchesUrl('https://*.example.com/*', 'https://a.b.example.com/x'));
 assert.ok(!registry.matchesUrl('https://*.example.com/*', 'https://example.org/'));
 
-const GLOBAL_KEYS = ['uiLanguage'];
+const GLOBAL_KEYS = ['uiLanguage', 'uiTheme'];
 const geminiTopLevel = utils.getSiteStorageKeys('gemini');
 const syncKeys = [];
 const localKeys = [];

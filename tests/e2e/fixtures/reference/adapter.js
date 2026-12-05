@@ -32,6 +32,8 @@ export default defineAdapter({
     },
     reading: { assistantRoot: selectors.assistantRoot, userBubble: selectors.userBubble },
     turnKey: element => element.getAttribute('data-turn-key'),
+    turnText: '.ask',
+    attachment: '.file',
     rail: { topInset: 56, bottomInset: 8, scrollInset: 72 },
     watch: { markers: selectors.markers, attributes: ['data-conversation', 'data-role', 'data-placement'], timing: 'frame' }
 });

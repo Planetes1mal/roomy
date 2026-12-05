@@ -464,10 +464,10 @@
             .map(element => {
                 const lines = [...element.querySelectorAll('.query-text-line')];
                 const editor = element.querySelector('textarea');
-                const text = lines.length ? lines.map(line => line.textContent).join(' ')
+                const text = lines.length ? lines.map(line => line.textContent).join('\n')
                     : editor ? (geminiPromptPreviews.get(element) ?? editor.value) : '';
                 if (lines.length) geminiPromptPreviews.set(element, text);
-                return { element, text: text.replace(/\s+/g, ' ').trim() };
+                return { element, text, key: null, attachments: [] };
             });
     }
 
@@ -523,19 +523,7 @@
             navigation = null;
             return;
         }
-        if (!navigation) {
-            navigation = window.widerMessageNavigation.create({
-                labels: {
-                    rail: chrome.i18n.getMessage('navigationLabel') || 'Message navigation',
-                    message: (n, total) => (chrome.i18n.getMessage('navigationMessage') || 'Message {n} of {total}')
-                        .replace('{n}', n).replace('{total}', total),
-                    attachment: chrome.i18n.getMessage('navigationAttachment') || 'Attachment',
-                    older: chrome.i18n.getMessage('navigationEarlier') || 'Earlier messages'
-                },
-                topInset: () => 16,
-                onStale: queueNavigation
-            });
-        }
+        if (!navigation) navigation = window.widerMessageNavigation.create({ onStale: queueNavigation });
         const rect = scroller.getBoundingClientRect();
         const left = rect.left + scroller.clientLeft;
         const right = left + scroller.clientWidth;
@@ -544,10 +532,9 @@
         const nativeFree = free() - (navigationGutter.scroller === scroller ? navigationGutter.amount : 0);
         const amount = shown && !widthActive && nativeFree < NAV_GUTTER - 1 ? Math.ceil(NAV_GUTTER - nativeFree) + 1 : 0;
         setNavigationGutter(scroller, amount);
-        const fits = free() >= NAV_GUTTER - 1;
-        navigation.update(shown && fits ? {
-            turns, scrollRoot: scroller,
-            bounds: { left, right, top: rect.top + scroller.clientTop + 16, bottom: rect.bottom - 8 }
+        navigation.update(shown ? {
+            turns, scrollRoot: scroller, bounds: { left, right, top: rect.top + scroller.clientTop + 16, bottom: rect.bottom - 8 },
+            scrollInset: 16, container: null, contentRight: right - free()
         } : null);
     }
 

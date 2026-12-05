@@ -66,7 +66,7 @@ export type ReadingProfile = {
 };
 
 export type RailInsets = { readonly topInset: number; readonly bottomInset: number; readonly scrollInset: number };
-export type Turn = { readonly element: Element; readonly text: string; readonly key?: string };
+export type Turn = { readonly element: Element; readonly key: string | null; readonly text: string; readonly attachments: readonly string[] };
 
 export type SiteContext = {
     readonly settings: SiteSettings;
@@ -105,6 +105,7 @@ export type SiteAdapter = {
     turns?(surface: ChatSurface): Turn[];
     turnKey?(element: Element): string | null;
     readonly turnText?: string;
+    readonly attachment?: string;
     readonly watch: Watch;
     readonly effects?: readonly Effect<unknown, unknown>[];
 };

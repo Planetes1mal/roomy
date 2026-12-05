@@ -7,6 +7,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = '455cc2a';
 const SCOPE = 'tests/e2e/';
 const SUITES_REWRITTEN_FOR_POPUP_REDESIGN = new Set(['tests/e2e/popup-sites.js', 'tests/e2e/popup-language.js', 'tests/e2e/package-load.js']);
+const SUITES_REWRITTEN_FOR_TIMELINE_PANEL = new Set(['tests/e2e/navigation-surfaces.js']);
+const SKIPPED = new Set([...SUITES_REWRITTEN_FOR_POPUP_REDESIGN, ...SUITES_REWRITTEN_FOR_TIMELINE_PANEL]);
 const NUMBER = /(?<![\w$])(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/gi;
 
 function git(args: string[]): string {
@@ -20,7 +22,7 @@ function counts(text: string): Map<string, number> {
 }
 
 export function compareTestNumbers(): string[] {
-    const files = git(['ls-tree', '-r', '--name-only', BASE, SCOPE]).split('\n').filter(file => file && !SUITES_REWRITTEN_FOR_POPUP_REDESIGN.has(file));
+    const files = git(['ls-tree', '-r', '--name-only', BASE, SCOPE]).split('\n').filter(file => file && !SKIPPED.has(file));
     const problems: string[] = [];
     for (const file of files) {
         if (!existsSync(join(root, file))) {
@@ -47,5 +49,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
         process.exit(1);
     }
     console.log(`every numeric literal held at ${BASE} under ${SCOPE} is still present (new cases may add numbers); ` +
-        `the popup redesign rewrote and skips ${[...SUITES_REWRITTEN_FOR_POPUP_REDESIGN].join(', ')}`);
+        `the popup redesign rewrote and skips ${[...SUITES_REWRITTEN_FOR_POPUP_REDESIGN].join(', ')}; ` +
+        `the Timeline panel replaced the magnified 20-tick rail and its two-line preview, whose numbers lived in ${[...SUITES_REWRITTEN_FOR_TIMELINE_PANEL].join(', ')}`);
 }

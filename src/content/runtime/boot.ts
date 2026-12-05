@@ -5,7 +5,7 @@ import { PROTOCOL_VERSION } from '../../shared/protocol.ts';
 import { CORE_LOADED_FLAG, CORE_TAKEOVER_EVENT, get as siteById, hasCapability } from '../../shared/sites.ts';
 import { isPlaced, widthOwners, type ChatSurface, type SiteAdapter, type SiteContext, type Surface, type Turn } from './adapter.ts';
 import type { AttributePlan, Writes } from './ledger.ts';
-import { createRail, MIN_TURNS, RAIL_WIDTH, type Rail, type RailSource } from './rail.ts';
+import { createTimeline, MIN_TURNS, type Timeline } from './timeline.ts';
 import { createReading, fullPaths, readingRules, type ReadingPlan } from './reading.ts';
 import type { Reads } from './reads.ts';
 import { createScheduler, type Batch, type FrameReason, type Intake, type Scheduler } from './scheduler.ts';
@@ -64,7 +64,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     let discovered = false;
     let siteActive = false;
     let width: WidthPlan | null = null;
-    let rail: Rail | null = null;
+    let rail: Timeline | null = null;
     let retired = false;
     let started = false;
 
@@ -168,23 +168,12 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
                 rail.readScroll(reads);
                 return { rail: { kind: 'paint' }, effects };
             }
-            rail ??= createRail({
-                labels: {
-                    rail: chrome.i18n.getMessage('navigationLabel') || 'Message navigation',
-                    message: (n, total) => (chrome.i18n.getMessage('navigationMessage') || 'Message {n} of {total}')
-                        .replace('{n}', String(n)).replace('{total}', String(total)),
-                    attachment: chrome.i18n.getMessage('navigationAttachment') || 'Attachment',
-                    older: chrome.i18n.getMessage('navigationEarlier') || 'Earlier messages'
-                },
-                scrollInset: insets.scrollInset,
+            rail ??= createTimeline({
                 request: reason => scheduler.request(reason),
                 withReads: read => scheduler.withReads(read)
             });
-            const turns = turnsOf(adapter, rules, surface);
-            const bounds = railBounds(reads, surface, insets);
-            const fits = bounds.right - contentRight(reads, rules, surface.column) >= RAIL_WIDTH - 1;
-            const source: RailSource | null = fits ? { turns, scrollRoot: surface.scroll, bounds, container: null } : null;
-            rail.read(source, reads);
+            rail.read({ turns: turnsOf(adapter, rules, surface), scrollRoot: surface.scroll, bounds: railBounds(reads, surface, insets),
+                scrollInset: insets.scrollInset, container: null, contentRight: contentRight(reads, rules, surface.column) }, reads);
             return { rail: { kind: 'paint' }, effects };
         },
         write(plan: { rail: RailPlan; effects: readonly unknown[] }, writes: Writes) {

@@ -3,7 +3,7 @@ import { ATTRIBUTES, CLASSES, VARIABLES } from '../../shared/markers.ts';
 import { getWidthCssValue } from '../../shared/settings.ts';
 import { widthOwners, type ChatSurface, type RailInsets, type SiteAdapter, type Surface, type Turn } from './adapter.ts';
 import type { AttributePlan, Declaration, StylePlan, Writes } from './ledger.ts';
-import { RAIL_WIDTH, type Bounds } from './rail.ts';
+import { RAIL_WIDTH, type Bounds } from './timeline.ts';
 import { isExcluded, outerBubble, type ReadingRules } from './reading.ts';
 import { contentWidth, type Reads } from './reads.ts';
 
@@ -21,6 +21,11 @@ export const DEFAULT_INSETS: RailInsets = { topInset: 56, bottomInset: 8, scroll
 const MESSAGE_SAMPLE = 40;
 const plain = (value: string): Declaration => ({ value, priority: '' });
 
+export function attachmentNames(element: Element, selector: string): string[] {
+    return Array.from(element.querySelectorAll(selector), file => (file.getAttribute('aria-label') || file.getAttribute('title') ||
+        file.getAttribute('alt') || file.textContent).trim()).filter(Boolean);
+}
+
 export function turnsOf(adapter: SiteAdapter, rules: ReadingRules, surface: ChatSurface): Turn[] {
     if (adapter.turns) return adapter.turns(surface).filter(turn => turn.element);
     if (!rules.userBubble) return [];
@@ -29,9 +34,8 @@ export function turnsOf(adapter: SiteAdapter, rules: ReadingRules, surface: Chat
     for (const element of bubbles) {
         if (!element || isExcluded(rules, element)) continue;
         const textNode = adapter.turnText ? element.querySelector(adapter.turnText) : null;
-        const text = (textNode ?? element).textContent.replace(/\s+/g, ' ').trim();
-        const key = adapter.turnKey?.(element) ?? null;
-        turns.push(key ? { element, text, key } : { element, text });
+        turns.push({ element, key: adapter.turnKey?.(element) || null, text: (textNode ?? element).textContent,
+            attachments: adapter.attachment ? attachmentNames(element, adapter.attachment) : [] });
     }
     return turns;
 }
