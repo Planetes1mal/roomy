@@ -41,6 +41,8 @@
         [data-d-table-viewport] { overflow-x:auto; padding-inline:12px; }
         .markdown table { min-width:2400px; }
         button { font:inherit; }
+        [data-wb-header] { font-size:14px; }
+        .ProseMirror { line-height:1.625; }
         [data-copy], [data-table-btn], [data-toolbar] { font-size:13px; }
     </style><style>${read('dist/content/chatgpt.css')}</style></head><body>
         <main><div data-app-action-timeline-scroll style="width:1600px">
@@ -78,6 +80,17 @@
                     <p data-new-p>New structure answer</p>
                     <div><button data-new-copy>Copy</button></div>
                     <pre><code data-new-code>const x = 1;</code></pre>
+                    <div data-testid="chatgpt-writing-block" data-oai-writing-block-surface>
+                        <header data-wb-header><span>Email</span></header>
+                        <div class="writing-block-editor"><div class="ProseMirror" contenteditable="true" role="textbox" data-wb-editor>
+                            <p data-wb-p>Writing block paragraph</p><p>Second writing block paragraph</p>
+                        </div></div>
+                    </div>
+                    <div data-testid="chatgpt-writing-block" data-oai-writing-block-surface>
+                        <div inert class="wb-preview"><div class="writing-block-editor">
+                            <div class="ProseMirror" contenteditable="false" role="textbox"><p data-wb-preview>Collapsed preview paragraph</p></div>
+                        </div></div>
+                    </div>
                 </div></section>
             </div>
             <div data-pip-obstacle="thread-footer" class="max-w-(--thread-body-max-width)">
@@ -115,6 +128,8 @@
                 newP:px('[data-new-p]','fontSize'), newUser:px('[data-new-user]','fontSize'),
                 newCode:px('[data-new-code]','fontSize'), newCopy:px('[data-new-copy]','fontSize'),
                 newBubble:q('[data-new-bubble]').getBoundingClientRect().width,
+                wbP:px('[data-wb-p]','fontSize'), wbLine:px('[data-wb-p]','lineHeight'), wbPreview:px('[data-wb-preview]','fontSize'),
+                wbHeader:px('[data-wb-header] span','fontSize'),
                 column:q('[data-md]').getBoundingClientRect().width
             });
             window.addEventListener('unhandledrejection', event => {
@@ -123,6 +138,18 @@
                 pre.textContent = JSON.stringify({ error:String(event.reason && event.reason.stack || event.reason) });
                 document.body.appendChild(pre);
             });
+            window.editorRedraws = 0;
+            new MutationObserver(records => {
+                for (const record of records) {
+                    const node = record.target;
+                    if (record.type !== 'attributes' || !node.isConnected || node.matches('[data-wb-editor]')) continue;
+                    window.editorRedraws++;
+                    const fresh = document.createElement(node.localName);
+                    for (const attr of node.attributes) if (!attr.name.startsWith('data-wgc') && attr.name !== 'style') fresh.setAttribute(attr.name, attr.value);
+                    fresh.append(...node.childNodes);
+                    node.replaceWith(fresh);
+                }
+            }).observe(document.querySelector('[data-wb-editor]'), { attributes:true, subtree:true });
             window.addEventListener('load', async () => {
                 await frames();
                 const out = {};
@@ -193,6 +220,7 @@
                 await save('chatgptEnabled', true);
                 out.resumed = snapshot();
                 window.deliver({ action:'getLayoutStatus' }, {}, r => { out.status = r; });
+                out.editorRedraws = window.editorRedraws;
                 q('[data-thread-user-message-navigation-content]').innerHTML = '<div><div>Unknown message layout</div></div>';
                 window.deliver({ action:'getLayoutStatus' }, {}, r => { out.unknownStatus = r; });
 
@@ -228,6 +256,12 @@
         near(r.font[key], n[key] * 1.25, `font ${key}`);
     }
     near(r.font.newCopy, n.newCopy, 'new-structure copy button stays native');
+    near(r.font.wbP, n.wbP * 1.25, 'writing block text follows the text size');
+    near(r.font.wbLine, n.wbLine * 1.25, 'writing block lines keep their native ratio');
+    near(r.font.wbPreview, n.wbPreview * 1.25, 'collapsed writing block preview follows the text size');
+    near(r.font.wbHeader, n.wbHeader, 'writing block title stays native');
+    assert.strictEqual(r.editorRedraws, 0, 'Roomy never touches nodes inside an editor, so the editor never redraws them');
+    near(r.paused.wbP, n.wbP, 'pause restores writing block text');
     near(r.font.inline, r.font.p * 0.875, 'inline code keeps its em ratio');
     near(r.font.katex, r.font.p * 1.21, 'math scales only through its text context');
     near(r.font.preLine, n.preLine * 1.25, 'code line height scales with font only');

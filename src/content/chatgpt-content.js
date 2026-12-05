@@ -24,7 +24,8 @@
         '[data-message-author-role="user"] .whitespace-pre-wrap, article.message-row.self .message-surface > .message-bubble)';
     const MESSAGE_ROOT = `:is(${ASSISTANT_ROOT}, ${USER_BUBBLE})`;
     const BLOCK_CODE = '[data-markdown-copy="code-block"] code';
-    const FONT_TARGET = `p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre code, ${BLOCK_CODE}`;
+    const WRITING_EDITOR = '[data-testid="chatgpt-writing-block"] [contenteditable]';
+    const FONT_TARGET = `p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre code, ${BLOCK_CODE}, ${WRITING_EDITOR}`;
     const PROSE_LINE = 'p, li, h1, h2, h3, h4, h5, h6, blockquote';
     const FIXED_LINE = `pre, td, th, ${BLOCK_CODE}`;
     const BLOCK_SPACING = 'p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, hr';
@@ -104,7 +105,7 @@
 
     function isExcluded(node) {
         const hit = node.closest(READING_EXCLUDED);
-        if (hit && hit.matches('button[data-user-message-bubble]')) {
+        if (hit && (hit.matches('button[data-user-message-bubble]') || (hit === node && hit.matches(WRITING_EDITOR)))) {
             return Boolean(hit.parentElement) && isExcluded(hit.parentElement);
         }
         return Boolean(hit) && !(surface.kind === 'quickChat' && hit === surface.host);
