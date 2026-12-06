@@ -8,8 +8,7 @@ Roomy 是一款 Chrome 擴充功能，可以加寬 AI 聊天網站的對話區�
 [![GitHub Release 3.4.2](https://img.shields.io/badge/release-v3.4.2-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v3.4.2)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
-<!-- 主視覺圖片位置。彈出視窗和時間軸的設計定案後，在這裡放上正式圖片。 -->
-> **圖片待補。** 同一段對話在 Roomy 加寬前後的對照。
+![Roomy 加寬前後的同一段 ChatGPT 對話](../images/hero.png)
 
 ## 功能
 
@@ -64,7 +63,7 @@ Roomy 只會在你允許的網站上讀取和調整網頁。Gemini 的存取權�
 
 時間軸會讀取你自己傳送的訊息文字，在同一個頁面上顯示預覽。Roomy 不會儲存或傳送這些文字。
 
-各項權限的用途請參閱[隱私權政策](../PRIVACY.md)。
+各項權限的用途請參閱[隱私權政策](https://planetes1mal.github.io/roomy/?lang=zh-TW#/privacy)。
 
 ## 說明與回報問題
 

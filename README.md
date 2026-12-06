@@ -8,8 +8,7 @@ Roomy is a Chrome extension that widens the conversation on AI chat sites and se
 [![GitHub Release 3.4.2](https://img.shields.io/badge/release-v3.4.2-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v3.4.2)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
-<!-- Hero image slot. Add the final image here after the popup and Timeline designs are final. -->
-> **Image placeholder.** A conversation before and after Roomy widens it.
+![The same ChatGPT conversation before and after Roomy widens it](./docs/images/hero.png)
 
 ## What Roomy does
 
@@ -64,7 +63,7 @@ Roomy reads and changes pages only on the sites that you allow. Gemini access co
 
 The Timeline reads the text of your own messages to show previews on the same page. Roomy does not save or send that text.
 
-The [privacy policy](./docs/PRIVACY.md) lists each permission and what Roomy uses it for.
+The [privacy policy](https://planetes1mal.github.io/roomy/?lang=en#/privacy) lists each permission and what Roomy uses it for.
 
 ## Help and feedback
 
