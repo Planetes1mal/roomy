@@ -23,9 +23,13 @@ export type ReadingRules = {
     readonly target: string;
     readonly excluded: string;
     readonly fullWidthBoundary: string | null;
+    readonly fullWidthActions: string | null;
+    readonly exclusion: Exclusion | null;
 };
 
-export function readingRules(profile: ReadingProfile | undefined): ReadingRules {
+export type Exclusion = (node: Element, hit: Element) => boolean | Element;
+
+export function readingRules(profile: ReadingProfile | undefined, exclusion: Exclusion | null = null): ReadingRules {
     const assistantRoot = profile?.assistantRoot ?? null;
     const userBubble = profile?.userBubble ?? null;
     const roots = join(assistantRoot, userBubble);
@@ -35,12 +39,20 @@ export function readingRules(profile: ReadingProfile | undefined): ReadingRules 
         assistantRoot, userBubble, messageRoot: roots ? `:is(${roots})` : null, fontTarget, fixedLine,
         target: join(fontTarget, fixedLine, BLOCK_SPACING),
         excluded: join(OVERLAY, profile?.exclude, BASE_EXCLUDED),
-        fullWidthBoundary: profile?.fullWidthBoundary ?? null
+        fullWidthBoundary: profile?.fullWidthBoundary ?? null,
+        fullWidthActions: profile?.fullWidthActions ?? null,
+        exclusion
     };
 }
 
 export function isExcluded(rules: ReadingRules, node: Element): boolean {
-    return node.closest(rules.excluded) !== null;
+    for (let current = node; ;) {
+        const hit = current.closest(rules.excluded);
+        if (!hit) return false;
+        const verdict = rules.exclusion ? rules.exclusion(current, hit) : true;
+        if (typeof verdict === 'boolean') return verdict;
+        current = verdict;
+    }
 }
 
 export function outerBubble(rules: ReadingRules, node: Element): Element | null {
@@ -50,7 +62,7 @@ export function outerBubble(rules: ReadingRules, node: Element): Element | null 
     return bubble;
 }
 
-type NodeMarks = { readonly element: HTMLElement; readonly styles: Map<string, Declaration>; readonly attributes: Map<string, string> };
+export type NodeMarks = { readonly element: HTMLElement; readonly styles: Map<string, Declaration>; readonly attributes: Map<string, string> };
 
 export type ReadingPlan =
     | { readonly kind: 'none' }
@@ -72,7 +84,7 @@ export type ReadingInput = {
 
 const plain = (value: string): Declaration => ({ value, priority: '' });
 
-function tokensFor(settings: SiteSettings): string | null {
+export function tokensFor(settings: SiteSettings): string | null {
     const progress = settings.messageCompactness / 100;
     const tokens: string[] = [];
     if (settings.messageFontSize !== 100) tokens.push('font');
@@ -82,7 +94,7 @@ function tokensFor(settings: SiteSettings): string | null {
     return tokens.length ? tokens.join(' ') : null;
 }
 
-function rootVariables(settings: SiteSettings): Map<string, Declaration> {
+export function rootVariables(settings: SiteSettings): Map<string, Declaration> {
     const progress = settings.messageCompactness / 100;
     return new Map([
         [VARIABLES.fontScale, plain(String(settings.messageFontSize / 100))],
@@ -233,32 +245,38 @@ export function createReading(rules: ReadingRules) {
             };
         },
         write(plan: ReadingPlan, writes: Writes) {
-            const root = document.documentElement;
-            if (plan.kind === 'none') return;
             if (plan.kind === 'stop') {
                 scope = null;
                 active = false;
                 applied = null;
                 tokens = null;
                 measured = new WeakSet();
-                writes.attribute(root, ATTRIBUTES.reading, null);
-                writes.attribute(root, ATTRIBUTES.full, null);
-                writes.release('readingRoot');
-                writes.release('reading');
-                return;
             }
-            if (plan.reset) writes.release('reading');
-            if (plan.marks.length) {
-                writes.styles('reading', new Map(plan.marks.filter(mark => mark.styles.size).map(mark => [mark.element, mark.styles])), 'keep');
-                writes.attributes('reading', new Map(plan.marks.map(mark => [mark.element, mark.attributes])), 'keep');
-            }
-            if (plan.root) {
-                writes.styles('readingRoot', new Map([[root, plan.root.variables]]));
-                writes.attribute(root, ATTRIBUTES.reading, plan.root.tokens);
-                writes.attribute(root, ATTRIBUTES.full, plan.root.full ? '' : null);
-            }
+            writeReading(plan, writes);
         }
     };
+}
+
+export function writeReading(plan: ReadingPlan, writes: Writes) {
+    const root = document.documentElement;
+    if (plan.kind === 'none') return;
+    if (plan.kind === 'stop') {
+        writes.attribute(root, ATTRIBUTES.reading, null);
+        writes.attribute(root, ATTRIBUTES.full, null);
+        writes.release('readingRoot');
+        writes.release('reading');
+        return;
+    }
+    if (plan.reset) writes.release('reading');
+    if (plan.marks.length) {
+        writes.styles('reading', new Map(plan.marks.filter(mark => mark.styles.size).map(mark => [mark.element, mark.styles])), 'keep');
+        writes.attributes('reading', new Map(plan.marks.map(mark => [mark.element, mark.attributes])), 'keep');
+    }
+    if (plan.root) {
+        writes.styles('readingRoot', new Map([[root, plan.root.variables]]));
+        writes.attribute(root, ATTRIBUTES.reading, plan.root.tokens);
+        writes.attribute(root, ATTRIBUTES.full, plan.root.full ? '' : null);
+    }
 }
 
 export function fullPaths(reads: Reads, rules: ReadingRules, column: Element, columnWidth: number,
@@ -286,7 +304,10 @@ export function fullPaths(reads: Reads, rules: ReadingRules, column: Element, co
             path.push(element);
         }
         if (!reached) continue;
-        for (const element of path) paths.set(element, new Map([[ATTRIBUTES.fullPath, element === bubble ? 'bubble' : '']]));
+        for (const element of path) {
+            const label = element === bubble ? 'bubble' : rules.fullWidthActions && element.matches(rules.fullWidthActions) ? 'actions' : '';
+            paths.set(element, new Map([[ATTRIBUTES.fullPath, label]]));
+        }
     }
     return paths;
 }

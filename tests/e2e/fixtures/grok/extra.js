@@ -81,3 +81,5 @@ module.exports = {
         assert.ok(out.shareActive.rail && out.shareFull.rail && out.shareFull.railFits, `the share page keeps its Timeline beside the column: ${JSON.stringify(out.shareFull)}`);
     }
 };
+
+module.exports.runMotion = require('./motion.cjs');

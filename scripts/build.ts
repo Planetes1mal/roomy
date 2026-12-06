@@ -112,7 +112,7 @@ export function build(): string[] {
     files.push('ui/theme.js');
     for (const site of SITES) {
         const sources = getBundleSources(site.id)!;
-        emit(`content/${site.id}.js`, bundleScript(sources.runtime === 'core' ? runtimeEntry(sources.adapter) : sources.js));
+        emit(`content/${site.id}.js`, bundleScript(runtimeEntry(sources.adapter)));
         emit(`content/${site.id}.css`, bundleStyle(sources.css));
         files.push(`content/${site.id}.js`, `content/${site.id}.css`);
     }

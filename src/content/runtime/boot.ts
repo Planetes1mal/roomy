@@ -1,15 +1,16 @@
-import { getSiteKeys, getSiteStorageKeys, getSiteWidthStoragePayload, normalizeSiteSettings, normalizeSiteWidthSettings,
-    type SiteSettings } from '../../shared/codecs.ts';
-import { ATTRIBUTES, CLASSES, LEGACY } from '../../shared/markers.ts';
+import { getContentMessagePatch, getSiteKeys, getStorageChangePatch, getSiteStorageKeys, getSiteWidthStoragePayload, normalizeSiteSettings,
+    normalizeSiteWidthSettings, type SiteSettings } from '../../shared/codecs.ts';
+import { ATTRIBUTES, CLASSES, LEGACY, type LegacyMarkers } from '../../shared/markers.ts';
 import { PROTOCOL_VERSION } from '../../shared/protocol.ts';
-import { CORE_LOADED_FLAG, CORE_TAKEOVER_EVENT, get as siteById, hasCapability } from '../../shared/sites.ts';
-import { isPlaced, widthOwners, type ChatSurface, type SiteAdapter, type SiteContext, type Surface, type Turn } from './adapter.ts';
+import { CORE_LOADED_FLAG, CORE_TAKEOVER_EVENT, LEGACY_TAKEOVER_EVENTS, get as siteById, hasCapability } from '../../shared/sites.ts';
+import { isPlaced, widthOwners, widthSupported, type ChatSurface, type LayoutStatus, type SiteAdapter, type SiteContext, type Surface,
+    type Turn } from './adapter.ts';
 import type { AttributePlan, Writes } from './ledger.ts';
 import { createTimeline, MIN_TURNS, type Timeline } from './timeline.ts';
 import { createReading, fullPaths, readingRules, type ReadingPlan } from './reading.ts';
 import type { Reads } from './reads.ts';
 import { createScheduler, type Batch, type FrameReason, type Intake, type Scheduler } from './scheduler.ts';
-import { contentRight, DEFAULT_INSETS, planWidth, railBounds, turnsOf, writeWidth, type WidthPlan } from './width.ts';
+import { contentRight, DEFAULT_INSETS, planWidth, railBounds, turnsOf, writeWidth, type Held, type WidthPlan } from './width.ts';
 
 export const LOADED_FLAG = CORE_LOADED_FLAG;
 export const TAKEOVER_EVENT = CORE_TAKEOVER_EVENT;
@@ -49,9 +50,11 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     const site = siteById(adapter.id);
     const STORAGE_KEYS = getSiteStorageKeys(adapter.id);
     const KEYS = getSiteKeys(adapter.id);
-    const rules = readingRules(adapter.reading);
-    const insets = adapter.rail ?? DEFAULT_INSETS;
-    const reading = createReading(rules);
+    const exclusion = adapter.isExcluded;
+    const rules = readingRules(adapter.reading, exclusion ? (node, hit) => exclusion(node, hit, surface) : null);
+    const insetsOf = (value: ChatSurface) => value.insets ?? adapter.rail ?? DEFAULT_INSETS;
+    const reading = adapter.engine?.() ?? createReading(rules);
+    const legacy: LegacyMarkers = (LEGACY as Record<string, LegacyMarkers>)[adapter.id] ?? LEGACY.core;
     const listeners = new AbortController();
     const sweepPending = document.readyState !== 'loading';
     let swept = false;
@@ -64,6 +67,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     let discovered = false;
     let siteActive = false;
     let width: WidthPlan | null = null;
+    let held: Held | null = null;
     let rail: Timeline | null = null;
     let retired = false;
     let started = false;
@@ -91,7 +95,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
 
     const chatScroll = (value: Surface): value is ChatSurface & { readonly scroll: Element } =>
         value.kind === 'chat' && value.scroll !== null;
-    const railWanted = () => siteActive && settings.navigationEnabled === true && chatScroll(surface);
+    const railWanted = () => siteActive && settings.navigationEnabled === true && chatScroll(surface) && surface.timeline;
 
     function discover(reads: Reads) {
         surface = adapter.discover(reads, ctx);
@@ -106,7 +110,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
 
     function free(reads: Reads): number {
         if (!chatScroll(surface)) return Infinity;
-        return railBounds(reads, surface, insets).right - contentRight(reads, rules, surface.column);
+        return railBounds(reads, surface, insetsOf(surface)).right - contentRight(reads, rules, surface.column);
     }
 
     const first = {
@@ -121,7 +125,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
             if (!light) {
                 const turns = railWanted() && chatScroll(surface) ? turnsOf(adapter, rules, surface).length : 0;
                 nextWidth = planWidth(reads, {
-                    surface, settings, siteActive, railWanted: railWanted() && turns >= MIN_TURNS, free
+                    surface, settings, siteActive, railWanted: railWanted() && turns >= MIN_TURNS, held, free
                 });
                 width = nextWidth;
             }
@@ -141,15 +145,17 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
             const root = document.documentElement;
             if (plan.sweep) {
                 swept = true;
-                writes.sweep(LEGACY.core);
+                writes.sweep(legacy);
             }
             if (plan.site) {
                 if (plan.site.applies) writes.attribute(root, ATTRIBUTES.site, adapter.id);
                 else if (root.getAttribute(ATTRIBUTES.site) === adapter.id) writes.attribute(root, ATTRIBUTES.site, null);
                 writes.toggleClass(root, CLASSES.siteActive, plan.site.active);
+                writes.attribute(root, ATTRIBUTES.codeWrap, plan.site.active && settings.codeWrap ? '' : null);
             }
             if (plan.width) {
                 writeWidth(plan.width, writes);
+                held = plan.width.held;
                 scheduler.observeSize(plan.width.observe);
             }
             reading.write(plan.reading, writes);
@@ -170,10 +176,13 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
             }
             rail ??= createTimeline({
                 request: reason => scheduler.request(reason),
-                withReads: read => scheduler.withReads(read)
+                withReads: read => scheduler.withReads(read),
+                jump: adapter.jump ?? 'smooth'
             });
+            const insets = insetsOf(surface);
             rail.read({ turns: turnsOf(adapter, rules, surface), scrollRoot: surface.scroll, bounds: railBounds(reads, surface, insets),
-                scrollInset: insets.scrollInset, container: null, contentRight: contentRight(reads, rules, surface.column) }, reads);
+                scrollInset: insets.scrollInset, container: surface.container, contentRight: contentRight(reads, rules, surface.column) },
+            reads);
             return { rail: { kind: 'paint' }, effects };
         },
         write(plan: { rail: RailPlan; effects: readonly unknown[] }, writes: Writes) {
@@ -190,11 +199,20 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     };
 
     const markers = adapter.watch.markers;
+    const classes = adapter.watch.classes;
+    const tokens = (value: string | null) => new Set((value ?? '').split(/\s+/).filter(Boolean));
+    const classTouches = (record: MutationRecord) => {
+        const before = tokens(record.oldValue);
+        const after = tokens((record.target as Element).getAttribute('class'));
+        return classes!.some(name => before.has(name) !== after.has(name));
+    };
     const hasMarker = (node: Node) => node instanceof Element && Boolean(markers) &&
         (node.matches(markers) || node.querySelector(markers) !== null);
     const touchesMarker = (record: MutationRecord) => record.type === 'attributes'
-        ? hasMarker(record.target)
+        ? (classes && record.attributeName === 'class' ? classTouches(record) : hasMarker(record.target))
         : [...record.addedNodes].some(hasMarker) || [...record.removedNodes].some(hasMarker);
+    const sealed = (record: MutationRecord) => surface.kind === 'chat' && surface.sealed && record.target !== surface.root &&
+        surface.root.contains(record.target);
     const own = (record: MutationRecord) => {
         const target = record.target instanceof Element ? record.target : record.target.parentElement;
         return Boolean(target?.closest(`[${ATTRIBUTES.own}]`));
@@ -210,7 +228,8 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         const root = surface.kind === 'chat' ? surface.root : null;
         const content = reading.intake(relevant) ||
             (railWanted() && root !== null && relevant.some(record => record.type === 'childList' && root.contains(record.target)));
-        const changed = relevant.some(record => (record.type === 'attributes' && record.attributeName !== 'class') || touchesMarker(record));
+        const changed = relevant.some(record => !sealed(record) &&
+            ((record.type === 'attributes' && record.attributeName !== 'class') || touchesMarker(record)));
         if (changed) {
             const now = adapter.watch.timing === 'beforePaint' && relevant.some(couldChangeSurface);
             return { reason: 'mutation', flush: now };
@@ -226,6 +245,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         listeners.abort();
         scheduler.retire(writes => {
             for (const effect of adapter.effects ?? []) effect.retire?.(writes);
+            if (held) writes.release('gutter');
         });
         rail?.destroy();
         rail = null;
@@ -249,13 +269,13 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         });
     }
 
-    function status() {
+    function status(): LayoutStatus {
         scheduler.flush('status');
         const widthEnabled = settings.widthEnabled !== false;
         const pauseReason = !settings.siteEnabled ? 'site' : !widthEnabled ? 'width' : null;
         const chatSurface = surface.kind === 'chat';
         const nativeOnly = surface.kind === 'notApplicable' || (isPlaced(surface) && surface.width.mode === 'native');
-        const supported = widthOwners(surface).length > 0;
+        const supported = widthSupported(surface);
         const state = !loaded ? 'loading' : pauseReason === 'site' ? 'sitePaused' : pauseReason === 'width' ? 'paused'
             : supported ? 'active' : nativeOnly ? 'notApplicable' : document.readyState === 'loading' ? 'loading' : 'unsupported';
         const messages = reading.hasMessages();
@@ -269,7 +289,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         return {
             site: adapter.id, protocolVersion: PROTOCOL_VERSION,
             siteEnabled: settings.siteEnabled, widthEnabled, enabled: widthEnabled, supported, status: state, pauseReason,
-            surface: { kind: surface.kind },
+            surface: { kind: isPlaced(surface) ? surface.label ?? surface.kind : surface.kind },
             width: { active: widthActive },
             reading: { active: siteActive && messages, status: readingStatus },
             capabilities: {
@@ -289,6 +309,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         const values: Stored = {};
         for (const key of STORAGE_KEYS) if (Object.hasOwn(changes, key)) values[key] = changes[key]?.newValue;
         if (!Object.keys(values).length) return;
+        Object.assign(values, getStorageChangePatch(adapter.id, values, changes));
         ++readToken;
         if (!loaded) {
             Object.assign(pendingChanges, values);
@@ -302,8 +323,18 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     function onMessage(request: unknown, _sender: chrome.runtime.MessageSender, sendResponse: (reply: unknown) => void) {
         if (!contextValid() || retired || !request || typeof request !== 'object') return;
         const message = request as { action?: unknown; enabled?: unknown; ranges?: unknown; setting?: unknown; values?: unknown };
+        const patch = getContentMessagePatch(adapter.id, message);
         if (message.action === 'getLayoutStatus') {
-            sendResponse(status());
+            const full = status();
+            sendResponse(adapter.status ? adapter.status(full, ctx) : full);
+        } else if (patch) {
+            if (loaded) {
+                Object.assign(stored, patch);
+                applySettings();
+            } else {
+                Object.assign(pendingChanges, patch);
+            }
+            sendResponse({ success: true });
         } else if (message.action === 'previewSettings') {
             if (message.values && typeof message.values === 'object') {
                 onStorage(Object.fromEntries(Object.entries(message.values).map(([key, newValue]) => [key, { newValue }])), 'sync');
@@ -335,11 +366,19 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         const navigation = (window as { navigation?: EventTarget }).navigation;
         navigation?.addEventListener('navigatesuccess', () => scheduler.request('navigation'), options);
         addEventListener('popstate', () => scheduler.request('navigation'), options);
+        addEventListener('hashchange', () => scheduler.request('navigation'), options);
         addEventListener('resize', () => scheduler.request('resize'), options);
+        for (const event of adapter.watch.events ?? []) {
+            document.addEventListener(event.type, ({ target }) => {
+                if (event.target && !(target instanceof Element && target.matches(event.target))) return;
+                if (event.delay) setTimeout(() => scheduler.request(event.reason), event.delay);
+                else scheduler.request(event.reason);
+            }, { ...options, capture: true });
+        }
         if (loaded) scheduler.flush('navigation');
     }
 
-    document.dispatchEvent(new Event(TAKEOVER_EVENT));
+    for (const event of [...LEGACY_TAKEOVER_EVENTS, TAKEOVER_EVENT]) document.dispatchEvent(new Event(event));
     document.addEventListener(TAKEOVER_EVENT, retire, { signal: listeners.signal });
     const handle: RuntimeHandle = {
         get retired() {

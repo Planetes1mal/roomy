@@ -74,7 +74,7 @@ To share your settings, click **Settings** in the popup and open **Diagnostics**
 
 New installs start at **1000 px**, **100%** text, **Original** spacing and code wrapping off. The width shortcuts start at 800, 1000, 1200, 1350 and 2000 px, and at 50, 70, 80, 90 and 100%. To change them, click **Edit shortcuts** under **Conversation width**. Existing installs keep their saved settings.
 
-Maintainer references: [settings defaults and normalization](../../src/shared/settings.ts), [Gemini layout rules](../../src/content/gemini-content.css) and [Gemini content behavior](../../src/content/gemini-content.js).
+Maintainer references: [settings defaults and normalization](../../src/shared/settings.ts), [Gemini layout rules](../../src/content/sites/gemini.css) and [Gemini content behavior](../../src/content/sites/gemini.ts).
 
 ## ChatGPT
 

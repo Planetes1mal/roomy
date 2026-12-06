@@ -1,7 +1,7 @@
 import { SITES, get, getStorageKeys, hasCapability, type Site, type StorageKeys } from './sites.ts';
 import {
-    DENSITY_KEYS, READING_KEYS, UNIT_PX, asRecord, getLegacyChatWidth, normalizeReadingSettings, normalizeWidthFields,
-    type ReadingKey, type ReadingSettings, type Stored, type WidthFields
+    DENSITY_KEYS, READING_KEYS, UNIT_PX, asRecord, getLegacyChatWidth, normalizeDensity, normalizeFontSize, normalizeReadingSettings,
+    normalizeWidthFields, type ReadingKey, type ReadingSettings, type Stored, type WidthFields
 } from './settings.ts';
 
 export type Patch = Record<string, unknown>;
@@ -19,6 +19,8 @@ type Codec = {
     readingSource(stored: Stored, keys: StorageKeys): unknown;
     widthPayload(width: WidthFields, keys: StorageKeys): Patch;
     readingPatch(next: ReadingSettings, changed: ReadingKey[], edit: Stored, keys: StorageKeys): Patch;
+    messagePatch(request: Stored): Patch | null;
+    changes(values: Patch, changed: Stored): Patch;
 };
 
 export const SITE_IDS = SITES.map(site => site.id);
@@ -37,6 +39,32 @@ export const CHATGPT_INTRO_KEY = SITE_INTRO_KEYS.chatgpt;
 export const SITE_MATCHES = Object.fromEntries(SITES.map(site => [site.id, [...site.matches]]));
 const GEMINI_WIDTH_KEYS = ['widthEnabled', 'chatWidth', 'chatWidthSetting', 'widthMin', 'widthMax',
     'widthPercentMin', 'widthPercentMax', 'presetsByUnit', 'presets'];
+const RANGE_KEYS = ['widthMin', 'widthMax', 'widthPercentMin', 'widthPercentMax'];
+
+function geminiMessagePatch(request: Stored): Patch | null {
+    const enabled = typeof request.enabled === 'boolean' ? { widthEnabled: request.enabled } : {};
+    switch (request.action) {
+        case 'updateWidthSetting': {
+            const ranges = asRecord(request.ranges) ?? {};
+            return { chatWidthSetting: request.setting, ...Object.fromEntries(RANGE_KEYS.filter(key => Object.hasOwn(ranges, key))
+                .map(key => [key, ranges[key]])), ...enabled };
+        }
+        case 'updateWidth':
+            return { chatWidthSetting: { value: request.width, unit: UNIT_PX } };
+        case 'updateWidthEnabled':
+            return enabled;
+        case 'updateCodeWrap':
+            return { codeWrap: request.enabled === true };
+        case 'updateUserFullWidth':
+            return { userFullWidth: request.enabled === true };
+        case 'updateDensity': {
+            const settings = asRecord(request.settings) ?? {};
+            return { ...normalizeDensity(settings), messageFontSize: normalizeFontSize(settings.messageFontSize) };
+        }
+        default:
+            return null;
+    }
+}
 
 const CODECS: Record<Site['storage'], Codec> = {
     default: {
@@ -44,7 +72,9 @@ const CODECS: Record<Site['storage'], Codec> = {
         widthSource: (stored, keys) => stored[keys.width!],
         readingSource: (stored, keys) => stored[keys.reading!],
         widthPayload: (width, keys) => ({ [keys.width!]: width }),
-        readingPatch: (next, changed, edit, keys) => ({ [keys.reading!]: next })
+        readingPatch: (next, changed, edit, keys) => ({ [keys.reading!]: next }),
+        messagePatch: () => null,
+        changes: values => values
     },
     'gemini-legacy': {
         storageKeys: keys => [keys.enabled, keys.navigation, ...GEMINI_WIDTH_KEYS, ...READING_KEYS, 'codeWrap'],
@@ -61,7 +91,10 @@ const CODECS: Record<Site['storage'], Codec> = {
             const patch: Patch = Object.fromEntries([...keys].map(key => [key, next[key]]));
             if (Object.hasOwn(edit, 'codeWrap')) patch.codeWrap = edit.codeWrap === true;
             return patch;
-        }
+        },
+        messagePatch: geminiMessagePatch,
+        changes: (values, changed) => Object.hasOwn(changed, 'chatWidth') && !Object.hasOwn(changed, 'chatWidthSetting')
+            ? { ...values, chatWidthSetting: { value: asRecord(changed.chatWidth)?.newValue, unit: UNIT_PX } } : values
     }
 };
 
@@ -85,6 +118,15 @@ export function getSiteWidthStoragePayload(settings: unknown, site: string): Pat
 function getReadingSource(stored: unknown, site: string): unknown {
     const source = asRecord(stored) ?? {};
     return codecFor(site).readingSource(source, keysFor(site));
+}
+
+export function getContentMessagePatch(site: string, request: unknown): Patch | null {
+    const record = asRecord(request);
+    return record ? codecFor(site).messagePatch(record) : null;
+}
+
+export function getStorageChangePatch(site: string, values: Patch, changed: Stored): Patch {
+    return codecFor(site).changes(values, changed);
 }
 
 export function dotsTimelineKey(site: string): string {

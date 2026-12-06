@@ -174,9 +174,9 @@
                 let s = status();
                 await wait();
                 out.dots = { surface:s.surface.kind, status:s.status,
-                    owners:qa('[data-wgc-width]').map(el => el.id || el.className.split(' ')[0]),
+                    owners:qa('[data-wgx-width]').map(el => el.id || el.className.split(' ')[0]),
                     font:px('#dots-list .message-row.self p','fontSize'), line:px('#dots-list .message-row.self p','lineHeight'),
-                    hiddenMarked:qa('#ordinary [data-wgc-font]').length, nav:qa('.wg-nav-tick').length,
+                    hiddenMarked:qa('#ordinary [data-wgx-font]').length, nav:qa('.wg-nav-tick').length,
                     code:px('#dots-code','fontSize'), codeLine:px('#dots-code','lineHeight'), codeLabel:px('#code-label','fontSize'),
                     codeScrolls:q('#code-scroll').scrollWidth > q('#code-scroll').clientWidth,
                     navVisible:!q('.wg-nav').hidden, reading:s.capabilities.reading, navigation:s.capabilities.navigation };
@@ -207,7 +207,7 @@
                 composerHost.className = 'composer-wrap';
                 composerHost.firstElementChild.removeAttribute('data-codex-composer-root');
                 s = status();
-                out.dotsComposer = { marked:q('#dots-composer').hasAttribute('data-wgc-width'),
+                out.dotsComposer = { marked:q('#dots-composer').hasAttribute('data-wgx-width'),
                     composer:rect('#dots-composer').width, list:rect('#dots-list').width };
                 await save('chatgptReadingSettings', { messageFontSize:125, userFullWidth:true });
                 const row = q('#dots-list .message-row.self');
@@ -237,7 +237,7 @@
                 const nav = rect('.wg-nav');
                 const list = q('#dots-list');
                 const listStyle = getComputedStyle(list);
-                out.gutter = { value:document.documentElement.style.getPropertyValue('--wg-chatgpt-nav-gutter'),
+                out.gutter = { value:document.documentElement.style.getPropertyValue('--wgx-gutter'),
                     railLeft:nav.left, railRight:nav.right, paneRight:scroller.getBoundingClientRect().right,
                     contentRight:list.getBoundingClientRect().right - parseFloat(listStyle.paddingRight),
                     composer:rect('#dots-composer').width, list:list.getBoundingClientRect().width,
@@ -255,13 +255,13 @@
                 s = status();
                 await wait();
                 out.reply = { surface:s.surface.kind, before:widthBefore, after:list.getBoundingClientRect().width,
-                    owners:qa('[data-wgc-width]').map(el => el.id), width:s.capabilities.width };
+                    owners:qa('[data-wgx-width]').map(el => el.id), width:s.capabilities.width };
                 q('#dots-footer').appendChild(host);
                 q('#reply-panel').setAttribute('hidden-route', '');
                 status();
                 await wait();
                 await save('chatgptMessageNavigationEnabled', false);
-                out.navOff = { gutter:document.documentElement.style.getPropertyValue('--wg-chatgpt-nav-gutter'),
+                out.navOff = { gutter:document.documentElement.style.getPropertyValue('--wgx-gutter'),
                     rail:qa('.wg-nav').length, width:status().capabilities.width };
                 await save('chatgptMessageNavigationEnabled', true);
                 q('.thread-pane').style.cssText = 'width:700px; --thread-content-responsive-max-width:1000px';
@@ -269,14 +269,14 @@
                 s = status();
                 await wait();
                 const offNav = q('.wg-nav') && !q('.wg-nav').hidden ? rect('.wg-nav') : null;
-                out.widthOff = { gutterClass:document.documentElement.classList.contains('wider-chatgpt-nav-gutter'),
-                    activeClass:document.documentElement.classList.contains('wider-chatgpt-width-active'), rail:!!offNav,
+                out.widthOff = { gutterClass:document.documentElement.classList.contains('wider-nav-gutter'),
+                    activeClass:document.documentElement.classList.contains('wider-width-active'), rail:!!offNav,
                     railLeft:offNav && offNav.left, clientRight:scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth,
                     contentRight:list.getBoundingClientRect().right - parseFloat(getComputedStyle(list).paddingRight),
                     list:list.getBoundingClientRect().width, composer:rect('#dots-composer').width, width:s.capabilities.width };
                 await save('chatgptMessageNavigationEnabled', false);
-                out.widthOffNavOff = { gutterClass:document.documentElement.classList.contains('wider-chatgpt-nav-gutter'),
-                    owners:qa('[data-wgc-width]').length };
+                out.widthOffNavOff = { gutterClass:document.documentElement.classList.contains('wider-nav-gutter'),
+                    owners:qa('[data-wgx-width]').length };
                 await save('chatgptMessageNavigationEnabled', true);
                 q('.thread-pane').style.cssText = '';
                 await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } });
@@ -285,8 +285,8 @@
                 s = status();
                 await wait();
                 const root = q('[data-app-action-timeline-scroll]');
-                out.ordinary = { surface:s.surface.kind, owners:qa('[data-wgc-width]').map(el => el.id || el.getAttribute('data-pip-obstacle')),
-                    dotsMarked:qa('#dots [data-wgc-font]').length, font:px('#transcript [data-markdown-text-style] p','fontSize'),
+                out.ordinary = { surface:s.surface.kind, owners:qa('[data-wgx-width]').map(el => el.id || el.getAttribute('data-pip-obstacle')),
+                    dotsMarked:qa('#dots [data-wgx-font]').length, font:px('#transcript [data-markdown-text-style] p','fontSize'),
                     userFont:px('#transcript .whitespace-pre-wrap','fontSize'), nav:qa('.wg-nav-tick').length };
                 qa('.wg-nav-tick')[1].click();
                 await wait(400);
@@ -309,14 +309,14 @@
                 s = status();
                 await wait();
                 out.page = { surface:s.surface.kind, status:s.status, width:s.capabilities.width, reading:s.capabilities.reading,
-                    owners:qa('[data-wgc-width]').length, markers:qa('[data-wgc-font]').length, pageFont:px('#page-p','fontSize'),
+                    owners:qa('[data-wgx-width]').length, markers:qa('[data-wgx-font]').length, pageFont:px('#page-p','fontSize'),
                     rail:qa('.wg-nav').length };
                 q('#quick').removeAttribute('hidden-route');
                 s = status();
                 await wait();
-                out.quick = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgc-width]').length,
+                out.quick = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgx-width]').length,
                     width:s.capabilities.width, reading:s.capabilities.reading, answer:px('#quick-p','fontSize'),
-                    user:px('#quick-user','fontSize'), pageFont:px('#page-p','fontSize'), pageMarked:qa('#page-p[data-wgc-font]').length,
+                    user:px('#quick-user','fontSize'), pageFont:px('#page-p','fontSize'), pageMarked:qa('#page-p[data-wgx-font]').length,
                     hostWidth:rect('#quick').width, rail:!!q('.wg-nav') && !q('.wg-nav').hidden,
                     railInside:!!q('.wg-nav') && rect('.wg-nav').right <= rect('#quick-scroll').right + 0.5 &&
                         rect('.wg-nav').left >= Math.max(...qa('#quick [data-markdown-text-style], #quick [data-user-message-bubble]').map(el => el.getBoundingClientRect().right)) - 0.5,
@@ -351,33 +351,33 @@
                 q('#transcript').removeAttribute('data-thread-user-message-navigation-content');
                 s = status();
                 await wait();
-                out.unknown = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgc-width]').length,
-                    markers:qa('[data-wgc-font]').length, rail:qa('.wg-nav').length };
+                out.unknown = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgx-width]').length,
+                    markers:qa('[data-wgx-font]').length, rail:qa('.wg-nav').length };
                 q('#transcript').setAttribute('data-thread-user-message-navigation-content', '');
                 s = status();
                 await wait();
-                out.recovered = { surface:s.surface.kind, owners:qa('[data-wgc-width]').length, font:px('#transcript [data-markdown-text-style] p','fontSize') };
+                out.recovered = { surface:s.surface.kind, owners:qa('[data-wgx-width]').length, font:px('#transcript [data-markdown-text-style] p','fontSize') };
                 for (const id of ['gpts', 'images']) {
                     show(id);
                     s = status();
                     await wait();
-                    out[id] = { surface:s.surface.kind, status:s.status, width:s.capabilities.width, owners:qa('[data-wgc-width]').length };
+                    out[id] = { surface:s.surface.kind, status:s.status, width:s.capabilities.width, owners:qa('[data-wgx-width]').length };
                 }
                 show('project');
                 s = status();
                 await wait();
-                out.project = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgc-width]').map(el => el.id), composer:rect('#project-form').width };
+                out.project = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgx-width]').map(el => el.id), composer:rect('#project-form').width };
                 await save('chatgptWidthSettings', { widthEnabled:false, chatWidthSetting:{ value:1000, unit:'px' } });
-                out.projectNative = { composer:rect('#project-form').width, owners:qa('[data-wgc-width]').length };
+                out.projectNative = { composer:rect('#project-form').width, owners:qa('[data-wgx-width]').length };
                 await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } });
                 show('ordinary');
                 status();
                 await wait();
                 await save('chatgptEnabled', false);
                 s = status();
-                out.paused = { rail:qa('.wg-nav, .wg-nav-preview').length, owners:qa('[data-wgc-width]').length,
-                    markers:qa('[data-wgc-font], [data-wgc-full-path]').length, navigation:s.capabilities.navigation,
-                    gutter:document.documentElement.style.getPropertyValue('--wg-chatgpt-nav-gutter') };
+                out.paused = { rail:qa('.wg-nav, .wg-nav-preview').length, owners:qa('[data-wgx-width]').length,
+                    markers:qa('[data-wgx-font], [data-wgx-full-path]').length, navigation:s.capabilities.navigation,
+                    gutter:document.documentElement.style.getPropertyValue('--wgx-gutter') };
                 report(out);
             });
         `)}</body></html>`;
@@ -562,10 +562,10 @@
                 await wait();
                 const nav = rect('.wg-nav');
                 out.gutter = { railLeft:nav.left, columnRight:rect('#c1').right,
-                    width:getComputedStyle(document.documentElement).getPropertyValue('--gemini-chat-width').trim() };
+                    width:getComputedStyle(document.documentElement).getPropertyValue('--wgx-fit').trim() };
                 await save('geminiMessageNavigationEnabled', false);
                 out.off = { rail:qa('.wg-nav').length, navigation:status().capabilities?.navigation,
-                    width:getComputedStyle(document.documentElement).getPropertyValue('--gemini-chat-width').trim() };
+                    width:getComputedStyle(document.documentElement).getPropertyValue('--wgx-fit').trim() };
                 await save('geminiMessageNavigationEnabled', true);
                 q('chat-window').style.width = '640px';
                 await save('widthEnabled', false);
@@ -577,7 +577,7 @@
                 await wait(100);
                 const offRail = q('.wg-nav') && !q('.wg-nav').hidden ? rect('.wg-nav') : null;
                 out.widthOff = { rail:!!offRail, railLeft:offRail && offRail.left, columnRight:rect('#c1').right, edges:edges(),
-                    widthClass:document.documentElement.classList.contains('wider-gemini-width-enabled') };
+                    widthClass:document.documentElement.classList.contains('wider-width-active') };
                 await save('widthEnabled', true);
                 await wait(100);
                 out.widthOnAgain = { padding:scroller.style.getPropertyValue('padding-inline-end'),

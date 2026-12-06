@@ -35,6 +35,7 @@ export type TimelineSource = {
 export type TimelineOptions = {
     request(reason: FrameReason): void;
     withReads<T>(read: (reads: Reads) => T): T;
+    readonly jump: ScrollBehavior;
 };
 export type Timeline = ReturnType<typeof createTimeline>;
 
@@ -71,7 +72,6 @@ type Settle = {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const px = (value: number) => `${Math.round(value * 100) / 100}px`;
-const motion = (): ScrollBehavior => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 const transparent = (color: string) => !color || color === 'transparent' || /^rgba\(.*,\s*0\)$/.test(color);
 
 export function firstLine(text: string): string {
@@ -111,6 +111,7 @@ function node<K extends keyof HTMLElementTagNameMap>(tag: K, className: string):
 }
 
 export function createTimeline(options: TimelineOptions) {
+    const motion = (): ScrollBehavior => matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : options.jump;
     const labels = {
         timeline: chrome.i18n.getMessage('navigationLabel') || 'Timeline',
         older: chrome.i18n.getMessage('navigationEarlier') || 'Earlier messages',

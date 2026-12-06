@@ -74,7 +74,7 @@
 
 新安裝時的設定是 **1000 px**、字型大小 **100%**、間距 **原樣**、關閉程式碼自動換行。寬度快捷值預設為 800、1000、1200、1350、2000 px，以及 50、70、80、90、100%。要修改寬度快捷值，點選 **對話寬度** 下的 **編輯快捷值**。已安裝的版本會保留原有設定。
 
-維護參考：[設定預設值與正規化](../../src/shared/settings.ts)、[Gemini 版面規則](../../src/content/gemini-content.css)、[Gemini 內容行為](../../src/content/gemini-content.js)。
+維護參考：[設定預設值與正規化](../../src/shared/settings.ts)、[Gemini 版面規則](../../src/content/sites/gemini.css)、[Gemini 內容行為](../../src/content/sites/gemini.ts)。
 
 ## ChatGPT
 

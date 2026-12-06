@@ -101,6 +101,7 @@
             window.store = { chatgptWidthSettings:{ widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } } };
             window.chrome = {
                 runtime:{ id:'chatgpt-reading', onMessage:{ addListener(fn){ window.deliver = fn; } } },
+                i18n:{ getMessage: () => '' },
                 storage:{ sync:{ get(keys, cb){ cb(JSON.parse(JSON.stringify(window.store))); } },
                     onChanged:{ addListener(fn){ window.deliverStorage = fn; } } }
             };
@@ -145,7 +146,7 @@
                     if (record.type !== 'attributes' || !node.isConnected || node.matches('[data-wb-editor]')) continue;
                     window.editorRedraws++;
                     const fresh = document.createElement(node.localName);
-                    for (const attr of node.attributes) if (!attr.name.startsWith('data-wgc') && attr.name !== 'style') fresh.setAttribute(attr.name, attr.value);
+                    for (const attr of node.attributes) if (!attr.name.startsWith('data-wgx') && attr.name !== 'style') fresh.setAttribute(attr.name, attr.value);
                     fresh.append(...node.childNodes);
                     node.replaceWith(fresh);
                 }
@@ -154,8 +155,8 @@
                 await frames();
                 const out = {};
                 out.native = snapshot();
-                out.defaultAttrs = document.querySelectorAll('html[data-wgc-reading]').length;
-                out.defaultMarkers = document.querySelectorAll('[data-wgc-font],[data-wgc-line],[data-wgc-space]').length;
+                out.defaultAttrs = document.querySelectorAll('html[data-wgx-reading]').length;
+                out.defaultMarkers = document.querySelectorAll('[data-wgx-font],[data-wgx-line],[data-wgx-space]').length;
                 await reading({ messageFontSize:125 });
                 out.font = snapshot();
                 window.deliver({ action:'updateReadingSettings' }, {}, r => { out.ack = r; });
@@ -202,16 +203,16 @@
 
                 await save('chatgptEnabled', false);
                 out.paused = snapshot();
-                out.pausedMarkers = document.querySelectorAll('[data-wgc-font],[data-wgc-line],[data-wgc-space]').length;
-                out.pausedRoot = [document.documentElement.getAttribute('data-wgc-reading'),
-                    document.documentElement.style.getPropertyValue('--wgc-font-scale'),
-                    document.documentElement.classList.contains('wider-chatgpt-width-active')];
+                out.pausedMarkers = document.querySelectorAll('[data-wgx-font],[data-wgx-line],[data-wgx-space]').length;
+                out.pausedRoot = [document.documentElement.getAttribute('data-wgx-reading'),
+                    document.documentElement.style.getPropertyValue('--wgx-font-scale'),
+                    document.documentElement.classList.contains('wider-width-active')];
                 const pausedNew = document.createElement('p');
                 pausedNew.dataset.pausedNew = '';
                 pausedNew.textContent = 'Added while paused';
                 q('[data-md]').appendChild(pausedNew);
                 await frames();
-                out.pausedNew = [px('[data-paused-new]','fontSize'), pausedNew.hasAttribute('data-wgc-font')];
+                out.pausedNew = [px('[data-paused-new]','fontSize'), pausedNew.hasAttribute('data-wgx-font')];
                 window.deliver({ action:'getLayoutStatus' }, {}, r => { out.pausedStatus = r; });
 
                 const nativeChange = document.createElement('style');

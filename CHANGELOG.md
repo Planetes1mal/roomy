@@ -38,6 +38,7 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 ### Sites
 
 - Roomy now works on Grok, in normal and private chats, with Grok's side panels open or closed.
+- ChatGPT and Gemini now run on the same shared code as the other sites. On a long Gemini chat, dragging the width slider is much faster.
 - NotebookLM appears under its new name, Gemini Notebook. Its settings stay as they were.
 - Gemini's learning page and shared Gemini conversations follow your width, like a new chat and a conversation.
 - Shared Claude conversations follow your width.

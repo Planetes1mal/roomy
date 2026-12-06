@@ -147,13 +147,7 @@ const sandbox = {
                 const tab = tabsById.get(injection.target.tabId);
 
                 if (injection.func) {
-                    const flags = { widerGeminiContentLoaded: tab.site ? true : tab.loaded };
-                    for (const site of optional) {
-                        const flag = scriptFor(site).loadedFlag;
-                        if (tab.site === site.id) flags[flag] = tab.loaded;
-                        else if (!(flag in flags)) flags[flag] = true;
-                    }
-                    sandbox.window = flags;
+                    sandbox.window = { [scriptFor(registry.get(tab.site || 'gemini')).loadedFlag]: tab.loaded };
                     const result = injection.func(...injection.args);
                     delete sandbox.window;
                     calls.push({ tabId: tab.id, type: 'check', immediate: injection.injectImmediately });

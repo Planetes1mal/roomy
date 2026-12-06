@@ -1,6 +1,6 @@
 export type Capability = 'width' | 'navigation' | 'reading' | 'userFullWidth' | 'codeWrap' | 'dotsTimeline';
 
-interface SiteBase {
+export interface Site {
     id: string;
     name: string;
     url: string;
@@ -12,19 +12,8 @@ interface SiteBase {
     since: string;
     storage: 'default' | 'gemini-legacy';
     capabilities: Capability[];
-}
-
-export interface LegacySite extends SiteBase {
-    runtime: 'legacy';
-    legacy: { js: string[]; css: string[]; loadedFlag: string; takeoverEvent: string };
-}
-
-export interface CoreSite extends SiteBase {
-    runtime: 'core';
     adapter: { ts: string; css?: string };
 }
-
-export type Site = LegacySite | CoreSite;
 
 export type StorageKeys = {
     enabled: string;
@@ -34,9 +23,7 @@ export type StorageKeys = {
     intro: string;
 };
 
-export type BundleSources =
-    | { runtime: 'legacy'; js: string[]; css: string[] }
-    | { runtime: 'core'; adapter: string; css: string[] };
+export type BundleSources = { adapter: string; css: string[] };
 
 export type SiteContentScript = {
     id: string;
@@ -48,13 +35,13 @@ export type SiteContentScript = {
     loadedFlag: string;
 };
 
-const SHARED_JS = ['src/content/globals.ts', 'src/content/timeline-bridge.ts'];
 const SHARED_CSS = ['src/content/timeline.css'];
 export const CORE_JS = ['src/content/core/runtime.js', 'src/content/core/width.js', 'src/content/core/reading.js',
     'src/content/core/navigation.js'];
 export const CORE_CSS = ['src/content/core/core.css'];
 export const CORE_LOADED_FLAG = 'widerCoreContentLoaded';
 export const CORE_TAKEOVER_EVENT = 'wider-core-takeover';
+export const LEGACY_TAKEOVER_EVENTS = ['wider-gemini-takeover', 'wider-chatgpt-takeover'];
 export const CAPABILITIES: Capability[] = ['width', 'navigation', 'reading', 'userFullWidth', 'codeWrap', 'dotsTimeline'];
 
 export const SITES: Site[] = [
@@ -65,15 +52,9 @@ export const SITES: Site[] = [
         matches: ['https://gemini.google.com/*'],
         access: 'required',
         since: '1.0.0',
-        runtime: 'legacy',
         storage: 'gemini-legacy',
         capabilities: ['width', 'navigation', 'reading', 'userFullWidth', 'codeWrap'],
-        legacy: {
-            js: [...SHARED_JS, 'src/content/gemini-content.js'],
-            css: [...SHARED_CSS, 'src/content/gemini-content.css'],
-            loadedFlag: 'widerGeminiContentLoaded',
-            takeoverEvent: 'wider-gemini-takeover'
-        }
+        adapter: { ts: 'src/content/sites/gemini.ts', css: 'src/content/sites/gemini.css' }
     },
     {
         id: 'chatgpt',
@@ -82,15 +63,9 @@ export const SITES: Site[] = [
         matches: ['https://chatgpt.com/*'],
         access: 'optional',
         since: '3.0.0',
-        runtime: 'legacy',
         storage: 'default',
         capabilities: ['width', 'navigation', 'reading', 'userFullWidth', 'dotsTimeline'],
-        legacy: {
-            js: [...SHARED_JS, 'src/content/chatgpt-content.js'],
-            css: [...SHARED_CSS, 'src/content/chatgpt-content.css'],
-            loadedFlag: 'widerChatgptContentLoaded',
-            takeoverEvent: 'wider-chatgpt-takeover'
-        }
+        adapter: { ts: 'src/content/sites/chatgpt.ts', css: 'src/content/sites/chatgpt.css' }
     },
     {
         id: 'claude',
@@ -99,7 +74,6 @@ export const SITES: Site[] = [
         matches: ['https://claude.ai/*'],
         access: 'optional',
         since: '3.1.0',
-        runtime: 'core',
         storage: 'default',
         capabilities: ['width', 'navigation', 'reading', 'userFullWidth'],
         adapter: { ts: 'src/content/sites/claude.ts', css: 'src/content/sites/claude.css' }
@@ -111,7 +85,6 @@ export const SITES: Site[] = [
         matches: ['https://chat.deepseek.com/*'],
         access: 'optional',
         since: '3.2.0',
-        runtime: 'core',
         storage: 'default',
         capabilities: ['width', 'reading', 'userFullWidth'],
         adapter: { ts: 'src/content/sites/deepseek.ts', css: 'src/content/sites/deepseek.css' }
@@ -126,7 +99,6 @@ export const SITES: Site[] = [
         modeUrl: url => url.pathname === '/search' && url.searchParams.get('udm') === '50',
         access: 'optional',
         since: '3.3.0',
-        runtime: 'core',
         storage: 'default',
         capabilities: ['width'],
         adapter: { ts: 'src/content/sites/googleaimode.ts', css: 'src/content/sites/googleaimode.css' }
@@ -138,7 +110,6 @@ export const SITES: Site[] = [
         matches: ['https://notebook.google.com/*'],
         access: 'optional',
         since: '3.4.0',
-        runtime: 'core',
         storage: 'default',
         capabilities: ['width', 'navigation'],
         adapter: { ts: 'src/content/sites/notebooklm.ts', css: 'src/content/sites/notebooklm.css' }
@@ -150,7 +121,6 @@ export const SITES: Site[] = [
         matches: ['https://grok.com/*'],
         access: 'optional',
         since: '4.0.0',
-        runtime: 'core',
         storage: 'default',
         capabilities: ['width', 'navigation', 'reading', 'userFullWidth'],
         adapter: { ts: 'src/content/sites/grok.ts', css: 'src/content/sites/grok.css' }
@@ -219,9 +189,8 @@ export function getStorageKeys(id: string): StorageKeys {
 export function getBundleSources(id: string): BundleSources | null {
     const site = get(id);
     if (!site) return null;
-    if (site.runtime !== 'core') return { runtime: 'legacy', js: [...site.legacy.js], css: [...site.legacy.css] };
     const adapter = site.adapter;
-    return { runtime: 'core', adapter: adapter.ts, css: [...SHARED_CSS, ...CORE_CSS, ...(adapter.css ? [adapter.css] : [])] };
+    return { adapter: adapter.ts, css: [...SHARED_CSS, ...CORE_CSS, ...(adapter.css ? [adapter.css] : [])] };
 }
 
 export function getContentScript(id: string): SiteContentScript | null {
@@ -237,7 +206,7 @@ export function getContentScript(id: string): SiteContentScript | null {
         css: [`content/${site.id}.css`],
         runAt: 'document_start',
         persistAcrossSessions: true,
-        loadedFlag: site.runtime === 'core' ? CORE_LOADED_FLAG : site.legacy.loadedFlag
+        loadedFlag: CORE_LOADED_FLAG
     };
 }
 

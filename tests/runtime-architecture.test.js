@@ -43,7 +43,7 @@ assert.deepStrictEqual(violations(sources), [],
     'observers and frames in runtime/scheduler.ts');
 
 assert.deepStrictEqual(violations({
-    'runtime/gemini-width.ts': 'const left = image.getBoundingClientRect().left;',
+    'sites/gemini.ts': 'const left = image.getBoundingClientRect().left;',
     'runtime/scheduler.ts': "row.style.setProperty('padding-left', '4px');",
     'runtime/boot.ts': "document.documentElement.classList.toggle('wider-width-active', true);",
     'sites/claude.ts': 'requestAnimationFrame(() => sync());'

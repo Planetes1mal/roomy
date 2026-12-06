@@ -19,7 +19,8 @@
     const fixturesRoot = 'tests/e2e/fixtures';
     const targets = [
         { id: 'reference', adapter: `${fixturesRoot}/reference/adapter.js` },
-        ...registry.SITES.filter(site => site.runtime === 'core').map(site => ({ id: site.id, adapter: site.adapter.ts }))
+        ...registry.SITES.filter(site => fs.existsSync(path.join(repo, fixturesRoot, site.id)))
+            .map(site => ({ id: site.id, adapter: site.adapter.ts }))
     ];
     const requested = process.argv.slice(2);
     const selected = requested.length ? targets.filter(target => requested.includes(target.id)) : targets;

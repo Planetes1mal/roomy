@@ -40,6 +40,7 @@ tests/e2e/*
 !tests/e2e/popup-sites.js
 !tests/e2e/browser.js
 !tests/e2e/runtime-lifecycle.js
+!tests/e2e/takeover.js
 !tests/e2e/fixtures/
 docs/action-plan-status.md
 

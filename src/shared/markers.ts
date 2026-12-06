@@ -38,6 +38,19 @@ export const VARIABLES = {
     manualGap: '--wgx-manual-gap'
 } as const;
 
+export const GEMINI_READING = {
+    typography: 'data-wg-typography',
+    line: 'data-wg-line',
+    spacing: 'data-wg-spacing',
+    gap: 'data-wg-gap',
+    font: '--wg-native-font-size',
+    lineHeight: '--wg-native-line-height',
+    lineCut: '--wg-line-reduction',
+    marginTop: '--wg-native-margin-top',
+    marginBottom: '--wg-native-margin-bottom',
+    rowGap: '--wg-native-row-gap'
+} as const;
+
 export type LegacyMarkers = {
     readonly rootClasses: readonly string[];
     readonly bodyClasses: readonly string[];

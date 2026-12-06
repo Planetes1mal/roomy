@@ -42,7 +42,7 @@ function create(options: BridgeOptions) {
         timer = setTimeout(scrolled, 120);
     }
 
-    const timeline = createTimeline({ request, withReads });
+    const timeline = createTimeline({ request, withReads, jump: 'smooth' });
 
     function cycle(source: TimelineSource | null) {
         withReads(reads => timeline.read(source, reads));

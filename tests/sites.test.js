@@ -13,6 +13,10 @@ const plain = value => JSON.parse(JSON.stringify(value));
 const exists = file => fs.existsSync(path.join(root, file));
 const source = file => /^src\/.+\.(js|ts|css)$/.test(file) && exists(file);
 const packaged = file => fs.existsSync(path.join(root, 'dist', file));
+const DEDICATED_SUITES = {
+    chatgpt: ['chatgpt-reading.js', 'navigation-surfaces.js', 'timeline.js', 'reading-scroll.js'],
+    gemini: ['message-width.js', 'navigation-surfaces.js', 'performance.js', 'reading-scroll.js']
+};
 
 assert.ok(sites.length >= 2, 'the registry lists the supported sites');
 assert.ok(sites.some(site => site.id === 'gemini') && sites.some(site => site.id === 'chatgpt'));
@@ -39,29 +43,23 @@ for (const site of sites) {
     const [major, minor] = manifest.version.split('.').map(Number);
     assert.ok(site.since === `${major + 1}.0.0` || registry.compareVersions(site.since, `${major}.${minor + 1}.0`) <= 0,
         `${site.id}: since ${site.since} is later than the next minor release ${major}.${minor + 1}.0 and is not the next major ${major + 1}.0.0`);
-    assert.ok(['core', 'legacy'].includes(site.runtime), `${site.id}: runtime`);
     assert.ok(['default', 'gemini-legacy'].includes(site.storage), `${site.id}: storage codec`);
     assert.ok(site.capabilities.length && site.capabilities.every(c => registry.CAPABILITIES.includes(c)), `${site.id}: capabilities`);
     assert.ok(site.capabilities.includes('width'), `${site.id}: conversation width is required`);
-    if (site.runtime === 'core') {
-        assert.ok(site.adapter && source(site.adapter.ts) && site.adapter.ts.endsWith('.ts'), `${site.id}: adapter module exists`);
-        if (site.adapter.css) assert.ok(source(site.adapter.css), `${site.id}: adapter stylesheet`);
-        const module = require(`../${site.adapter.ts}`);
-        const adapter = module.default;
-        assert.strictEqual(adapter.id, site.id, `${site.id}: the adapter module imports in Node without a DOM and exports its definition`);
-        assert.ok(module.selectors === adapter.selectors && Object.keys(adapter.selectors).length, `${site.id}: adapter names its selectors`);
-        assert.ok(typeof adapter.discover === 'function' && ['frame', 'beforePaint'].includes(adapter.watch.timing), `${site.id}: adapter discovers and watches`);
-        const fixtures = `tests/e2e/fixtures/${site.id}`;
+    assert.ok(site.adapter && source(site.adapter.ts) && site.adapter.ts.endsWith('.ts'), `${site.id}: adapter module exists`);
+    if (site.adapter.css) assert.ok(source(site.adapter.css), `${site.id}: adapter stylesheet`);
+    const module = require(`../${site.adapter.ts}`);
+    const adapter = module.default;
+    assert.strictEqual(adapter.id, site.id, `${site.id}: the adapter module imports in Node without a DOM and exports its definition`);
+    assert.ok(module.selectors === adapter.selectors && Object.keys(adapter.selectors).length, `${site.id}: adapter names its selectors`);
+    assert.ok(typeof adapter.discover === 'function' && ['frame', 'beforePaint'].includes(adapter.watch.timing), `${site.id}: adapter discovers and watches`);
+    const fixtures = `tests/e2e/fixtures/${site.id}`;
+    if (DEDICATED_SUITES[site.id]) {
+        assert.ok(!exists(fixtures), `${site.id}: a site with dedicated suites has no generic fixture`);
+        for (const suite of DEDICATED_SUITES[site.id]) assert.ok(exists(`tests/e2e/${suite}`), `${site.id}: dedicated suite ${suite}`);
+    } else {
         assert.ok(exists(`${fixtures}/page.html`) && exists(`${fixtures}/expected.json`), `${site.id}: fixture page and expected values`);
         JSON.parse(read(`${fixtures}/expected.json`));
-    } else {
-        assert.ok(site.legacy && site.legacy.loadedFlag && site.legacy.takeoverEvent, `${site.id}: legacy markers`);
-        for (const file of [...site.legacy.js, ...site.legacy.css]) {
-            assert.ok(source(file), `${site.id}: legacy file ${file}`);
-        }
-        const content = built(`content/${site.id}.js`);
-        assert.ok(content.includes(`window.${site.legacy.loadedFlag} = true`), `${site.id}: content script sets its loaded flag`);
-        assert.ok(content.includes(`"${site.legacy.takeoverEvent}"`), `${site.id}: content script dispatches its takeover event`);
     }
     const script = registry.getContentScript(site.id);
     assert.strictEqual(script.id, `wider-${site.id}`);
@@ -72,21 +70,14 @@ for (const site of sites) {
     for (const file of sources.css) assert.ok(source(file), `${site.id}: bundle stylesheet ${file} exists`);
     const bundle = built(`content/${site.id}.js`);
     const modules = [...bundle.matchAll(/^ {2}\/\/ (\S+)$/gm)].map(match => match[1]);
-    if (sources.runtime === 'core') {
-        assert.strictEqual(sources.adapter, site.adapter.ts, `${site.id}: the bundle entry is the adapter module`);
-        assert.ok(modules.includes(site.adapter.ts) && modules.includes('src/content/runtime/boot.ts'), `${site.id}: the bundle boots the runtime with its adapter`);
-        assert.deepStrictEqual(modules.filter(module => module.startsWith('src/content/sites/')), [site.adapter.ts], `${site.id}: one site module per bundle`);
-        assert.ok(!modules.some(module => module.startsWith('src/content/core/') || module === 'src/content/globals.ts' ||
-            module === 'src/content/timeline-bridge.ts'), `${site.id}: the bundle does not load the legacy core or its Timeline bridge`);
-        assert.ok(bundle.includes(`"${registry.CORE_LOADED_FLAG}"`) && bundle.includes(`"${registry.CORE_TAKEOVER_EVENT}"`),
-            `${site.id}: the runtime keeps the 3.4.2 core loaded flag and takeover event`);
-    } else {
-        assert.deepStrictEqual(plain(sources.js.slice(0, 1)), ['src/content/globals.ts'], `${site.id}: the registry and settings globals load first`);
-        for (const file of sources.js) assert.ok(source(file), `${site.id}: bundle source ${file} exists`);
-        const imported = module => module.startsWith('src/shared/') || module.startsWith('src/ui/') || module.startsWith('src/content/runtime/');
-        assert.deepStrictEqual(modules.filter(module => !imported(module)), plain(sources.js), `${site.id}: the bundle runs its sources in registry order`);
-        assert.ok(modules.slice(0, modules.indexOf('src/content/globals.ts')).every(module => module.startsWith('src/shared/')), `${site.id}: shared modules run before the globals entry`);
-    }
+    assert.strictEqual(sources.adapter, site.adapter.ts, `${site.id}: the bundle entry is the adapter module`);
+    assert.ok(modules.includes(site.adapter.ts) && modules.includes('src/content/runtime/boot.ts'), `${site.id}: the bundle boots the runtime with its adapter`);
+    assert.deepStrictEqual(modules.filter(module => module.startsWith('src/content/sites/')), [site.adapter.ts], `${site.id}: one site module per bundle`);
+    assert.ok(!modules.some(module => module.startsWith('src/content/core/') || module === 'src/content/globals.ts' ||
+        module === 'src/content/timeline-bridge.ts'), `${site.id}: the bundle does not load the legacy core or its Timeline bridge`);
+    assert.ok(bundle.includes(`"${registry.CORE_LOADED_FLAG}"`) && bundle.includes(`"${registry.CORE_TAKEOVER_EVENT}"`) &&
+        registry.LEGACY_TAKEOVER_EVENTS.every(event => bundle.includes(`"${event}"`)),
+        `${site.id}: the runtime keeps the 3.4.2 core loaded flag and dispatches every 3.4.2 takeover event`);
 }
 for (const file of [...registry.CORE_JS, ...registry.CORE_CSS]) assert.ok(source(file), `core file ${file}`);
 

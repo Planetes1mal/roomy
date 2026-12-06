@@ -48,6 +48,7 @@ export default defineAdapter({
         if (!outer?.parentElement) return UNKNOWN;
         return home({ pane: outer.parentElement, width: owners(...composer.map(element => ({ element, strategy: 'width' as const }))) });
     },
+    jump: 'instant',
     reading: {
         assistantRoot: selectors.assistantBody,
         userBubble: selectors.userMessage,

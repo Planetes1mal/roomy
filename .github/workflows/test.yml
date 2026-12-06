@@ -69,7 +69,7 @@ jobs:
         if: matrix.suite == 'sites'
         run: node tests/e2e/sites.js
 
-      - name: Check popup, language, appearance, runtime lifecycle and package load
+      - name: Check popup, language, appearance, runtime lifecycle, takeover and package load
         if: matrix.suite == 'unit-and-popup'
         shell: pwsh
         run: |
@@ -80,5 +80,7 @@ jobs:
           node tests/e2e/appearance.js dist local/appearance-check
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/e2e/runtime-lifecycle.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/takeover.js
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/e2e/package-load.js dist

@@ -230,9 +230,9 @@
                     captionPriority:captionRow.style.getPropertyPriority('padding-left'),
                     overflowX:getComputedStyle(document.documentElement).overflowX,
                     bubble:width(baseline.querySelector('.user-query-bubble-with-background')),
-                    codeWrap:document.body.classList.contains('code-wrap-enabled'),
-                    density:document.body.classList.contains('wider-gemini-density-enabled'),
-                    font:document.body.classList.contains('wider-gemini-font-enabled')
+                    codeWrap:document.documentElement.hasAttribute('data-wgx-code-wrap'),
+                    density:document.documentElement.matches('[data-wgx-reading~="space"], [data-wgx-reading~="custom"]'),
+                    font:document.documentElement.matches('[data-wgx-reading~="font"]')
                 };
                 send({action:'updateWidthSetting',enabled:true,setting:{value:900,unit:'px'}});
                 const resumed = {conversation:width(conversation),

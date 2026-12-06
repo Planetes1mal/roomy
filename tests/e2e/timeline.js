@@ -349,7 +349,7 @@
             await conversation.close();
             for (const page of ['/dots/', '/dots/abc~def']) {
                 const dotsView = await open(origin + page, { width: 1280, height: 800 });
-                await dotsView.ready(`document.querySelector('[data-wgc-width]')`, `${page}: Roomy widens the Dots page`);
+                await dotsView.ready(`document.querySelector('[data-wgx-width]')`, `${page}: Roomy widens the Dots page`);
                 await sleep(400);
                 const hidden = { rails: await visible(dotsView), turns: (await status(dotsView)).turns };
                 await dotsView.evaluate(`window.save('chatgptDotsTimelineEnabled', true)`);
