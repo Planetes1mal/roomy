@@ -7,7 +7,7 @@ import {
     HARD_RANGES, SITES, UI_LANGUAGES, UI_THEMES, UNIT_STEP, VERSION, formatWidth, missingAccess, settingsReport, siteInfo, spacingStepOf,
     type Action, type PopupState, type SiteId, type Unit, type UiLanguage, type UiTheme
 } from '@/popup/model';
-import type { Theme } from '@/lib/route';
+import type { SiteLang, Theme } from '@/lib/route';
 import { STRINGS, fill, helpUrl, names, type Lang, type Strings } from '@/popup/strings';
 import '@/styles/settings.css';
 
@@ -18,7 +18,7 @@ export interface SettingsProps {
     section: string;
     anchor?: string | undefined;
     onSection: (section: string) => void;
-    onLang: (lang: Lang) => void;
+    onLang: (lang: SiteLang) => void;
     onTheme: (theme: Theme) => void;
 }
 
@@ -178,9 +178,9 @@ function Widths({ state, id, t, dispatch, focus }: { state: PopupState; id: Site
     );
 }
 
-const SITE_LANG_OF: Partial<Record<UiLanguage, Lang>> = { en: 'en', zh_CN: 'zh-CN', zh_TW: 'zh-TW' };
+const SITE_LANG_OF: Partial<Record<UiLanguage, SiteLang>> = { en: 'en', zh_CN: 'zh-CN', zh_TW: 'zh-TW' };
 
-interface GeneralProps { state: PopupState; t: Strings; dispatch: (action: Action) => void; onLang: (lang: Lang) => void; onTheme: (theme: Theme) => void }
+interface GeneralProps { state: PopupState; t: Strings; dispatch: (action: Action) => void; onLang: (lang: SiteLang) => void; onTheme: (theme: Theme) => void }
 
 function General({ state, t, dispatch, onLang, onTheme }: GeneralProps) {
     const pick = (value: UiLanguage) => {

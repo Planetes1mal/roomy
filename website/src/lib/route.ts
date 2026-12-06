@@ -6,6 +6,9 @@ export const SITE_LANGS = {
     'zh-TW': { name: '繁體中文' }
 } as const;
 export type SiteLang = keyof typeof SITE_LANGS;
+export const STORE_LANGS = ['en', 'zh-CN', 'zh-TW', 'ja', 'ko', 'es'] as const;
+export type StoreLang = (typeof STORE_LANGS)[number];
+export const readStoreLang = (): StoreLang => pick('lang', STORE_LANGS, 'en');
 export type Theme = 'light' | 'dark';
 
 const params = () => new URLSearchParams(location.search);

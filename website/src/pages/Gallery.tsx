@@ -6,7 +6,7 @@ import { LangSwitch } from '@/components/LangSwitch';
 import { Popup } from '@/popup/Popup';
 import { STATES, pageStateOf, siteInfo, type StateId } from '@/popup/model';
 import { openedFrom, useShared } from '@/popup/store';
-import { STRINGS, type Lang } from '@/popup/strings';
+import { STRINGS } from '@/popup/strings';
 import { Settings } from '@/settings/Settings';
 import { useRoute, type SiteLang, type Theme } from '@/lib/route';
 import { COPY, STATE_NAMES } from './flows';
@@ -65,7 +65,7 @@ function Strip(props: StripProps & { title: string }) {
     );
 }
 
-function Device({ stateId, lang, closed }: { stateId: StateId; lang: Lang; closed?: boolean }) {
+function Device({ stateId, lang, closed }: { stateId: StateId; lang: SiteLang; closed?: boolean }) {
     const [state, dispatch] = useShared(stateId);
     const [open, setOpen] = useState(!closed);
     const t = STRINGS[lang];
@@ -90,7 +90,7 @@ function Device({ stateId, lang, closed }: { stateId: StateId; lang: Lang; close
     );
 }
 
-interface SettingsRouteProps { lang: Lang; onLang: (lang: Lang) => void; onTheme: (theme: Theme) => void; section: string; anchor?: string | undefined }
+interface SettingsRouteProps { lang: SiteLang; onLang: (lang: SiteLang) => void; onTheme: (theme: Theme) => void; section: string; anchor?: string | undefined }
 
 function SettingsRoute({ lang, onLang, onTheme, section, anchor }: SettingsRouteProps) {
     const [state, dispatch] = useShared(null);

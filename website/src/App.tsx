@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react';
-import { readLang, readTheme, saveLang, useRoute, writeParam, type SiteLang, type Theme } from '@/lib/route';
+import { readLang, readStoreLang, readTheme, saveLang, useRoute, writeParam, type SiteLang, type StoreLang, type Theme } from '@/lib/route';
 import { Site } from '@/pages/Site';
 
 const Gallery = lazy(() => import('@/pages/Gallery').then(module => ({ default: module.Gallery })));
@@ -18,11 +18,13 @@ export function App() {
     const route = useRoute();
     const [lang, setLang] = useState<SiteLang>(readLang());
     const [theme, setTheme] = useState<Theme>(readTheme());
-    useEffect(() => {
-        document.documentElement.lang = lang;
-        LANG_FONTS[lang]?.();
-    }, [lang]);
     const page = route[0] ?? '';
+    const storeLang = readStoreLang();
+    const shownLang: StoreLang = page === 'store' ? storeLang : lang;
+    useEffect(() => {
+        document.documentElement.lang = shownLang;
+        LANG_FONTS[shownLang as SiteLang]?.();
+    }, [shownLang]);
     const doc = docOf(page);
     const themed = page === 'popup' || page === 'store';
     useEffect(() => { document.documentElement.dataset.theme = themed ? theme : 'light'; }, [theme, themed]);
@@ -31,7 +33,7 @@ export function App() {
     return (
         <Suspense fallback={null}>
             {page === 'popup' ? <Gallery lang={lang} onLang={onLang} theme={theme} onTheme={onTheme} />
-                : page === 'store' ? <Store kind={route[1] ?? 'shot'} lang={lang} />
+                : page === 'store' ? <Store kind={route[1] ?? 'shot'} variant={route[2]} lang={storeLang} />
                     : page === 'help' ? <Help lang={lang} onLang={onLang} section={route[1]} />
                         : doc ? <Docs kind={doc} lang={lang} onLang={onLang} />
                             : <Site lang={lang} onLang={onLang} />}

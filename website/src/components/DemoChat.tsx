@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { has, type PopupState } from '@/popup/model';
-import type { SiteLang } from '@/lib/route';
+import type { StoreLang } from '@/lib/route';
 import { loadChatContent, type ChatContent, type ThreadId } from '@/demo/script';
 import { demoMotion } from '@/motion';
 
@@ -30,7 +30,7 @@ export function demoStateOf(popup: PopupState): DemoState {
 export interface ColumnSize { column: number; page: number }
 
 interface DemoChatProps {
-    lang: SiteLang;
+    lang: StoreLang;
     state: DemoState;
     title: string;
     thread?: ThreadId;
@@ -42,7 +42,7 @@ interface DemoChatProps {
 export function DemoChat({ lang, state, title, thread = 'colour', mode = 'live', className, onColumn }: DemoChatProps) {
     const frame = useRef<HTMLIFrameElement>(null);
     const [loads, setLoads] = useState(0);
-    const [content, setContent] = useState<{ lang: SiteLang; value: ChatContent } | null>(null);
+    const [content, setContent] = useState<{ lang: StoreLang; value: ChatContent } | null>(null);
     useEffect(() => {
         let live = true;
         loadChatContent(lang).then(value => { if (live) setContent({ lang, value }); });

@@ -1,4 +1,4 @@
-import type { SiteLang } from '@/lib/route';
+import type { SiteLang, StoreLang } from '@/lib/route';
 
 export const STORE_URL = 'https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed';
 export const GITHUB_URL = 'https://github.com/Planetes1mal/roomy';
@@ -205,8 +205,11 @@ const zhTW: typeof en = {
 export const SITE_COPY: Record<SiteLang, typeof en> = { en, 'zh-CN': zh, 'zh-TW': zhTW };
 export type SiteCopy = typeof en;
 
-export const STORE_COPY: Record<SiteLang, { tagline: string; title: string; lead: string; chat: string }> = {
+export const STORE_COPY: Record<StoreLang, { tagline: string; title: string; lead: string; chat: string }> = {
     en: { tagline: 'Wider AI chats, easier reading.', title: 'Choose how wide your AI chats are.', lead: 'Width, text size and spacing for Gemini, ChatGPT, Claude, DeepSeek, Grok, Google AI Mode and Gemini Notebook.', chat: 'Sample chat with Roomy running' },
     'zh-CN': { tagline: 'AI 对话更宽，读起来更轻松。', title: 'AI 对话多宽，由你决定。', lead: '为 Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 和 Gemini Notebook 设置宽度、字号和间距。', chat: '运行着 Roomy 的示例对话' },
-    'zh-TW': { tagline: 'AI 對話更寬，閱讀更輕鬆。', title: 'AI 對話要多寬，由你決定。', lead: '為 Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 和 Gemini Notebook 設定寬度、字型大小和間距。', chat: '執行 Roomy 的對話範例' }
+    'zh-TW': { tagline: 'AI 對話更寬，閱讀更輕鬆。', title: 'AI 對話要多寬，由你決定。', lead: '為 Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 和 Gemini Notebook 設定寬度、字型大小和間距。', chat: '執行 Roomy 的對話範例' },
+    ja: { tagline: 'AI チャットをワイドに、読みやすく。', title: 'AI チャットの幅を、自分で選べる。', lead: 'Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode、Gemini Notebook で、幅・文字サイズ・間隔を調整できます。', chat: 'Roomy を有効にしたサンプル会話' },
+    ko: { tagline: 'AI 채팅은 더 넓게, 읽기는 더 편하게.', title: 'AI 채팅 너비를 직접 정하세요.', lead: 'Gemini, ChatGPT, Claude, DeepSeek, Grok, Google AI Mode, Gemini Notebook에서 너비, 글자 크기, 간격을 조절하세요.', chat: 'Roomy가 켜진 샘플 대화' },
+    es: { tagline: 'Chats de IA más anchos, lectura más cómoda.', title: 'Elige el ancho de tus chats de IA.', lead: 'Ancho, tamaño del texto y espaciado para Gemini, ChatGPT, Claude, DeepSeek, Grok, Google AI Mode y Gemini Notebook.', chat: 'Chat de ejemplo con Roomy activado' }
 };

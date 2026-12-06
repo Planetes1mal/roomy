@@ -6,7 +6,7 @@ import { SiteFooter, SiteNav } from '@/components/SiteChrome';
 import { SiteToggles, Spacing, SwitchRow, TextSize, WidthCard } from '@/popup/controls';
 import { pageStateOf, reduce, seed, type StateId } from '@/popup/model';
 import { Notices, Popup } from '@/popup/Popup';
-import { STRINGS, type Lang } from '@/popup/strings';
+import { STRINGS } from '@/popup/strings';
 import { ReportCard } from '@/settings/Settings';
 import type { SiteLang } from '@/lib/route';
 import { glideTo } from '@/motion';
@@ -35,12 +35,12 @@ function SettingsPart({ children }: { children: ReactNode }) {
     return <div className="settings">{children}</div>;
 }
 
-function Width({ lang }: { lang: Lang }) {
+function Width({ lang }: { lang: SiteLang }) {
     const [state, dispatch] = useDemo('ready');
     return <PopupPart><WidthCard state={state} id="chatgpt" t={STRINGS[lang]} dispatch={dispatch} onEdit={() => { location.hash = '#/help/settings'; }} /></PopupPart>;
 }
 
-function Text({ lang }: { lang: Lang }) {
+function Text({ lang }: { lang: SiteLang }) {
     const [state, dispatch] = useDemo('ready');
     const t = STRINGS[lang];
     return (
@@ -53,7 +53,7 @@ function Text({ lang }: { lang: Lang }) {
     );
 }
 
-function Timeline({ lang }: { lang: Lang }) {
+function Timeline({ lang }: { lang: SiteLang }) {
     const [state, dispatch] = useDemo('ready');
     const t = STRINGS[lang];
     const sample = HELP[lang].timeline;
@@ -80,7 +80,7 @@ function Timeline({ lang }: { lang: Lang }) {
     );
 }
 
-function SiteRows({ lang }: { lang: Lang }) {
+function SiteRows({ lang }: { lang: SiteLang }) {
     const [state, dispatch] = useDemo('gemini');
     return (
         <SettingsPart>
@@ -91,17 +91,17 @@ function SiteRows({ lang }: { lang: Lang }) {
     );
 }
 
-function Reload({ lang }: { lang: Lang }) {
+function Reload({ lang }: { lang: SiteLang }) {
     const [state, dispatch] = useDemo('pageOutdated');
     return <PopupPart><Notices state={state} id="chatgpt" t={STRINGS[lang]} dispatch={dispatch} view={pageStateOf(state)} lang={lang} /></PopupPart>;
 }
 
-function Report({ lang }: { lang: Lang }) {
+function Report({ lang }: { lang: SiteLang }) {
     const [state] = useDemo('ready');
     return <SettingsPart><ReportCard state={state} t={STRINGS[lang]} /></SettingsPart>;
 }
 
-const FIGURES: Record<FigureId, { surface: 'popup' | 'settingsPage'; render: (lang: Lang) => ReactNode }> = {
+const FIGURES: Record<FigureId, { surface: 'popup' | 'settingsPage'; render: (lang: SiteLang) => ReactNode }> = {
     start: { surface: 'popup', render: lang => <Popup lang={lang} initial={seed('needsAccess')} /> },
     width: { surface: 'popup', render: lang => <Width lang={lang} /> },
     text: { surface: 'popup', render: lang => <Text lang={lang} /> },
@@ -112,7 +112,7 @@ const FIGURES: Record<FigureId, { surface: 'popup' | 'settingsPage'; render: (la
     report: { surface: 'settingsPage', render: lang => <Report lang={lang} /> }
 };
 
-function Figure({ id, lang, h }: { id: FigureId; lang: Lang; h: HelpCopy }) {
+function Figure({ id, lang, h }: { id: FigureId; lang: SiteLang; h: HelpCopy }) {
     const figure = FIGURES[id];
     return (
         <figure className="help__figure pool">

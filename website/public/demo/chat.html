@@ -16,6 +16,14 @@
         --sans: -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
         --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", monospace;
     }
+    :root:lang(ja) {
+        --sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", monospace;
+    }
+    :root:lang(ko) {
+        --sans: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", monospace;
+    }
     *, ::before, ::after { box-sizing: border-box; }
     html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
     body { font: 16px/1.65 var(--sans); color: var(--ink); background: var(--page); -webkit-font-smoothing: antialiased; }
@@ -118,7 +126,7 @@
 </main>
 <script>
 (() => {
-    const lang = ['zh-CN', 'zh-TW'].find(code => code === new URLSearchParams(location.search).get('lang')) ?? 'en';
+    const lang = ['zh-CN', 'zh-TW', 'ja', 'ko', 'es'].find(code => code === new URLSearchParams(location.search).get('lang')) ?? 'en';
     document.documentElement.lang = lang;
     const still = matchMedia('(prefers-reduced-motion: reduce)');
     const $ = selector => document.querySelector(selector);
