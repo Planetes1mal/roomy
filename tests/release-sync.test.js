@@ -26,6 +26,17 @@ function edit(root, file, from, to) {
     fs.writeFileSync(path.join(root, file), text.replace(from, to));
 }
 
+const UNRELEASED = { 'CHANGELOG.md': '## Unreleased\n\n- Next change.\n\n', 'docs/i18n/CHANGELOG.zh-CN.md': '## 未发布\n\n- 下一项改动。\n\n', 'docs/i18n/CHANGELOG.zh-TW.md': '## 未發布\n\n- 下一項改動。\n\n' };
+
+function withUnreleased(root) {
+    for (const [file, section] of Object.entries(UNRELEASED)) {
+        const text = read(root, file).replaceAll('\r\n', '\n');
+        if (text.includes(`\n${section.split('\n')[0]}\n`)) continue;
+        const at = text.search(/^## /m);
+        fs.writeFileSync(path.join(root, file), text.slice(0, at) + section + text.slice(at));
+    }
+}
+
 function check(root) {
     const result = run('check-release.ts', root);
     return { ok: result.status === 0, output: result.stdout + result.stderr };
@@ -71,7 +82,7 @@ try {
     assert.ok(!union.ok, 'a SiteId type without a registry site fails check:release');
     assert.match(union.output, /website\/src\/popup\/model\.ts: the SiteId type differs from the registry \(missing grok;/);
 
-    const stable = copy('stable release');
+    const stable = copy('stable release', withUnreleased);
     const before = snapshot(stable);
     const first = run('release.ts', '9.8.7', '--date', '2027-01-02', '--root', stable);
     assert.strictEqual(first.status, 0, first.stdout + first.stderr);
@@ -96,7 +107,7 @@ try {
     }
     for (const file of ['docs/PRIVACY.md', '.github/ISSUE_TEMPLATE/bug-report.yml']) assert.strictEqual(once[file], before[file]);
 
-    const candidate = copy('release candidate');
+    const candidate = copy('release candidate', withUnreleased);
     const readmes = snapshot(candidate);
     for (let i = 0; i < 2; i++) {
         const result = run('release.ts', '9.8.7-rc.1', '--date', '2027-01-02', '--root', candidate);
