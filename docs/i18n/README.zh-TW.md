@@ -8,7 +8,7 @@ Roomy 是一款 Chrome 擴充功能，可以加寬 AI 聊天網站的對話區�
 [![GitHub Release 4.0.0](https://img.shields.io/badge/release-v4.0.0-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.0)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
-![Roomy 加寬前後的同一段 ChatGPT 對話](../images/hero.png)
+![Roomy 加寬前後的同一段 ChatGPT 對話](../images/hero.zh-TW.png)
 
 ## 功能
 

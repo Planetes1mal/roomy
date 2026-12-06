@@ -22,7 +22,7 @@ const PUBLIC = [
     /^docs\/(PRIVACY\.md|engineering\.md|guides\/reading-layout(\.zh-TW)?\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
     /^docs\/images\/(conversation-(before|after)\.png|settings-injection\.svg)$/,
     /^docs\/images\/readme\/width-(700|1200)-(light|dark)\.png$/,
-    /^docs\/images\/hero(\.zh-CN)?\.png$/
+    /^docs\/images\/hero(\.zh-(CN|TW))?\.png$/
 ];
 
 const listed = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });
