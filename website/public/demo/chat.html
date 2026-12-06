@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roomy demo chat</title>
+<style>
+    :root {
+        --ink: #1d2025; --ink-2: #3d424b; --muted: #6a707b; --faint: #9aa0aa;
+        --page: #ffffff; --side: #f7f7f5; --bubble: #f1f1ee; --line: #e7e7e3; --line-2: #d9dad5;
+        --code: #f6f6f3; --code-ink: #2b2f36; --chip: #ffffff; --chip-hover: #f4f4f1; --accent: #2f5d8a;
+        --sans: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei UI", "Noto Sans SC", sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "PingFang SC", "Microsoft YaHei UI", "Noto Sans SC", monospace;
+    }
+    :root:lang(zh-TW) {
+        --sans: -apple-system, "Segoe UI", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", "Noto Sans TC", monospace;
+    }
+    :root:lang(ja) {
+        --sans: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", monospace;
+    }
+    :root:lang(ko) {
+        --sans: system-ui, -apple-system, "Segoe UI", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+        --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", monospace;
+    }
+    *, ::before, ::after { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    body { font: 16px/1.65 var(--sans); color: var(--ink); background: var(--page); -webkit-font-smoothing: antialiased; }
+    button { font: inherit; color: inherit; }
+    main { display: flex; flex-direction: column; height: 100vh; }
+
+    .topbar { flex: none; display: flex; align-items: center; gap: 14px; height: 56px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--page); }
+    .mark { flex: none; width: 24px; height: 24px; color: var(--ink); }
+    .threads { display: flex; gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .threads button { flex: none; height: 32px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: var(--muted); font-size: 14px; cursor: pointer; white-space: nowrap; }
+    .threads button:hover { background: var(--chip-hover); color: var(--ink); }
+    .threads button[aria-pressed="true"] { background: var(--bubble); color: var(--ink); font-weight: 600; }
+    button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .scroll { position: relative; flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
+    .column { max-width: 768px; width: 100%; margin: 0 auto; padding: 24px 24px 40px; }
+    [data-role="user"] { display: flex; justify-content: flex-end; margin: 32px 0 20px; }
+    [data-role="user"]:first-child { margin-top: 8px; }
+    [data-role="user"] .bubble { max-width: min(80%, 640px); padding: 10px 18px; background: var(--bubble); border-radius: 20px; color: var(--ink); }
+    [data-role="assistant"] { position: relative; }
+    .thinking { display: inline-flex; align-items: center; gap: 10px; height: 28px; color: var(--muted); font-size: 15px; }
+    .thinking i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); opacity: 0.7; }
+    .thinking span { background: linear-gradient(90deg, var(--muted) 0%, var(--faint) 40%, var(--muted) 80%); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: sheen 2.4s ease-in-out infinite; }
+    @keyframes pulse { 50% { transform: scale(0.6); opacity: 0.5; } }
+    @keyframes sheen { to { background-position: -200% 0; } }
+
+    .markdown > * { margin: 0 0 16px; }
+    .markdown > :last-child { margin-bottom: 0; }
+    .markdown h3 { margin-top: 24px; font-size: 18px; line-height: 1.4; }
+    .markdown strong { font-weight: 600; }
+    .markdown ul, .markdown ol { padding-left: 24px; }
+    .markdown li { margin: 6px 0; padding-left: 4px; }
+    .markdown code { padding: 2px 5px; border-radius: 5px; background: var(--code); color: var(--code-ink); font: 0.875em/1.5 var(--mono); }
+    .markdown .cursor { display: inline-block; width: 8px; height: 1em; margin-left: 2px; vertical-align: -0.12em; border-radius: 2px; background: var(--ink); animation: pulse 0.9s steps(1) infinite; }
+
+    .codeblock { border: 1px solid var(--line); border-radius: 12px; background: var(--code); overflow: hidden; }
+    .codeblock__head { display: flex; align-items: center; height: 36px; padding: 0 16px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 13px; }
+    .codeblock pre { margin: 0; padding: 14px 16px 16px; overflow-x: auto; white-space: pre; font: 13.5px/1.7 var(--mono); color: var(--code-ink); }
+    .codeblock pre code { padding: 0; background: none; font: inherit; }
+
+    .table-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 12px; }
+    .markdown table { width: 100%; border-collapse: collapse; font-size: 14.5px; line-height: 1.5; }
+    .markdown th, .markdown td { min-width: 7.5em; padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    .markdown th { background: var(--side); color: var(--ink-2); font-weight: 600; }
+    .markdown tr:last-child td { border-bottom: 0; }
+
+    .swatch { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .swatch i { flex: none; width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12); }
+    .swatch code { padding: 0; background: none; }
+
+    .composer-wrap { flex: none; padding: 8px 0 12px; background: linear-gradient(to bottom, rgb(255 255 255 / 0), var(--page) 24px); scrollbar-gutter: stable both-edges; overflow: hidden; }
+    .composer { max-width: 768px; width: 100%; margin: 0 auto; padding: 0 24px; }
+    .followups { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .followups[data-busy] { opacity: 0; pointer-events: none; transition: opacity var(--busy-out, 120ms ease-in); }
+    .followups__label { margin-right: 2px; color: var(--muted); font-size: 13px; }
+    .chip { max-width: 100%; min-height: 34px; padding: 6px 14px; border: 1px solid var(--line-2); border-radius: 17px; background: var(--chip); color: var(--ink-2); font-size: 14px; line-height: 1.45; text-align: left; cursor: pointer; transition: background-color 0.15s ease, border-color 0.15s ease; }
+    .chip:hover { background: var(--chip-hover); border-color: var(--faint); color: var(--ink); }
+    .chip:active { transform: translateY(1px); }
+    .input { display: flex; align-items: flex-end; gap: 12px; min-height: 56px; padding: 10px 10px 10px 18px; border: 1px solid var(--line-2); border-radius: 26px; background: var(--page); box-shadow: 0 6px 20px -12px rgb(20 30 40 / 0.25); }
+    .input__text { flex: 1; align-self: center; color: var(--faint); font-size: 15px; }
+    .input__plus, .input__send { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; }
+    .input__plus { order: -1; margin-left: -8px; color: var(--muted); }
+    .input__send { background: var(--line); color: var(--page); }
+    .note { margin: 8px 0 0; color: var(--faint); font-size: 12px; text-align: center; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    @media (max-width: 560px) {
+        .column, .composer { padding-left: 14px; padding-right: 14px; }
+        .followups__label { display: none; }
+        .followups { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: -14px; margin-right: -14px; padding: 0 14px; }
+        .chip { flex: none; max-width: 78%; font-size: 13px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .thinking span, .markdown .cursor { animation: none; }
+        .followups[data-busy] { transition: none; }
+    }
+</style>
+</head>
+<body>
+<main>
+    <header class="topbar">
+        <svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 5.5a6.5 6.5 0 0 1 0 13 3.25 3.25 0 0 1 0-6.5 3.25 3.25 0 0 0 0-6.5z" fill="currentColor"/></svg>
+        <nav class="threads"></nav>
+    </header>
+    <div class="scroll">
+        <div class="column" data-conversation></div>
+    </div>
+    <div class="composer-wrap">
+        <div class="composer">
+            <div class="followups"></div>
+            <div class="input" aria-hidden="true">
+                <span class="input__text"></span>
+                <span class="input__plus"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M10 4v12M4 10h12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+                <span class="input__send"><svg width="18" height="18" viewBox="0 0 18 18"><path d="M9 14V4M4.5 8.5 9 4l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            </div>
+            <p class="note"></p>
+        </div>
+    </div>
+    <p class="sr-only" role="status"></p>
+</main>
+<script>
+(() => {
+    const lang = ['zh-CN', 'zh-TW', 'ja', 'ko', 'es'].find(code => code === new URLSearchParams(location.search).get('lang')) ?? 'en';
+    document.documentElement.lang = lang;
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const $ = selector => document.querySelector(selector);
+    const scroll = $('.scroll');
+    const column = $('.column');
+    const followups = $('.followups');
+    const threadNav = $('.threads');
+    const status = $('[role="status"]');
+    const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    const escape = text => text.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+    const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[swatch:(#[0-9A-Fa-f]{6})\]/g;
+    function parseInline(text) {
+        const parts = [];
+        let last = 0;
+        for (const match of text.matchAll(INLINE)) {
+            if (match.index > last) parts.push({ kind: 'text', text: text.slice(last, match.index) });
+            if (match[1] !== undefined) parts.push({ kind: 'bold', text: match[1] });
+            else if (match[2] !== undefined) parts.push({ kind: 'code', text: match[2] });
+            else parts.push({ kind: 'swatch', text: match[3].toUpperCase() });
+            last = match.index + match[0].length;
+        }
+        if (last < text.length) parts.push({ kind: 'text', text: text.slice(last) });
+        return parts;
+    }
+    const lengthOf = parts => parts.reduce((sum, part) => sum + part.text.length, 0);
+    function inlineHtml(parts, limit = Infinity) {
+        let html = '';
+        for (const part of parts) {
+            if (limit <= 0) break;
+            const shown = escape(part.text.slice(0, limit));
+            if (part.kind === 'bold') html += `<strong>${shown}</strong>`;
+            else if (part.kind === 'code') html += `<code>${shown}</code>`;
+            else if (part.kind === 'swatch') html += `<span class="swatch"><i style="background:${part.text}"></i><code>${shown}</code></span>`;
+            else html += shown;
+            limit -= part.text.length;
+        }
+        return html;
+    }
+
+    function unitOf(block) {
+        if (block.kind === 'p' || block.kind === 'h') {
+            const parts = parseInline(block.text);
+            const element = document.createElement(block.kind === 'h' ? 'h3' : 'p');
+            return { element, size: lengthOf(parts), tail: () => element, draw: n => { element.innerHTML = inlineHtml(parts, n); } };
+        }
+        if (block.kind === 'list') {
+            const items = block.items.map(parseInline);
+            const element = document.createElement(block.ordered ? 'ol' : 'ul');
+            return { element, size: items.reduce((sum, item) => sum + lengthOf(item), 0), tail: () => element.lastElementChild, draw: n => {
+                let html = '';
+                for (const item of items) { if (n <= 0) break; html += `<li>${inlineHtml(item, n)}</li>`; n -= lengthOf(item); }
+                element.innerHTML = html;
+            } };
+        }
+        if (block.kind === 'table') {
+            const head = block.head.map(parseInline);
+            const rows = block.rows.map(row => row.map(parseInline));
+            const element = document.createElement('div');
+            element.className = 'table-scroll';
+            element.innerHTML = `<table><thead><tr>${head.map(cell => `<th scope="col">${inlineHtml(cell)}</th>`).join('')}</tr></thead><tbody></tbody></table>`;
+            const body = element.querySelector('tbody');
+            return { element, size: rows.flat().reduce((sum, cell) => sum + lengthOf(cell), 0), tail: () => null, draw: n => {
+                let html = '';
+                for (const row of rows) {
+                    if (n <= 0) break;
+                    html += '<tr>' + row.map(cell => { const cellHtml = inlineHtml(cell, n); n -= lengthOf(cell); return `<td>${cellHtml}</td>`; }).join('') + '</tr>';
+                }
+                body.innerHTML = html;
+            } };
+        }
+        const element = document.createElement('div');
+        element.className = 'codeblock';
+        element.innerHTML = `<div class="codeblock__head">${block.lang === 'css' ? 'CSS' : 'Text'}</div><pre><code></code></pre>`;
+        const code = element.querySelector('code');
+        return { element, size: block.text.length, tail: () => null, draw: n => { code.textContent = block.text.slice(0, n); } };
+    }
+
+    let content = null;
+    let motion = null;
+    let fades = [];
+    let mode = 'live';
+    let current = null;
+    let busy = false;
+    let run = 0;
+    const asked = {};
+
+    const threadById = id => content.threads.find(thread => thread.id === id) ?? content.threads[0];
+
+    function appendTurn(thread, turn, index) {
+        const user = document.createElement('div');
+        user.dataset.role = 'user';
+        user.dataset.turnKey = `${thread.id}-${index}`;
+        user.innerHTML = `<div class="bubble">${escape(turn.ask)}</div>`;
+        const assistant = document.createElement('div');
+        assistant.dataset.role = 'assistant';
+        assistant.innerHTML = '<div class="markdown"></div>';
+        column.append(user, assistant);
+        return { user, assistant, markdown: assistant.querySelector('.markdown') };
+    }
+
+    function fill(markdown, blocks) {
+        for (const block of blocks) {
+            const unit = unitOf(block);
+            unit.draw(Infinity);
+            markdown.append(unit.element);
+        }
+    }
+
+    function turnsOf(thread) {
+        const followCount = mode === 'full' ? thread.followUps.length : (asked[thread.id] ?? 0);
+        return [...thread.opening, ...thread.followUps.slice(0, followCount)];
+    }
+
+    function renderTabs() {
+        threadNav.setAttribute('aria-label', content.chrome.threads);
+        threadNav.innerHTML = '';
+        for (const thread of content.threads) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = thread.title;
+            button.setAttribute('aria-pressed', String(thread.id === current));
+            button.addEventListener('click', () => open(thread.id, true));
+            threadNav.append(button);
+        }
+    }
+
+    function renderFollowups() {
+        followups.innerHTML = '';
+        if (mode === 'full') return;
+        const thread = threadById(current);
+        const next = thread.followUps.slice(asked[thread.id] ?? 0);
+        const label = document.createElement('span');
+        label.className = 'followups__label';
+        followups.append(label);
+        if (next.length) {
+            label.textContent = content.chrome.followUps;
+            for (const turn of next) followups.append(chip(turn.ask, () => ask(thread, turn)));
+        } else {
+            label.textContent = content.chrome.tryAnother;
+            for (const other of content.threads) if (other.id !== thread.id) followups.append(chip(other.title, () => open(other.id, true)));
+        }
+    }
+
+    function chip(text, onClick) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'chip';
+        button.textContent = text;
+        button.addEventListener('click', onClick);
+        return button;
+    }
+
+    function rise(element, curve, distance, delay = 0) {
+        const from = `translateY(${still.matches ? 0 : distance}px)`;
+        return element.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: curve.duration, easing: curve.easing, delay, fill: 'backwards' });
+    }
+
+    function enterChips() {
+        if (!motion) return;
+        [...followups.children].forEach((element, index) => rise(element, motion.chips, motion.chipsRise, index * motion.chipsStagger));
+    }
+
+    function open(id, animated = false) {
+        const token = ++run;
+        busy = false;
+        const targets = [column, followups];
+        const from = targets.map(element => getComputedStyle(element).opacity);
+        fades.forEach(fade => fade.cancel());
+        fades = [];
+        const swap = () => {
+            followups.removeAttribute('data-busy');
+            current = threadById(id).id;
+            const thread = threadById(current);
+            column.innerHTML = '';
+            turnsOf(thread).forEach((turn, index) => fill(appendTurn(thread, turn, index).markdown, turn.answer));
+            scroll.scrollTop = 0;
+            renderTabs();
+            renderFollowups();
+        };
+        if (!animated || !motion) return swap();
+        const out = motion.threadOut;
+        fades = targets.map((element, index) => element.animate([{ opacity: from[index] }, { opacity: 0 }], { duration: out.duration, easing: out.easing, fill: 'forwards' }));
+        Promise.all(fades.map(fade => fade.finished)).then(() => {
+            if (token !== run) return;
+            swap();
+            fades.forEach(fade => fade.cancel());
+            fades = targets.map(element => rise(element, motion.threadIn, motion.threadRise));
+        }, () => {});
+    }
+
+    async function ask(thread, turn) {
+        if (busy) return;
+        busy = true;
+        const token = run;
+        const index = thread.opening.length + (asked[thread.id] ?? 0);
+        asked[thread.id] = (asked[thread.id] ?? 0) + 1;
+        followups.setAttribute('data-busy', '');
+        column.querySelectorAll('[data-role="assistant"]').forEach(element => { element.style.minHeight = ''; });
+        const { user, assistant, markdown } = appendTurn(thread, turn, index);
+        const instant = still.matches;
+        assistant.style.minHeight = `${Math.max(0, scroll.clientHeight - user.offsetHeight - 120)}px`;
+        scroll.scrollTo({ top: user.offsetTop - 16, behavior: instant ? 'auto' : 'smooth' });
+        if (instant) {
+            fill(markdown, turn.answer);
+        } else {
+            assistant.setAttribute('aria-busy', 'true');
+            const thinking = document.createElement('div');
+            thinking.className = 'thinking';
+            thinking.innerHTML = `<i></i><span>${escape(content.chrome.thinking)}</span>`;
+            assistant.prepend(thinking);
+            await wait(650 + Math.random() * 350);
+            if (token !== run) return;
+            thinking.remove();
+            await stream(markdown, turn.answer, token);
+            if (token !== run) return;
+            assistant.removeAttribute('aria-busy');
+        }
+        status.textContent = turn.answer.filter(block => block.kind === 'p').map(block => block.text.replace(INLINE, '$1$2$3')).join(' ');
+        busy = false;
+        followups.removeAttribute('data-busy');
+        renderFollowups();
+        enterChips();
+    }
+
+    function stream(markdown, blocks, token) {
+        const units = blocks.map(unitOf);
+        const total = units.reduce((sum, unit) => sum + unit.size, 0);
+        const duration = Math.min(4000, Math.max(2000, total * 4));
+        const cursor = document.createElement('span');
+        cursor.className = 'cursor';
+        return new Promise(resolve => {
+            const started = performance.now();
+            let active = -1;
+            const frame = now => {
+                if (token !== run) return resolve();
+                const shown = Math.min(total, Math.round(total * Math.min(1, (now - started) / duration)));
+                let offset = 0;
+                units.forEach((unit, i) => {
+                    const n = Math.min(shown - offset, unit.size);
+                    offset += unit.size;
+                    if (n <= 0 || n === unit.shown) return;
+                    if (i > active) { markdown.append(unit.element); active = i; }
+                    unit.shown = n;
+                    unit.draw(n);
+                    const tail = n < unit.size ? unit.tail() : null;
+                    if (tail) tail.append(cursor); else cursor.remove();
+                });
+                if (shown < total) requestAnimationFrame(frame);
+                else { cursor.remove(); resolve(); }
+            };
+            requestAnimationFrame(frame);
+        });
+    }
+
+    function setContent(next) {
+        content = next.content;
+        motion = next.motion ?? null;
+        if (motion) followups.style.setProperty('--busy-out', `${motion.busyOut.duration}ms ${motion.busyOut.easing}`);
+        mode = next.mode === 'full' ? 'full' : 'live';
+        $('.input__text').textContent = content.chrome.composer;
+        $('.note').textContent = content.chrome.note;
+        open(next.thread);
+    }
+
+    const store = {};
+    const listeners = [];
+    const clone = value => JSON.parse(JSON.stringify(value));
+    const area = {
+        get(keys, callback) { const result = clone(store); return callback ? callback(result) : Promise.resolve(result); },
+        set(values, callback) { write(values); return callback ? callback() : Promise.resolve(); }
+    };
+    window.chrome = {
+        runtime: { id: 'roomy-demo', onMessage: { addListener() {} }, getURL: path => path },
+        i18n: { getMessage: () => '' },
+        storage: { sync: area, local: area, onChanged: { addListener(fn) { listeners.push(fn); } } }
+    };
+    function write(values) {
+        const changes = {};
+        for (const [key, value] of Object.entries(values)) {
+            if (JSON.stringify(store[key]) === JSON.stringify(value)) continue;
+            changes[key] = { oldValue: store[key], newValue: clone(value) };
+            store[key] = clone(value);
+        }
+        if (Object.keys(changes).length) listeners.forEach(fn => fn(changes, 'sync'));
+    }
+    function apply(state) {
+        const settings = window.widerGeminiSettings;
+        if (!settings) return;
+        const keys = settings.getSiteKeys('demo');
+        const density = settings.deriveDensityFromCompactness(state.compactness ?? 0);
+        write({
+            [keys.enabled]: state.enabled !== false,
+            [keys.navigation]: state.navigation !== false,
+            [keys.width]: { widthEnabled: state.width.on, chatWidthSetting: { value: state.width.value, unit: state.width.unit } },
+            [keys.reading]: { ...density, messageSpacingCustom: false, messageFontSize: state.fontSize ?? 100, userFullWidth: state.userFullWidth === true }
+        });
+    }
+    window.addEventListener('message', event => {
+        if (event.source !== parent || !event.data) return;
+        if (event.data.roomy) apply(event.data.roomy);
+        if (event.data.chat) setContent(event.data.chat);
+    });
+    window.roomyApply = apply;
+    addEventListener('load', () => parent.postMessage({ roomyDemoReady: true }, '*'));
+})();
+</script>
+<link rel="stylesheet" href="roomy-demo.css">
+<script src="roomy-demo.js"></script>
+</body>
+</html>

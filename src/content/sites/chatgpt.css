@@ -1,0 +1,33 @@
+:where(html.wider-width-active, html.wider-nav-gutter) [data-wgx-width] {
+    --thread-content-responsive-max-width: min(var(--wgx-width, 1000px),
+        calc(var(--wgx-available, 100%) - var(--thread-body-inline-padding, 0px) * 2 -
+            var(--wgx-gutter, 0px) * 2)) !important;
+}
+
+:where(html.wider-width-active) [class~="max-w-[var(--thread-content-max-width)]"][data-wgx-width] {
+    box-sizing: content-box !important;
+    width: auto !important;
+    max-width: var(--wgx-width, 1000px) !important;
+}
+
+:where(html.wider-width-active, html.wider-nav-gutter)
+    :is(section[data-web-mobile-conversation], [data-composer-positioner])[data-wgx-width] {
+    max-width: calc(min(var(--wgx-width, 1000px), 100% - var(--mobile-thread-content-margin-inline, 0px) * 2 -
+        var(--wgx-gutter, 0px) * 2) + var(--mobile-thread-content-margin-inline, 0px) * 2) !important;
+}
+
+:where(html.wider-width-active) [data-wgx-width] [data-d-component="table"]:has(> [data-d-table-viewport]) {
+    width: 100% !important;
+    margin-inline: 0 !important;
+}
+
+:where(html.wider-width-active) [data-wgx-width] [data-d-component="table"] > [data-d-table-viewport] {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding-inline: 0 !important;
+}
+
+:where(html.wider-width-active[data-wgx-full])
+    [data-wgx-full-path="actions"]:not(:has(textarea, [contenteditable="true"])) {
+    max-width: calc(100% - 73px) !important;
+}

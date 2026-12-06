@@ -163,5 +163,35 @@
         </div>
     </main>
 </div>
+<div id="share-page" hidden>
+    <main role="main" style="position:fixed;inset:0;display:flex;flex-direction:column">
+        <div data-testid="chat-column-body" style="height:100%">
+            <div data-autoscroll-container="true" id="share-scroll" style="height:100%;padding-top:0;scrollbar-gutter:stable">
+                <div style="position:relative;width:100%;min-height:100%">
+                    <div style="position:relative;display:flex;width:100%;max-width:48rem;margin:0 auto;flex-direction:column;padding-inline:8px">
+                        <div data-testid="transcript-list" id="share-transcript"
+                            style="display:flex;width:100%;max-width:var(--transcript-width,48rem);margin:0 auto;flex-direction:column;padding-inline:16px">
+                            <div data-testid="user-message"><p>Shared question</p></div>
+                            <div data-testid="assistant-message"><div class="standard-markdown"><p id="share-answer">Shared answer</p><div class="answer-filler"></div></div></div>
+                            <div data-testid="user-message"><p>Second shared question</p></div>
+                            <div data-testid="assistant-message"><div class="standard-markdown"><p>Second shared answer</p><div class="answer-filler"></div></div></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+<div id="code-project" hidden>
+    <main role="main" style="position:fixed;inset:0">
+        <div data-testid="epitaxy-virtual-transcript" data-autoscroll-container="true" style="height:100%;overflow-y:auto;scrollbar-gutter:stable both-edges">
+            <div data-overview-feed>
+                <div data-turn-key="thread-1"><div data-testid="user-message" hidden><p>Thread question</p></div></div>
+                <div data-turn-key="thread-2" data-testid="assistant-message"><div class="standard-markdown"><p>Thread answer</p></div></div>
+            </div>
+            <div contenteditable="true" role="textbox">Thread composer</div>
+        </div>
+    </main>
+</div>
 </body>
 </html>

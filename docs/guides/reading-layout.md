@@ -2,118 +2,94 @@
 
 [繁體中文](./reading-layout.zh-TW.md)
 
-The steps below use Gemini as the example; the ChatGPT, Claude and DeepSeek sections at the end cover what differs on those sites. Open a conversation on **gemini.google.com**, then open Roomy from Chrome's extensions menu or its pinned toolbar icon. Keep an existing answer visible while changing a setting: you do not need to ask Gemini to generate it again. Changes are saved and applied to open Gemini tabs; cross-device synchronization depends on your browser's sync settings.
+The steps below use Gemini as the example. The ChatGPT, Claude and DeepSeek sections at the end cover what differs on those sites. Open a conversation on **gemini.google.com**, then open Roomy from Chrome's extensions menu or its pinned toolbar icon. Keep an existing answer visible while you change a setting, so you don't need to ask Gemini to generate it again. Roomy saves each change and applies it to open Gemini tabs. Whether settings sync across devices depends on your browser's sync settings.
 
-These steps use individual controls and also work in older versions that lack task presets or help. Use the suggested settings as starting points.
+The popup holds what you change while you read: the **Roomy on Gemini** switch, **Conversation width**, **Text size**, and **Line and paragraph spacing**. Everything else is on the settings page. To open it, click **Settings** at the bottom of the popup, then choose **Gemini** under **Sites**.
 
 ## A comparison table is too narrow
 
-Use an answer with several columns, such as a comparison of three tools by purpose, cost, limitations, setup, and alternatives.
+Use an answer with several columns, such as a comparison of three tools by purpose, cost, limits, setup and alternatives.
 
-1. Open the popup and choose **px** under **Width unit**.
-2. Set **Chat width** to **1200 px**, using the slider or a matching preset. If your presets were renamed, use the numeric width instead.
-3. Close the popup and inspect the same table. Compare whether headings are easier to scan and whether fewer cells wrap across multiple lines.
-4. If you frequently resize the window, try **%** and set it to **90%**. Roomy calculates this percentage from the browser viewport width.
+1. Open the popup and choose **px** under **Conversation width**.
+2. Click the **1200** width shortcut, or type 1200 in the width field.
+3. Close the popup and look at the same table. Check whether the headings are easier to scan and whether fewer cells wrap onto several lines.
+4. If you often resize the window, choose **%** and click **90**. Roomy calculates the percentage from the width of the browser window.
 
-The sidebar and page padding limit how much of the window the chat can use. A wide table can still scroll horizontally. For more room, widen the window or close Gemini's sidebar.
+The sidebar and the page padding limit how much of the window the chat can use. A wide table can still scroll sideways. For more room, widen the window or close Gemini's sidebar.
 
-Keep the font at 100% for the first comparison. Once the columns fit as well as the window permits, adjust the text size separately so you can tell which change helped.
+Keep the text size at 100% for the first comparison. When the columns fit as well as the window allows, change the text size on its own, so you can tell which change helped.
 
-## A long code line keeps disappearing off the right edge
+## A long code line goes off the right edge
 
-1. Scroll to an answer containing a code block with a long line.
-2. Start with a width that fits your window, for example **1200 px** on a wide display.
-3. Turn on **Code auto wrap**. Close the popup and check that the long line continues onto additional visual lines.
-4. Turn it off when you need to inspect the original line layout, aligned columns, or indentation without soft wrapping.
+1. Scroll to an answer with a long line in a code block.
+2. Choose a width that fits your window, for example **1200 px** on a wide display.
+3. Click **Settings** at the bottom of the popup and choose **Gemini**. Turn on **Wrap long code lines**.
+4. Go back to the Gemini tab and check that the long line continues on more lines.
+5. Turn wrapping off when you need to see the original line layout, aligned columns or indentation.
 
-Wrapping changes the presentation; the extension does not rewrite the code text. A wrapped code block becomes taller, so it can require more vertical scrolling. This control targets code blocks, not every embedded editor or canvas Gemini may display. If only a particular embedded view ignores it, report that view rather than assuming the whole extension failed.
+Wrapping changes only how the code looks. Roomy doesn't change the code text. A wrapped code block is taller, so you may scroll more. This setting applies to code blocks, not to every embedded editor or canvas that Gemini shows. If only one embedded view ignores it, report that view.
 
 ## Text is too small, but browser zoom makes everything larger
 
-Use **Font size** in the extension to adjust conversation text without changing the browser's page zoom setting.
+Use **Text size** in the popup to change the conversation text without changing Chrome's page zoom.
 
-1. Keep your browser at a comfortable zoom level. For a controlled comparison, use the same browser zoom before and after.
-2. Try **110%** or **115%** in **Font size**. The available range is **75%–200%**, in 5-point steps.
-3. Keep **Reading density** at **0** as a starting point. If paragraphs then feel too far apart, adjust density; use **Custom line and paragraph spacing** when you want separate line-height and paragraph-spacing controls.
-4. Use the reset icon beside the font size to return the extension's font setting to **100%**.
+1. Keep your browser at a comfortable zoom level. For a fair comparison, use the same zoom before and after.
+2. Click **+** under **Text size** until it shows **110%** or **115%**. The range is **75%** to **200%**, in steps of 5.
+3. Keep **Line and paragraph spacing** at **Original** to start. If the lines then feel too far apart, choose **Compact** or **Tighter**.
+4. To set line height and paragraph spacing separately, choose **Custom**. Line height goes from 1.15 to 1.8, and paragraph spacing from 0 to 24 px.
+5. To go back to the site's own spacing, choose **Original**.
 
-This affects supported conversation text, including code and headings; it does not scale Chrome's toolbar or the extension popup. Enlarging text can make tables and code wrap more, so recheck those parts of the answer. Font size is independent of paragraph spacing: at Auto density 0, native paragraph gaps remain unchanged and native line-height proportions scale with the text. Higher density gradually compresses prose spacing. Code blocks and table cells keep their native line-height proportions at every density and manual line height; inline code follows its paragraph. Enable custom spacing to edit the two values. Reset spacing restores the site’s original density.
+Text size changes conversation text, including code and headings. It doesn't change Chrome's toolbar or the Roomy popup. Larger text can make tables and code wrap more, so check those parts of the answer again. Text size and spacing are separate settings. At **Original** spacing, the site's paragraph gaps stay the same, and its line height grows with the text. **Compact** and **Tighter** reduce the space between lines and paragraphs of prose. Code blocks and table cells keep their own line height at every spacing setting. Inline code follows its paragraph.
 
-For a simple long-answer starting point, try **1000 px / 110% font / density 0 / code wrap off**. To return to native reading typography after experimenting, reset font size to 100% on the site page, then open **Reading settings** and choose **Reset spacing** if available. Width and code wrapping remain separate choices.
+For long answers, start with **1000 px**, **110%** text, **Original** spacing and code wrapping off.
 
-## A setting appears to do nothing
+## The page looks wrong after Roomy changes it
 
-Work through the following checks on the same answer:
+1. Open the popup on that page.
+2. Turn off **Roomy on Gemini** at the top of the popup.
 
-1. **Check the page.** The supported site is `gemini.google.com`. A Chrome-installed app for that site is also supported. This does not establish support for a separate native Gemini desktop app, AI Studio, or Chrome's built-in Gemini side panel.
-2. **Check the extension.** Confirm Roomy is enabled in Chrome. If it was just installed or updated, refresh the Gemini page once and try again. Routine setting changes should apply without a reload.
-3. **Make the difference visible.** Compare 800 px and 1200 px in a sufficiently wide window. If your custom width range excludes a value, choose two values inside that range. On a narrow window, both settings can be limited by the same available space.
-4. **Identify the view.** Ordinary conversations, Notebook pages, and Deep Research can have different layouts. The current implementation applies a separate 1600 px width when it detects the Deep Research response view, so a slider change there may not match an ordinary conversation.
-5. **Check overlapping layout tools.** If you use another Gemini theme, width extension, or user style, temporarily turn off that specific layout customization and compare again. Report whether the problem only occurs with both enabled.
-6. **Provide a small reproduction.** Include the page type, approximate window size, width value/unit, font size, wrap state, and steps. If sharing an image, remove private conversations and account details first.
+The page goes back to Gemini's original layout at once. The popup hides the controls and says that your settings are saved. Turn the switch on again to bring your settings back. To keep Roomy's text settings but use the site's own width, choose **Original** under **Conversation width** instead.
 
-If your version includes **Help & feedback**, open it and choose **Generate report**. Review the preview before selecting **Copy report** and pasting it into a [GitHub issue](https://github.com/Planetes1mal/roomy/issues). The report includes extension version, browser major version, platform, and layout settings; it excludes conversation content, page URLs, titles, and custom preset names. It is not sent automatically. Older versions can use the same issue link with the settings written manually.
+## A setting seems to do nothing
+
+Work through these checks on the same answer:
+
+1. **Check the page.** Roomy supports `gemini.google.com`, also when you install it as a Chrome app. It doesn't change a separate Gemini desktop app, AI Studio or Chrome's built-in Gemini panel.
+2. **Check the popup.** If the popup says that Roomy can't change the site yet, click **Turn on for all sites** and allow access in Chrome's dialog. If it says that the tab still runs an older Roomy, click **Reload tab**. If the switch at the top is off, turn it on.
+3. **Make the difference visible.** Compare 800 px and 1200 px in a wide window. If your slider range leaves out a value, choose two values inside the range. In a narrow window, both widths can hit the same limit.
+4. **Check the view.** Ordinary conversations, notebooks and Deep Research can have different layouts. Roomy uses a separate 1600 px width when it finds the Deep Research response view, so a slider change there may not match an ordinary conversation.
+5. **Check other layout tools.** If you use another Gemini theme, width extension or user style, turn off that layout change for a moment and compare again. Report whether the problem happens only when both are on.
+6. **Write a small reproduction.** Include the page type, the approximate window size, the width and unit, the text size, the code wrap state and the steps. If you share an image, remove private conversations and account details first.
+
+To share your settings, click **Settings** in the popup and open **Diagnostics**. Click **Create report**, read the report, then click **Copy report** and paste it into a [GitHub issue](https://github.com/Planetes1mal/roomy/issues). The report includes the Roomy version, the browser's main version number, the platform and each site's layout settings. It leaves out conversations, page addresses and titles. Roomy never sends it by itself.
 
 ## Reference settings
 
-| Situation | Suggested first comparison | What to inspect |
+| Situation | First setting to try | What to check |
 |---|---|---|
-| Several table columns | 1200 px, font 100% | Column labels and cell wrapping; remaining horizontal scroll |
-| Long code | 1200 px, wrap on, font 100% | Long-line visibility and additional vertical height |
-| Long prose | 1000 px, font 110%, density 0 | Comfortable line length and paragraph separation |
-| Resizable window | 90%, font 100% | Fit after changing window size and sidebar state |
+| Several table columns | 1200 px, text 100% | Column labels, cell wrapping and any sideways scroll |
+| Long code | 1200 px, code wrap on, text 100% | Whether long lines are visible, and the extra height |
+| Long prose | 1000 px, text 110%, spacing Original | Line length and space between paragraphs |
+| Window you resize often | 90%, text 100% | Fit after you resize the window or open the sidebar |
 
-Fresh installs start at **1000 px**, **100% font**, **density 0**, **custom spacing off**, and **code wrapping off**. Existing installations retain their saved settings.
+New installs start at **1000 px**, **100%** text, **Original** spacing and code wrapping off. The width shortcuts start at 800, 1000, 1200, 1350 and 2000 px, and at 50, 70, 80, 90 and 100%. To change them, click **Edit shortcuts** under **Conversation width**. Existing installs keep their saved settings.
 
-## Task presets
-
-Open **Task presets** to see the width and font size for each task. Click a row to enable conversation width and apply the settings shown.
-
-| Task | Requested width | Font | Code wrapping |
-|---|---|---|---|
-| Long reading | 1000 px | 110% | On |
-| Tables | 90% | 100% | Off |
-| Code | 90% | 100% | On |
-| Large text | 1000 px | 140% | On |
-
-Every task sets density to 0 and clears custom spacing. Actual width respects your saved minimum and maximum limits. Your named width presets, range limits, interface language, and user-message full-width choice are preserved.
-
-**Undo last preset** restores the width switch, width, font, spacing, and code-wrapping settings saved immediately before the latest task application on this device. The single saved snapshot survives closing the popup. Restoring also replaces any later manual changes to those four setting groups; it is not a multi-step history.
-
-Maintainer references: [settings defaults and normalization](../../src/shared/settings-utils.js), [layout rules](../../src/content/gemini-content.css), [content behavior](../../src/content/gemini-content.js), and [diagnostic report fields](../../src/help/help.js).
+Maintainer references: [settings defaults and normalization](../../src/shared/settings.ts), [Gemini layout rules](../../src/content/sites/gemini.css) and [Gemini content behavior](../../src/content/sites/gemini.ts).
 
 ## ChatGPT
 
-Open ChatGPT's page in the popup (from the site list, or directly when ChatGPT is the current tab), then click **Allow ChatGPT access** and confirm Chrome's prompt if access has not been granted yet. Font size, reading density, custom spacing, and full-width user messages work as described above, with separate saved values for ChatGPT. Density and manual spacing change prose only: code lines, table rows, and formulas keep ChatGPT's own spacing. ChatGPT has no extension code-wrap switch; use the wrap button on each code block.
+Open ChatGPT and click the Roomy icon. If ChatGPT still needs access, click **Turn on for all sites** and allow access in Chrome's dialog. Text size, spacing and full-width messages work as described above, with separate saved values for ChatGPT. Spacing changes prose only. Code lines, table rows and formulas keep ChatGPT's own spacing. Roomy has no code wrap setting for ChatGPT. Use the wrap button on each code block.
 
-| Task | Requested width | Font |
-|---|---|---|
-| Long reading | 1000 px | 110% |
-| Wide (tables & code) | 90% | 100% |
-| Large text | 1000 px | 140% |
-
-Use the switch beside the site name at the top of its page to compare with the original page: turning it off pauses everything on that site while keeping your settings.
+To compare with the original page, turn off **Roomy on ChatGPT** at the top of the popup. Roomy pauses everything on ChatGPT and keeps your settings.
 
 ## Claude
 
-Open Claude's page in the popup (from the site list, or directly when claude.ai is the current tab), then click **Allow Claude access** and confirm Chrome's prompt if access has not been granted yet. Width, font size, reading density, custom spacing, full-width user messages and message navigation work as described above, with separate saved values for Claude. Density and manual spacing change prose only: code lines, table rows and formulas keep Claude's own spacing. Claude has no code-wrap control at all, so long code lines scroll inside the block.
+Open Claude and click the Roomy icon. If Claude still needs access, click **Turn on for all sites** and allow access in Chrome's dialog. Width, text size, spacing, full-width messages and the Timeline work as described above, with separate saved values for Claude. Spacing changes prose only. Code lines, table rows and formulas keep Claude's own spacing. Claude has no code wrap control, so long code lines scroll inside the block.
 
-| Task | Requested width | Font |
-|---|---|---|
-| Long reading | 1000 px | 110% |
-| Wide (tables & code) | 90% | 100% |
-| Large text | 1000 px | 140% |
-
-Roomy adjusts Claude's conversation pages and the new-chat page. When the Artifacts panel is open, the conversation is capped at the space left beside the panel; the panel itself and its content are not changed. Projects, settings, Claude Code and shared pages keep their native layout, and the popup says so.
+Roomy adjusts Claude's conversation pages and the new-chat page. When the Artifacts panel is open, the conversation fits the space beside the panel. Roomy doesn't change the panel or its content. Projects, settings, Claude Code and shared pages keep their original layout, and the popup says so.
 
 ## DeepSeek
 
-Open DeepSeek's page in the popup (from the site list, or directly when chat.deepseek.com is the current tab), then click **Allow DeepSeek access** and confirm Chrome's prompt if access has not been granted yet. Width, font size, reading density, custom spacing and full-width user messages work as described above, with separate saved values for DeepSeek. Use DeepSeek’s own navigation to jump between messages. Density and manual spacing change prose only: code lines, table rows and formulas keep DeepSeek's own spacing. DeepSeek wraps long code lines itself, so there is no code-wrap control.
+Open DeepSeek and click the Roomy icon. If DeepSeek still needs access, click **Turn on for all sites** and allow access in Chrome's dialog. Width, text size, spacing and full-width messages work as described above, with separate saved values for DeepSeek. Use DeepSeek's own navigation to move between messages. Spacing changes prose only. Code lines, table rows and formulas keep DeepSeek's own spacing. DeepSeek wraps long code lines itself, so Roomy has no code wrap setting there.
 
-| Task | Requested width | Font |
-|---|---|---|
-| Long reading | 1000 px | 110% |
-| Wide (tables & code) | 90% | 100% |
-| Large text | 1000 px | 140% |
-
-Roomy adjusts DeepSeek's conversation pages and the new-chat page; the composer widens together with the conversation. The reasoning shown above an answer follows the same text settings as the answer.
+Roomy adjusts DeepSeek's conversation pages and the new-chat page. The message box widens with the conversation. The reasoning shown above an answer uses the same text settings as the answer.

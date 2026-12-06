@@ -5,7 +5,6 @@
     const fs = require('fs');
     const os = require('os');
     const path = require('path');
-    const vm = require('vm');
     const { pathToFileURL } = require('url');
     const { spawnSync } = require('child_process');
     const repo = path.resolve(__dirname, '../..');
@@ -16,22 +15,20 @@
     const near = (actual, expected, label, tolerance = 0.6) => assert(Math.abs(actual - expected) <= tolerance,
         `${label}: ${actual}, expected ${expected}`);
 
-    const registrySandbox = { globalThis: {} };
-    registrySandbox.globalThis = registrySandbox;
-    vm.runInNewContext(read('src/shared/sites.js'), registrySandbox);
-    const registry = registrySandbox.widerRoomySites;
+    const registry = require('../../src/shared/sites.ts');
     const fixturesRoot = 'tests/e2e/fixtures';
     const targets = [
-        { id: 'reference', adapter: { js: `${fixturesRoot}/reference/adapter.js` } },
-        ...registry.sites.filter(site => site.runtime === 'core').map(site => ({ id: site.id, adapter: site.adapter }))
+        { id: 'reference', adapter: `${fixturesRoot}/reference/adapter.js` },
+        ...registry.SITES.filter(site => fs.existsSync(path.join(repo, fixturesRoot, site.id)))
+            .map(site => ({ id: site.id, adapter: site.adapter.ts }))
     ];
     const requested = process.argv.slice(2);
     const selected = requested.length ? targets.filter(target => requested.includes(target.id)) : targets;
     assert(selected.length, `no fixture for ${requested.join(', ')}`);
 
-    const sharedScripts = ['src/shared/sites.js', 'src/shared/settings-utils.js'];
-    const runtimeScripts = ['src/content/message-navigation.js', ...registry.CORE_JS];
-    const sharedStyles = ['src/content/message-navigation.css', ...registry.CORE_CSS];
+    const sharedScripts = ['src/content/globals.ts'];
+    const sharedStyles = ['src/content/timeline.css', ...registry.CORE_CSS];
+    const { bundleScript, bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
 
     const harness = id => `
         window.store = {};
@@ -51,10 +48,15 @@
             document.body.appendChild(pre);
         }
     `;
-    const hookCore = `
-        (() => { const core = window.widerRoomyCore; const define = core.defineSite;
-            core.defineSite = definition => { const ctx = define(definition); if (ctx) window.contexts.push(ctx); return ctx; }; })();
-    `;
+    assert.strictEqual(sharedScripts.length, 1, 'one globals entry gives the page the storage keys');
+    const testEntry = adapter => {
+        const { contents } = runtimeEntry(adapter, 'const handle = boot(adapter);\nif (handle) window.contexts.push(handle);');
+        return { contents: `import ${JSON.stringify(path.join(repo, sharedScripts[0]).split(path.sep).join('/'))};\n${contents}` };
+    };
+    const referenceSources = await bundleScriptWith(testEntry(`${fixturesRoot}/reference/adapter.js`), 'iife', {
+        'src/shared/sites.ts': read('src/shared/sites.ts').replace('export const SITES: Site[] = [',
+            "export const SITES: Site[] = [{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'], tasks:[] },")
+    });
 
     const scenario = (id, expected) => `
         const ID = ${JSON.stringify(id)};
@@ -117,8 +119,15 @@
                 window.deliverStorage({ [K.reading]:{ newValue:window.store[K.reading] } }, 'sync');
                 await wait();
                 out.duplicate = snapshot();
+                const fontReading = window.store[K.reading];
                 await reading({ messageCompactness:100 });
                 out.dense = snapshot();
+                window.deliver({ action:'previewSettings', values:{ [K.reading]:fontReading } }, {}, r => { out.previewAck = r; });
+                await wait();
+                out.preview = snapshot();
+                window.deliver({ action:'previewSettings', values:{ [K.reading]:window.store[K.reading] } }, {}, () => {});
+                await wait();
+                out.previewBack = snapshot();
                 await reading({ messageSpacingCustom:true, messageLineHeight:1.3, messageParagraphSpacing:0, messageCompactness:100 });
                 out.custom = snapshot();
                 await reading({ userFullWidth:true, messageFontSize:125 });
@@ -151,7 +160,7 @@
                     qa('.wg-nav-tick')[0].focus();
                     q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowDown', bubbles:true }));
                     out.keyboard = { focused:qa('.wg-nav-tick').indexOf(document.activeElement), tabbable:qa('.wg-nav-tick').filter(b => b.tabIndex === 0).length,
-                        preview:!q('.wg-nav-preview').hidden };
+                        open:q('.wg-nav').dataset.state === 'open' };
                     document.activeElement.blur();
                     await width({ chatWidthSetting:{ value:100, unit:'percent' } });
                     status();
@@ -290,16 +299,15 @@
         if (extra && extra.scenario) expected.extraScenario = extra.scenario;
         const page = read(`${fixtureDir}/page.html`);
         assert(page.includes('</head>') && page.includes('</body>'), `${target.id}: fixture page has head and body`);
-        const coreSources = [...runtimeScripts.map(read), hookCore, read(target.adapter.js)].join('\n;\n');
-        const styles = [...sharedStyles, ...(target.adapter.css ? [target.adapter.css] : [])]
-            .map(file => `<style data-extension="${file}">${read(file)}</style>`).join('');
-        const registrySource = read(sharedScripts[0]);
-        const fixtureRegistry = target.id === 'reference' ? registrySource.replace('const SITES = [',
-            "const SITES = [{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'], tasks:[] },") : registrySource;
+        const builtIn = target.id !== 'reference';
+        if (builtIn) assert.strictEqual(registry.getBundleSources(target.id).adapter, target.adapter, `${target.id}: test build follows the site bundle`);
+        const coreSources = builtIn ? bundleScript(testEntry(target.adapter)) : referenceSources;
+        const stylesheet = builtIn ? `content/${target.id}.css` : 'reference';
+        const styles = `<style data-extension="${stylesheet}">${builtIn ? read(`dist/${stylesheet}`) : bundleStyle(sharedStyles)}</style>`;
+        const widthKey = JSON.stringify(registry.getStorageKeys(target.id).width);
         const install = widthEnabled => [
             script(harness(target.id)),
-            script(fixtureRegistry), script(read(sharedScripts[1])),
-            script(`window.store = { [widerGeminiSettings.getSiteKeys(${JSON.stringify(target.id)}).width]:
+            script(`window.store = { [${widthKey}]:
                 { widthEnabled:${widthEnabled}, chatWidthSetting:{ value:1000, unit:'px' } } };
                 window.coreSources = ${JSON.stringify(coreSources)};`),
             script(coreSources)
@@ -356,6 +364,9 @@
         near(r.font.pLine, n.pLine * 1.25, label('prose line height keeps its native ratio'));
         for (const key of ['copy', 'composerInput']) near(r.font[key], n[key], label(`${key} stays native`));
         assert.deepStrictEqual(r.duplicate, r.font, label('duplicate storage/message delivery does not compound'));
+        assert.deepStrictEqual(r.previewAck, { success: true }, label('the runtime answers a preview'));
+        assert.deepStrictEqual(r.preview, r.font, label('a preview applies unsaved reading values like a storage change'));
+        assert.deepStrictEqual(r.previewBack, r.dense, label('a preview of the saved values restores the saved layout'));
         assert.strictEqual(r.ack.protocolVersion, 2);
         near(r.dense.pLine, Math.min(n.pLine, Math.max(n.p * 1.15, n.pLine * 0.82)), label('dense prose line'));
         near(r.dense.pBottom, n.pBottom * 0.125, label('dense paragraph spacing'));
@@ -386,7 +397,7 @@
             assert.strictEqual(r.jump.current, 1);
             assert.strictEqual(r.keyboard.focused, 1, label('ArrowDown moves focus within the rail'));
             assert.strictEqual(r.keyboard.tabbable, 1, label('one Tab stop'));
-            assert.strictEqual(r.keyboard.preview, true);
+            assert.strictEqual(r.keyboard.open, true, label('keyboard focus opens the Timeline panel'));
             assert(parseFloat(r.gutter.value) > 0, label(`100% width reserves a gutter: ${JSON.stringify(r.gutter)}`));
             assert.strictEqual(r.gutter.visible, 1, label('rail stays visible at 100% width'));
             assert(r.gutter.railRight <= r.gutter.paneRight + 0.5 && r.gutter.railLeft >= r.gutter.contentRight - 0.5,
@@ -463,5 +474,6 @@
         if (motionPage) await extra.runMotion(chrome, temp, motionPage, report, expected);
         console.log(`Passed generic site checks for ${target.id}`);
     }
+    if (selected.some(target => target.id === 'googleaimode')) require('./runtime-lifecycle.js')(chrome, temp);
     console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')} (${temp}).`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

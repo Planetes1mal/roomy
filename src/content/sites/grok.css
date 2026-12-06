@@ -1,0 +1,14 @@
+:where(html.wider-width-active, html.wider-nav-gutter) [data-wgx-width="variable"] {
+    --wg-grok-lane: calc(min(var(--wgx-width, 1000px), var(--wgx-available, 100%) - 82px - var(--wgx-gutter, 0px) * 2) + 34px);
+}
+
+:where(html.wider-width-active, html.wider-nav-gutter) [data-transcript-renderer][data-wgx-width="variable"] div:has(> [id^="response-"]),
+:where(html.wider-width-active, html.wider-nav-gutter) [data-wgx-width="variable"]:not([data-transcript-renderer]) {
+    width: var(--wg-grok-lane) !important;
+    max-width: none !important;
+    margin-inline: auto !important;
+}
+
+:where(html.wider-width-active) [data-wgx-width="width"] {
+    margin-inline: auto !important;
+}

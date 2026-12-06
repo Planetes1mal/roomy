@@ -25,6 +25,20 @@ jobs:
           node-version: '24'
           package-manager-cache: false
 
+      - name: Install build tools
+        run: npm ci
+
+      - name: Build the extension into dist/
+        run: node scripts/build.ts
+
+      - name: Check types
+        if: matrix.suite == 'unit-and-popup'
+        run: npm run typecheck
+
+      - name: Check that versioned places agree
+        if: matrix.suite == 'unit-and-popup'
+        run: npm run check:release
+
       - name: Run unit and packaging tests
         if: matrix.suite == 'unit-and-popup'
         run: node scripts/test.js
@@ -48,11 +62,25 @@ jobs:
           node tests/e2e/reading-scroll.js
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           node tests/e2e/navigation-surfaces.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/timeline.js
 
       - name: Check site adapters
         if: matrix.suite == 'sites'
         run: node tests/e2e/sites.js
 
-      - name: Check popup
+      - name: Check popup, language, appearance, runtime lifecycle, takeover and package load
         if: matrix.suite == 'unit-and-popup'
-        run: node tests/e2e/popup-sites.js . local/popup-sites-check
+        shell: pwsh
+        run: |
+          node tests/e2e/popup-sites.js dist local/popup-sites-check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/popup-language.js dist local/popup-language-check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/appearance.js dist local/appearance-check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/runtime-lifecycle.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/takeover.js
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          node tests/e2e/package-load.js dist

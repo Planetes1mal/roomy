@@ -8,14 +8,8 @@
   "appDesc": {
     "message": "표를 볼 때는 넓게, 긴 답변을 읽을 때는 좁게 조절하세요. 사이트마다 읽기 편한 너비를 저장할 수 있습니다."
   },
-  "widthLabel": {
-    "message": "대화 너비"
-  },
-  "widthMin": {
-    "message": "슬라이더 최솟값"
-  },
-  "widthMax": {
-    "message": "슬라이더 최댓값"
+  "localeCode": {
+    "message": "ko"
   },
   "btnNarrow": {
     "message": "좁게"
@@ -32,222 +26,11 @@
   "btnInsane": {
     "message": "최대로"
   },
-  "codeWrapLabel": {
-    "message": "코드 자동 줄바꿈"
-  },
-  "userFullWidthLabel": {
-    "message": "내 메시지를 전체 너비로 표시"
-  },
-  "widthUnit": {
-    "message": "너비 단위"
-  },
-  "densityLabel": {
-    "message": "읽기 밀도"
-  },
-  "advancedDensity": {
-    "message": "줄 및 문단 간격 직접 설정"
-  },
-  "lineHeightLabel": {
-    "message": "줄 간격"
-  },
-  "paragraphSpacingLabel": {
-    "message": "문단 간격"
-  },
-  "fontSizeLabel": {
-    "message": "글자 크기"
-  },
-  "resetFontSize": {
-    "message": "글자 크기를 100%로 복원"
-  },
-  "resetDensity": {
-    "message": "간격 초기화"
-  },
-  "uiLanguageLabel": {
-    "message": "언어"
-  },
-  "uiLanguageAuto": {
-    "message": "브라우저 언어 사용"
-  },
-  "localeCode": {
-    "message": "ko",
-    "description": "HTML language tag for this translation."
-  },
-  "helpLink": {
-    "message": "도움말 및 피드백"
-  },
-  "helpPageTitle": {
-    "message": "Roomy · 도움말"
-  },
-  "helpGettingStarted": {
-    "message": "시작하기"
-  },
-  "helpOpenPopup": {
-    "message": "{sites}를 열고 도구 모음의 Roomy 아이콘을 누르세요. 지원하는 사이트에서는 해당 사이트의 설정이 바로 열리고, 다른 페이지에서는 모든 사이트 목록이 표시됩니다."
-  },
-  "helpWidthTitle": {
-    "message": "대화 너비"
-  },
-  "helpWidthBody": {
-    "message": "슬라이더나 바로가기로 너비를 조절하세요. px는 고정 너비이고 %는 사용 가능한 공간을 따릅니다. 대화 너비를 끄면 읽기 설정은 유지됩니다."
-  },
-  "helpCodeBody": {
-    "message": "코드 자동 줄바꿈은 {sites}에서만 제공됩니다. 다른 사이트에서는 각 코드 블록의 줄바꿈 기능을 사용하세요. 확장 프로그램은 이를 변경하지 않습니다."
-  },
-  "helpReadingTitle": {
-    "message": "글자 크기와 간격"
-  },
-  "helpReadingBody": {
-    "message": "−와 +로 메시지 글자 크기를 75~200%로 조절하세요. 메뉴와 입력창의 글자 크기는 유지됩니다."
-  },
-  "helpLiveSettings": {
-    "message": "변경 사항은 자동 저장되며 해당 사이트의 열린 탭에 바로 적용됩니다. 사이트별 설정은 독립적이고 팝업 언어는 공통입니다. 기기 간 동기화는 브라우저의 동기화 설정에 따라 달라집니다."
-  },
-  "helpTroubleshooting": {
-    "message": "설정이 적용되지 않을 때"
-  },
-  "helpTroubleshootPage": {
-    "message": "지원하는 사이트({sites})를 열었는지, Roomy가 활성화되어 있고 해당 사이트 접근이 허용되어 있는지 확인하세요. Chrome에서 설치한 웹 앱(PWA)은 같은 웹페이지를 사용합니다. 네이티브 데스크톱 앱이나 Chrome 내장 Gemini 패널은 지원하지 않습니다."
-  },
-  "helpTroubleshootRefresh": {
-    "message": "설치 또는 업데이트 후 설정이 적용되지 않으면 해당 페이지를 한 번 새로고침하세요. 이전 버전이 실행 중이라는 안내가 보이면 먼저 chrome://extensions에서 확장 프로그램을 다시 로드하세요. 지원하지 않는 레이아웃이라는 안내가 표시되면 현재 페이지에는 너비 확장이 적용되지 않습니다. 사이트 이름 옆의 스위치로 해당 사이트의 모든 효과를 일시 중지할 수 있으며, 저장된 설정은 유지됩니다."
-  },
-  "helpTroubleshootReport": {
-    "message": "문제가 계속되면 사이트, 재현 단계와 창 크기를 기록해 주세요. 개인 정보를 지운 스크린샷을 첨부하고 페이지 레이아웃을 바꾸는 다른 확장 프로그램도 알려 주세요."
-  },
-  "helpReportIssue": {
-    "message": "문제 신고"
-  },
-  "helpDiagnosticsTitle": {
-    "message": "설정 보고서"
-  },
-  "helpDiagnosticsPrivacy": {
-    "message": "문제 신고에 첨부하기 전에 보고서를 생성하고 내용을 확인할 수 있습니다. 확장 프로그램 버전, 브라우저 이름과 주 버전, 운영체제, 인터페이스 언어, 사이트별 사용 스위치·너비·범위·읽기 설정만 포함됩니다. 대화, 페이지 URL, 제목, 사용자 지정 프리셋 이름은 포함되지 않습니다. 보고서는 자동으로 전송되지 않습니다."
-  },
-  "helpGenerateReport": {
-    "message": "보고서 생성"
-  },
-  "helpReportPreview": {
-    "message": "미리보기"
-  },
-  "helpCopyReport": {
-    "message": "보고서 복사"
-  },
-  "helpGitHubLink": {
-    "message": "GitHub 소스 코드 및 Star"
-  },
-  "helpReviewLink": {
-    "message": "Chrome 웹 스토어에 후기 남기기"
-  },
-  "helpReportGenerating": {
-    "message": "설정을 읽는 중…"
-  },
-  "helpReportReady": {
-    "message": "보고서가 준비되었습니다. 내용을 확인한 뒤 공유하려면 복사하세요."
-  },
-  "helpReportError": {
-    "message": "설정을 읽을 수 없습니다. 확장 프로그램에서 도움말을 다시 열고 시도하세요."
-  },
-  "helpReportCopied": {
-    "message": "복사했습니다. 문제 신고에 보고서를 붙여넣을 수 있습니다."
-  },
-  "helpReportCopyFallback": {
-    "message": "자동으로 복사하지 못했습니다. 보고서가 선택되어 있으니 직접 복사해 주세요."
-  },
-  "taskReading": {
-    "message": "긴 글 읽기"
-  },
-  "taskTable": {
-    "message": "표"
-  },
-  "taskCode": {
-    "message": "코드"
-  },
-  "taskLarge": {
-    "message": "큰 글자"
-  },
-  "taskRestore": {
-    "message": "마지막 적용 취소"
-  },
-  "taskApplied": {
-    "message": "{name} 적용됨."
-  },
-  "taskRestored": {
-    "message": "적용 전 설정을 복원했습니다."
-  },
-  "taskSaveError": {
-    "message": "설정을 저장하거나 읽을 수 없습니다. 팝업을 다시 열고 시도하세요."
-  },
-  "helpTaskTitle": {
-    "message": "작업별 프리셋"
-  },
-  "helpTaskBody": {
-    "message": "프리셋을 누르면 대화 너비를 켜고 글자 크기와 기본 간격을 적용합니다. 너비는 설정 범위를 따릅니다. {codeWrapSites}에서는 코드 줄바꿈도 적용합니다."
-  },
-  "currentSite": {
-    "message": "현재 페이지"
-  },
-  "widthOptions": {
-    "message": "범위 및 바로가기"
-  },
-  "readingSettings": {
-    "message": "읽기 설정"
-  },
-  "layoutUnsupported": {
-    "message": "아직 지원하지 않는 페이지 레이아웃입니다. 원래 너비가 유지됩니다."
-  },
-  "layoutLoading": {
-    "message": "페이지를 불러오는 중입니다. 완료되면 설정을 다시 열어 주세요."
-  },
-  "layoutUnavailable": {
-    "message": "페이지 상태를 확인할 수 없습니다. 새로고침 후 다시 시도하세요."
-  },
-  "siteEnabledA11y": {
-    "message": "{site}에서 Roomy 사용"
-  },
-  "widthEnabledSite": {
-    "message": "{site} 대화 너비 확장"
-  },
-  "sitePaused": {
-    "message": "일시 중지됨"
-  },
-  "savedWhilePaused": {
-    "message": "저장됨, 사용 시 적용"
-  },
-  "saveFailed": {
-    "message": "저장하지 못했습니다. 다시 시도하세요"
-  },
-  "pageOutdated": {
-    "message": "설정을 저장했습니다. 이 페이지는 이전 버전을 사용 중입니다."
-  },
-  "taskWide": {
-    "message": "와이드(표·코드)"
-  },
-  "taskWrapOn": {
-    "message": "코드 줄바꿈 켬"
-  },
-  "taskWrapOff": {
-    "message": "코드 줄바꿈 끔"
-  },
-  "taskRestoredClamped": {
-    "message": "복원했습니다. 현재 범위에 맞춰 너비를 {width}(으)로 조정했습니다."
-  },
-  "taskUndoRecordError": {
-    "message": "적용했지만 이 기기에 복원 지점을 저장하지 못했습니다."
-  },
-  "taskUndoCleanupError": {
-    "message": "설정은 복원했지만 복원 지점을 지우지 못했습니다. 다음에 열 때 정리됩니다."
-  },
-  "taskPendingUnknown": {
-    "message": "지난 작업 프리셋이 완료되지 않아 복원할 수 없습니다. 작업을 다시 적용하세요."
-  },
-  "readingUnsupported": {
-    "message": "이 페이지의 메시지 구조를 아직 인식하지 못해 글자 크기와 간격이 적용되지 않았습니다. 너비 조정에는 영향이 없습니다."
-  },
-  "navigationLabel": {
-    "message": "메시지 탐색"
-  },
-  "navigationMessage": {
-    "message": "메시지 {n}/{total}"
+  "badgeNew": {
+    "message": "NEW"
+  },
+  "navigationAttachments": {
+    "message": "첨부 파일 {n}개"
   },
   "navigationAttachment": {
     "message": "첨부 파일"
@@ -255,157 +38,298 @@
   "navigationEarlier": {
     "message": "이전 메시지"
   },
-  "badgeNew": {
-    "message": "NEW"
+  "widthLabel": {
+    "message": "대화 너비"
   },
-  "helpSiteAccess": {
-    "message": "{required}에서는 설치 후 바로 사용할 수 있습니다. {optional}은 사이트별로 한 번씩 목록에서 허용을 누른 뒤 Chrome에서 확인하세요."
+  "typeWidth": {
+    "message": "너비 입력"
   },
-  "yourSites": {
-    "message": "내 사이트"
+  "unit": {
+    "message": "단위"
   },
-  "addableSites": {
-    "message": "추가할 수 있는 사이트"
-  },
-  "allSites": {
-    "message": "모든 사이트"
-  },
-  "siteNew": {
-    "message": "NEW"
-  },
-  "allowAccess": {
-    "message": "허용"
-  },
-  "stateWidthOff": {
-    "message": "너비 확장 꺼짐"
-  },
-  "grantSitePermission": {
-    "message": "{site} 접근 허용"
-  },
-  "sitePermissionHint": {
-    "message": "권한을 허용하면 Roomy가 {host}의 대화 레이아웃을 조정합니다."
-  },
-  "sitePermissionFailed": {
-    "message": "접근 권한을 요청할 수 없습니다. 다시 시도하세요."
-  },
-  "siteIntroLine": {
-    "message": "새로 지원: {sites}"
-  },
-  "layoutNotApplicable": {
-    "message": "이 페이지는 해당되지 않아 Roomy가 변경하지 않습니다. 대화를 열면 조절할 수 있습니다."
-  },
-  "helpOpenSite": {
-    "message": "{site} 열기"
-  },
-  "back": {
-    "message": "뒤로"
+  "original": {
+    "message": "원래대로"
   },
   "nativeWidth": {
     "message": "사이트 기본 너비"
   },
-  "howToFix": {
-    "message": "해결 방법"
+  "originalHint": {
+    "message": "사이트 자체 너비를 유지합니다. 너비를 선택하면 바뀝니다."
   },
-  "pausedHint": {
-    "message": "일시 중지되어 사이트가 원래대로 표시됩니다. 변경 사항은 저장되며 다시 켜면 적용됩니다."
+  "widthShortcuts": {
+    "message": "너비 바로가기"
   },
-  "resetRangeDefaults": {
-    "message": "{unit} 기본값 복원"
+  "editWidths": {
+    "message": "바로가기 편집"
   },
-  "rangeResetDone": {
-    "message": "{unit} 기본값을 복원했습니다."
+  "textSize": {
+    "message": "글자 크기"
   },
-  "undo": {
-    "message": "실행 취소"
-  },
-  "rangeUndoDone": {
-    "message": "기본값 복원을 취소했습니다."
-  },
-  "shortcuts": {
-    "message": "바로가기"
-  },
-  "shortcutName": {
-    "message": "이름"
-  },
-  "width": {
-    "message": "너비"
-  },
-  "originalSpacing": {
-    "message": "기본"
-  },
-  "compactSpacing": {
-    "message": "좁게"
-  },
-  "manual": {
-    "message": "수동"
-  },
-  "manualSpacingLabel": {
-    "message": "수동 간격"
-  },
-  "compactSummary": {
-    "message": "밀도 {n}%"
-  },
-  "fontDecrease": {
+  "smaller": {
     "message": "글자 작게"
   },
-  "fontIncrease": {
+  "larger": {
     "message": "글자 크게"
+  },
+  "spacing": {
+    "message": "줄 및 문단 간격"
+  },
+  "spacingOriginal": {
+    "message": "원래대로"
+  },
+  "spacingCompact": {
+    "message": "좁게"
+  },
+  "spacingTighter": {
+    "message": "더 좁게"
+  },
+  "spacingCustom": {
+    "message": "직접 설정"
+  },
+  "lineHeightLabel": {
+    "message": "줄 간격"
+  },
+  "paragraphSpacingLabel": {
+    "message": "문단 간격"
+  },
+  "navigationLabel": {
+    "message": "타임라인"
+  },
+  "timelineHint": {
+    "message": "오른쪽 가장자리에 내 질문마다 짧은 표시가 나타납니다. 포인터를 올리면 질문 목록이 열리고, 클릭하면 해당 질문으로 돌아갑니다."
+  },
+  "dotsTimelineLabel": {
+    "message": "Dots 페이지에서도 표시"
+  },
+  "dotsTimelineHint": {
+    "message": "ChatGPT Dots 페이지에서는 이 옵션을 켜야 타임라인이 표시됩니다."
+  },
+  "userFullWidthLabel": {
+    "message": "내 메시지를 전체 너비로 표시"
+  },
+  "userFullWidthHint": {
+    "message": "내가 보낸 메시지도 답변만큼 넓어집니다."
+  },
+  "codeWrapLabel": {
+    "message": "긴 코드 줄바꿈"
+  },
+  "codeWrapHint": {
+    "message": "코드 블록의 긴 줄이 가로 스크롤 대신 줄바꿈됩니다."
+  },
+  "siteOn": {
+    "message": "{site}에서 Roomy 사용"
+  },
+  "offCollapsed": {
+    "message": "{site}의 원래 레이아웃이 유지됩니다. 설정은 저장되어 있으며 Roomy를 켜면 다시 적용됩니다."
+  },
+  "accessTitle": {
+    "message": "Roomy가 아직 {site} 페이지를 변경할 수 없습니다"
+  },
+  "accessBody": {
+    "message": "Chrome에서 한 번만 확인하면 지원하는 모든 사이트에서 Roomy를 사용할 수 있습니다. Roomy는 레이아웃만 바꾸며 채팅 내용을 읽지 않습니다."
+  },
+  "grantAll": {
+    "message": "모든 사이트에서 사용"
+  },
+  "grantSite": {
+    "message": "이 사이트에서만 사용"
+  },
+  "denied": {
+    "message": "Chrome에서 허용되지 않았습니다. 다시 시도해 보세요."
+  },
+  "unsupportedTitle": {
+    "message": "Roomy는 다음 사이트에서 작동합니다"
+  },
+  "unsupportedBody": {
+    "message": "Roomy는 AI 채팅을 넓혀 긴 답변을 읽기 쉽게 만듭니다. 아래 사이트 중 하나를 연 다음 Roomy 아이콘을 다시 클릭하세요."
+  },
+  "statusOn": {
+    "message": "켜짐"
+  },
+  "statusOff": {
+    "message": "꺼짐"
+  },
+  "statusNeedsAccess": {
+    "message": "권한 필요"
+  },
+  "needCount": {
+    "message": "아직 {count}개 사이트에 권한이 필요합니다."
+  },
+  "needOne": {
+    "message": "아직 사이트 1개에 권한이 필요합니다."
+  },
+  "pageOutdated": {
+    "message": "이 탭에서 아직 이전 버전의 Roomy가 실행 중입니다. 새로고침하면 설정이 적용됩니다."
+  },
+  "layoutUnavailable": {
+    "message": "Roomy가 이 탭에 연결할 수 없습니다. 새로고침하면 설정이 적용됩니다."
+  },
+  "reloadTab": {
+    "message": "탭 새로고침"
+  },
+  "reloaded": {
+    "message": "새로고침했습니다. 이제 설정이 적용됩니다."
+  },
+  "layoutUnknown": {
+    "message": "Roomy가 아직 이 {site} 레이아웃을 인식하지 못해 페이지가 원래 너비로 유지됩니다. 설정은 저장되어 있습니다."
+  },
+  "readingUnsupported": {
+    "message": "Roomy가 아직 이 페이지의 메시지를 인식하지 못해 글자 크기와 간격은 그대로입니다. 너비는 계속 적용됩니다."
+  },
+  "layoutLoading": {
+    "message": "페이지를 불러오는 중입니다. 준비되면 Roomy를 다시 여세요."
+  },
+  "layoutNotApplicable": {
+    "message": "Roomy는 이 페이지를 변경하지 않습니다. 대화를 열면 조정할 수 있습니다."
+  },
+  "helpReportIssue": {
+    "message": "문제 신고"
+  },
+  "settings": {
+    "message": "설정"
+  },
+  "help": {
+    "message": "도움말"
+  },
+  "newTab": {
+    "message": "(새 탭에서 열림)"
+  },
+  "settingsTitle": {
+    "message": "Roomy 설정"
+  },
+  "sitesNav": {
+    "message": "사이트"
+  },
+  "general": {
+    "message": "일반"
+  },
+  "diagnostics": {
+    "message": "진단"
+  },
+  "sections": {
+    "message": "설정 섹션"
+  },
+  "banner": {
+    "message": "Roomy가 다음 사이트를 조정하려면 권한이 필요합니다: {names}"
+  },
+  "bannerOne": {
+    "message": "Roomy가 이 사이트를 조정하려면 권한이 필요합니다: {names}"
+  },
+  "allOn": {
+    "message": "모든 사이트에서 사용 중입니다."
+  },
+  "openSite": {
+    "message": "{host} 열기"
+  },
+  "inPopup": {
+    "message": "팝업에서 조정"
+  },
+  "siteSwitchHint": {
+    "message": "Roomy 때문에 페이지가 깨지면 이 설정을 끄세요. 설정은 유지됩니다."
+  },
+  "needsAccessSite": {
+    "message": "{site} 권한을 먼저 허용해야 합니다."
+  },
+  "widths": {
+    "message": "너비 바로가기 및 슬라이더 범위"
+  },
+  "pixels": {
+    "message": "픽셀"
+  },
+  "percentOfWindow": {
+    "message": "창 대비 백분율"
+  },
+  "sliderRange": {
+    "message": "슬라이더 범위"
+  },
+  "rangeFrom": {
+    "message": "최소"
+  },
+  "rangeTo": {
+    "message": "최대"
+  },
+  "shortcutN": {
+    "message": "바로가기 {n}"
+  },
+  "rangeHint": {
+    "message": "바로가기는 슬라이더 범위 안에 있어야 합니다."
+  },
+  "outside": {
+    "message": "{min}~{max} 사이여야 합니다."
   },
   "rangeInvalid": {
     "message": "{min}~{max} 사이의 {step} 배수를 입력하세요."
   },
-  "belowMaximum": {
-    "message": "최댓값 {n}보다 작아야 합니다."
+  "saved": {
+    "message": "저장했습니다."
   },
-  "aboveMinimum": {
-    "message": "최솟값 {n}보다 커야 합니다."
+  "restored": {
+    "message": "기본값을 복원했습니다."
   },
-  "skipMain": {
-    "message": "본문으로 건너뛰기"
+  "restoreDefaults": {
+    "message": "기본값 복원"
   },
-  "onThisPage": {
-    "message": "이 페이지의 목차"
+  "undo": {
+    "message": "실행 취소"
   },
-  "newTab": {
-    "message": "새 탭에서 열림"
+  "uiLanguageLabel": {
+    "message": "언어"
+  },
+  "uiLanguageAuto": {
+    "message": "Chrome 언어 사용"
+  },
+  "themeLabel": {
+    "message": "모양"
+  },
+  "themeAuto": {
+    "message": "시스템 설정 사용"
+  },
+  "themeLight": {
+    "message": "밝게"
+  },
+  "themeDark": {
+    "message": "어둡게"
+  },
+  "helpLink": {
+    "message": "도움말 및 피드백"
+  },
+  "version": {
+    "message": "버전 {v}"
+  },
+  "reportTitle": {
+    "message": "설정 보고서"
+  },
+  "reportBody": {
+    "message": "문제 신고에 공유하기 전에 보고서를 확인하세요. Roomy 버전, 브라우저, 시스템, 인터페이스 언어와 사이트별 접근 권한 및 설정이 포함됩니다. 채팅, 페이지 주소, 제목은 포함되지 않습니다. Roomy는 보고서를 자동으로 보내지 않습니다."
+  },
+  "createReport": {
+    "message": "보고서 생성"
+  },
+  "copyReport": {
+    "message": "보고서 복사"
+  },
+  "reportLabel": {
+    "message": "보고서 미리보기"
+  },
+  "reportReady": {
+    "message": "보고서가 준비되었습니다. 확인한 뒤 복사하세요."
+  },
+  "reportError": {
+    "message": "Roomy가 설정을 읽지 못했습니다. 이 페이지를 새로고침한 후 다시 시도하세요."
+  },
+  "copied": {
+    "message": "복사했습니다. 문제 신고에 붙여넣으세요."
+  },
+  "copyFallback": {
+    "message": "Chrome에서 복사를 허용하지 않았습니다. 보고서가 선택되어 있으니 직접 복사하세요."
   },
   "newIssue": {
     "message": "GitHub에 문제 등록"
   },
-  "preset": {
-    "message": "프리셋"
+  "saveFailed": {
+    "message": "Roomy가 이 변경 사항을 저장하지 못했습니다. 다시 시도하세요."
   },
-  "availableOn": {
-    "message": "지원 사이트"
-  },
-  "pauseSite": {
-    "message": "사이트 일시 중지"
-  },
-  "helpPause": {
-    "message": "사이트 이름 옆의 스위치를 끄면 원래 레이아웃으로 돌아갑니다. 다시 켜면 저장된 설정이 적용됩니다."
-  },
-  "helpRange": {
-    "message": "단위별로 범위와 다섯 바로가기의 이름 및 너비를 편집하세요. 칸을 벗어나면 저장되고 오류는 칸 아래에 표시됩니다. 범위를 줄이면 벗어난 값도 조정됩니다."
-  },
-  "helpDensity": {
-    "message": "읽기 밀도를 높이면 줄 및 문단 간격이 점차 좁아집니다. 기본값은 원래 간격을 유지합니다."
-  },
-  "helpManual": {
-    "message": "사용자 지정 간격을 켜면 줄 높이와 문단 간격을 각각 설정할 수 있습니다. 초기화하면 원래 간격으로 돌아갑니다."
-  },
-  "helpUserWidth": {
-    "message": "내 메시지를 전체 너비로 표시하면 답변과 같은 너비를 사용합니다."
-  },
-  "helpNavigation": {
-    "message": "{navigationSites}에서는 오른쪽 표시를 눌러 메시지로 이동합니다. DeepSeek는 자체 탐색 기능을 사용합니다."
-  },
-  "helpUndoTask": {
-    "message": "마지막 적용 취소는 너비 스위치를 포함해 적용 전 설정을 복원합니다. 팝업을 닫아도 이 기기에서 사이트별 마지막 적용을 취소할 수 있습니다."
-  },
-  "helpWidthSwitch": {
-    "message": "너비를 바꾸려면 대화 너비를 켜세요."
-  },
-  "helpGoogleMode": {
-    "message": "Google 검색에서 AI 모드를 선택하고 대화를 여세요. Roomy는 답변과 후속 질문 입력란의 너비를 함께 조정하고 출처 링크를 위한 공간을 남깁니다. 일반 검색과 Chrome 새 탭은 원래 레이아웃을 유지합니다. AI 모드에서는 너비만 조정할 수 있습니다."
+  "siteIntroLine": {
+    "message": "새로 지원: {sites}"
   }
 }

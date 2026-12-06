@@ -1,0 +1,240 @@
+.wg-nav {
+    --wg-nav-accent: #2f63c8;
+    position: fixed;
+    z-index: 30;
+    width: 24px;
+    box-sizing: border-box;
+    color: var(--wg-nav-ink, #1f2937);
+    font: 400 13px/18px var(--wg-nav-font, system-ui, sans-serif);
+    text-align: start;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.wg-nav[data-tone="dark"] {
+    --wg-nav-accent: #8cb4ff;
+}
+
+.wg-nav.wg-nav--hosted {
+    position: absolute;
+}
+
+.wg-nav[hidden],
+.wg-nav-older[hidden],
+.wg-nav-files[hidden] {
+    display: none !important;
+}
+
+.wg-nav-surface {
+    position: absolute;
+    top: -8px;
+    right: 0;
+    bottom: -8px;
+    width: var(--wg-nav-panel, 24px);
+    box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--wg-nav-ink, #1f2937) 10%, transparent);
+    border-radius: 14px;
+    background: var(--wg-nav-surface, #ffffff);
+    box-shadow: 0 16px 40px -14px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.04);
+    opacity: 0;
+    transform: translateX(6px) scale(0.96);
+    transform-origin: right center;
+    pointer-events: none;
+    transition: opacity var(--wg-nav-menu-out), transform var(--wg-nav-menu-out);
+}
+
+.wg-nav[data-tone="dark"] .wg-nav-surface {
+    border-color: rgb(255 255 255 / 0.08);
+    background: color-mix(in srgb, var(--wg-nav-surface, #202124) 92%, #ffffff);
+    box-shadow: 0 18px 44px -12px rgb(0 0 0 / 0.65);
+}
+
+.wg-nav[data-state="open"] .wg-nav-surface {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+    transition: opacity var(--wg-nav-fade-in), transform var(--wg-nav-menu-in);
+}
+
+.wg-nav-older {
+    all: unset;
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    width: 24px;
+    height: 24px;
+    box-sizing: border-box;
+    padding-right: 5px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.wg-nav-older > span {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 45%, transparent);
+}
+
+.wg-nav-older:hover > span {
+    background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 80%, transparent);
+}
+
+.wg-nav-older:focus-visible,
+.wg-nav-tick:focus-visible {
+    outline: 2px solid var(--wg-nav-accent);
+    outline-offset: -2px;
+}
+
+.wg-nav-viewport {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    width: var(--wg-nav-panel, 24px);
+    overflow: hidden;
+    clip-path: inset(0 0 0 calc(100% - 24px));
+}
+
+.wg-nav[data-state="open"] .wg-nav-viewport {
+    clip-path: inset(0 0 0 0);
+}
+
+.wg-nav-viewport[data-more] {
+    mask-image: linear-gradient(transparent, #000000 14px, #000000 calc(100% - 14px), transparent);
+}
+
+.wg-nav-list {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.wg-nav-row {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 30px;
+    padding: 0 0 0 6px;
+    box-sizing: border-box;
+}
+
+.wg-nav-tick {
+    all: unset;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    height: 100%;
+    box-sizing: border-box;
+    padding-left: 10px;
+    border-radius: 8px;
+    color: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 74%, transparent);
+    cursor: pointer;
+}
+
+.wg-nav[data-state="open"] .wg-nav-tick.wg-nav-hover {
+    background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 7%, transparent);
+    color: var(--wg-nav-ink, #1f2937);
+}
+
+.wg-nav-tick[aria-current] {
+    color: var(--wg-nav-accent);
+    font-weight: 600;
+}
+
+.wg-nav-tick[aria-current] :is(.wg-nav-muted, .wg-nav-files) {
+    color: inherit;
+}
+
+.wg-nav-text {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    opacity: 0;
+    transition: opacity var(--wg-nav-menu-out);
+}
+
+.wg-nav[data-state="open"] .wg-nav-text {
+    opacity: 1;
+    transition: opacity var(--wg-nav-fade-in);
+}
+
+.wg-nav-line {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.wg-nav-muted,
+.wg-nav-files {
+    color: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 70%, transparent);
+    font-weight: 400;
+}
+
+.wg-nav-files {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 1px;
+    font-size: 11px;
+}
+
+.wg-nav-files > svg {
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 1.6;
+}
+
+.wg-nav-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.wg-nav-mark {
+    flex: none;
+    width: 16px;
+    height: 3px;
+    margin-right: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 30%, transparent);
+    transform: scaleX(0.6);
+    transform-origin: right center;
+    transition: transform var(--wg-nav-indicator);
+}
+
+.wg-nav-tick.wg-nav-hover .wg-nav-mark {
+    background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 62%, transparent);
+    transform: scaleX(0.8);
+}
+
+.wg-nav-tick[aria-current] .wg-nav-mark {
+    background: var(--wg-nav-accent);
+    transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wg-nav-surface,
+    .wg-nav[data-state="open"] .wg-nav-surface {
+        transform: none;
+        transition-property: opacity;
+    }
+
+    .wg-nav-mark {
+        transition: none;
+    }
+}

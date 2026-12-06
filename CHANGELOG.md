@@ -4,6 +4,58 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## 4.0.0 (2026-12-05)
+
+### Popup and settings page
+
+- The popup now holds what you change while you read: the **Roomy on** switch for the current site, the conversation width, the text size, and the line and paragraph spacing.
+- A new settings page holds what you set once. Click **Settings** at the bottom of the popup to open it. Each site has its own section for the Timeline, full-width messages, code wrap on Gemini, and the width shortcuts and slider range. **General** has the interface language and the appearance, and **Diagnostics** creates the settings report.
+- **Appearance** in **General** sets the popup and settings page to **Light**, **Dark** or **Same as system**, the default. The page opens in the chosen colours, with no flash of the other ones.
+- **Original** is now one of the width choices and replaces the separate width switch. Width shortcuts show their values.
+- Spacing has three steps, **Original**, **Compact** and **Tighter**, plus **Custom** for line height and paragraph spacing. They replace the reading density slider.
+- When you turn Roomy off on a site, the popup hides the controls and says that the page keeps its original layout. Your settings come back when you turn Roomy on again.
+- Task presets and **Undo last preset** are removed. Your width, text size and spacing stay as you set them.
+- Message navigation is now called the Timeline. It is 时间线 in Simplified Chinese and 時間軸 in Traditional Chinese.
+
+### Timeline
+
+- The Timeline stays a slim rail at the edge of the conversation. Rest the pointer on it, or move to it with Tab, and it opens a list of your questions, each with its first line. The question you are reading is highlighted; click one or press Enter to jump to it. Arrow keys move through the list and Escape closes it.
+- Long conversations stay smooth: the list draws only the rows you can see, and scrolling no longer rewrites the Timeline when the current question has not changed.
+- On ChatGPT's Dots pages the Timeline is hidden by default. Turn on **Show on Dots pages** under ChatGPT on the settings page to see it there.
+
+### Site access
+
+- **Turn on for all sites** asks Chrome once for every site that still needs access: ChatGPT, Claude, DeepSeek, Grok, Google AI Mode and Gemini Notebook. It replaces the **Allow** button next to each site. Roomy asks for no new permissions, so the update shows no new warning.
+- **Only this site** on the popup's access card turns Roomy on for the site you are on and leaves the others as they are.
+- On Chrome 133 and later, a supported site that still needs access offers Roomy in Chrome's own site access controls, so you can allow it without opening the popup.
+- Roomy now needs Chrome 123 or later. Older versions of Chrome keep Roomy 3.4.2.
+
+### Help
+
+- The help page inside the extension is removed. **Help** in the popup opens the help page on Roomy's website in a new tab. The settings report moved to **Diagnostics** on the settings page.
+- **Report a problem** in the popup opens the report section of the help page.
+
+### Sites
+
+- Roomy now works on Grok, in normal and private chats, with Grok's side panels open or closed.
+- ChatGPT and Gemini now run on the same shared code as the other sites. On a long Gemini chat, dragging the width slider is much faster.
+- NotebookLM appears under its new name, Gemini Notebook. Its settings stay as they were.
+- Gemini's learning page and shared Gemini conversations follow your width, like a new chat and a conversation.
+- Shared Claude conversations follow your width.
+- A ChatGPT project's home page widens its message box, like a new chat.
+- Text inside ChatGPT's writing blocks follows your text size.
+- On Gemini, the Timeline stays visible while a Canvas or Deep Research panel is open.
+- Pages without a conversation, such as ChatGPT's GPT store, image library, project list and Codex, Gemini's library and scheduled actions, and Claude Code projects, keep their own layout, and the popup says Roomy does not change them instead of saying it does not recognise the layout.
+
+### Fixes
+
+- Moving a slider with the arrow keys no longer makes the popup show “save failed”. The page still follows each step, and Roomy saves the value at most once a second and when the popup closes.
+- With browser zoom above 100%, the popup keeps **Settings** and **Help** visible and scrolls the controls between them.
+
+### Look
+
+- The popup, the settings page and the toolbar icon use Roomy's new blue colours. The icon keeps its shape.
+
 ## 3.4.2 (2026-12-02)
 
 - Fixed a false warning on Gemini that said the page was running an older version of Roomy when message navigation was on.

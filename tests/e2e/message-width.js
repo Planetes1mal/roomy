@@ -92,7 +92,7 @@
         [data-components] [data-control] { box-sizing:border-box; width:120px; max-width:60px; }
         [data-components] p { font-size:20px; line-height:32px; margin:16px 0 8px; }
         .hero-caption-row .caption { margin-left:24px; }
-    </style><style>${read('src/content/gemini-content.css')}</style></head><body>
+    </style><style>${read('dist/content/gemini.css')}</style></head><body>
         ${cases.map(fixture).join('')}
         <div class="conversation-container" data-components>
             <user-query><div class="user-query-bubble-container"><p data-capped>Question</p></div></user-query>
@@ -127,7 +127,7 @@
                 runtime:{id:'width-regression',onMessage:{addListener(fn){window.deliver=fn;}}},
                 storage:{sync:{get(keys,cb){cb(window.settings);}},onChanged:{addListener(fn){window.deliverStorage=fn;}}}
             };
-        `)}${script(read('src/shared/sites.js'))}${script(read('src/shared/settings-utils.js'))}${script(read('src/content/gemini-content.js'))}
+        `)}${script(read('dist/content/gemini.js'))}
         ${script(`
             window.addEventListener('load', async () => {
                 const width = node => node.getBoundingClientRect().width;
@@ -176,11 +176,13 @@
                 const captions = [];
                 for (const value of [1000, 1400]) {
                     const setting = {value,unit:'px'};
-                    send({action:'updateWidthSetting',setting});
                     const host = document.querySelector('[data-captions]');
-                    const measure = via => captions.push({value,via,
+                    const measure = via => captions.push({value,via,width:width(host),
                         image:host.querySelector('img').getBoundingClientRect().left,
                         caption:host.querySelector('.caption').getBoundingClientRect().left});
+                    send({action:'previewSettings',values:{chatWidthSetting:setting}});
+                    measure('preview');
+                    send({action:'updateWidthSetting',setting});
                     measure('message');
                     window.deliverStorage({chatWidthSetting:{newValue:setting}},'sync');
                     measure('duplicate-storage');
@@ -228,9 +230,9 @@
                     captionPriority:captionRow.style.getPropertyPriority('padding-left'),
                     overflowX:getComputedStyle(document.documentElement).overflowX,
                     bubble:width(baseline.querySelector('.user-query-bubble-with-background')),
-                    codeWrap:document.body.classList.contains('code-wrap-enabled'),
-                    density:document.body.classList.contains('wider-gemini-density-enabled'),
-                    font:document.body.classList.contains('wider-gemini-font-enabled')
+                    codeWrap:document.documentElement.hasAttribute('data-wgx-code-wrap'),
+                    density:document.documentElement.matches('[data-wgx-reading~="space"], [data-wgx-reading~="custom"]'),
+                    font:document.documentElement.matches('[data-wgx-reading~="font"]')
                 };
                 send({action:'updateWidthSetting',enabled:true,setting:{value:900,unit:'px'}});
                 const resumed = {conversation:width(conversation),
@@ -333,6 +335,9 @@
     assert.deepStrictEqual(reading.compact, [25, 36.4, 9, 4.5], 'font, line height and margins follow native metrics');
     assert.deepStrictEqual(reading.spacing8, [25, 37.5, 8, 0]);
     assert.deepStrictEqual(reading.spacing0, [25, 37.5, 0, 0], 'manual paragraph spacing accepts zero');
+    const via = name => report.captions.filter(caption => caption.via === name).map(caption => caption.width);
+    assert.deepStrictEqual(via('preview'), via('message'), 'a preview message applies an unsaved width like a width message');
+    assert.notDeepStrictEqual(via('preview'), via('preview').slice().reverse(), 'each preview changes the width');
     for (const caption of report.captions) {
         assert(Math.abs(caption.image - caption.caption) <= 1,
             `Image caption misaligned after ${caption.via} at ${caption.value}px`);

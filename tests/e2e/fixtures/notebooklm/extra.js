@@ -37,7 +37,7 @@ module.exports.pageScenario = `
             scroll.prepend(makePair('What is the original configuration?'));
             scroll.append(makePair('What can be ruled out?'));
             await wait();
-            q('.wg-nav-list button:nth-child(3)').click();
+            q('.wg-nav-list li:nth-child(3) button').click();
             await wait();
             const thirdQuestion = scroll.querySelectorAll('.from-user-container .message-text-content')[2];
             out.jump = thirdQuestion.getBoundingClientRect().top - scroll.getBoundingClientRect().top;

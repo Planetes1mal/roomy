@@ -8,14 +8,8 @@
   "appDesc": {
     "message": "Choose a comfortable reading width for each site. Give tables more room and keep long answers easy to read."
   },
-  "widthLabel": {
-    "message": "Conversation width"
-  },
-  "widthMin": {
-    "message": "Slider minimum"
-  },
-  "widthMax": {
-    "message": "Slider maximum"
+  "localeCode": {
+    "message": "en"
   },
   "btnNarrow": {
     "message": "Narrow"
@@ -32,222 +26,11 @@
   "btnInsane": {
     "message": "Insane"
   },
-  "codeWrapLabel": {
-    "message": "Wrap code lines"
-  },
-  "userFullWidthLabel": {
-    "message": "Full-width messages from me"
-  },
-  "widthUnit": {
-    "message": "Width unit"
-  },
-  "densityLabel": {
-    "message": "Reading density"
-  },
-  "advancedDensity": {
-    "message": "Custom line and paragraph spacing"
-  },
-  "lineHeightLabel": {
-    "message": "Line height"
-  },
-  "paragraphSpacingLabel": {
-    "message": "Paragraph spacing"
-  },
-  "fontSizeLabel": {
-    "message": "Font size"
-  },
-  "resetFontSize": {
-    "message": "Restore 100% font size"
-  },
-  "resetDensity": {
-    "message": "Reset spacing"
-  },
-  "uiLanguageLabel": {
-    "message": "Language"
-  },
-  "uiLanguageAuto": {
-    "message": "Follow browser"
-  },
-  "localeCode": {
-    "message": "en",
-    "description": "HTML language tag for this translation."
-  },
-  "helpLink": {
-    "message": "Help & feedback"
-  },
-  "helpPageTitle": {
-    "message": "Roomy · Help"
-  },
-  "helpGettingStarted": {
-    "message": "Getting started"
-  },
-  "helpOpenPopup": {
-    "message": "Open {sites}, then click the Roomy toolbar icon. On a supported website the popup opens that website's settings; elsewhere it lists all websites."
-  },
-  "helpWidthTitle": {
-    "message": "Conversation width"
-  },
-  "helpWidthBody": {
-    "message": "Drag the slider or pick a shortcut. Pixels give you a fixed width. Percentages follow the available space. Turn off Conversation width to use the site’s original width while keeping your reading settings."
-  },
-  "helpCodeBody": {
-    "message": "Code auto wrap is available on {sites}. Other websites keep their own code-block wrap controls; the extension leaves them unchanged."
-  },
-  "helpReadingTitle": {
-    "message": "Text size & spacing"
-  },
-  "helpReadingBody": {
-    "message": "Adjust message text from 75% to 200% with the − and + buttons. The site’s menus and composer keep their own text size."
-  },
-  "helpLiveSettings": {
-    "message": "Roomy saves changes and applies them to open tabs for that site. Each site keeps its own settings. The popup language applies to every site. Your browser's sync settings determine whether preferences sync across devices."
-  },
-  "helpTroubleshooting": {
-    "message": "Settings not taking effect"
-  },
-  "helpTroubleshootPage": {
-    "message": "Check that you are on a supported website ({sites}) and Roomy is enabled with access to that website. Chrome-installed web apps (PWAs) use the same webpages. Native desktop apps and Chrome’s built-in Gemini panel are not supported."
-  },
-  "helpTroubleshootRefresh": {
-    "message": "If you updated the files of an unpacked extension or the popup reports an older version, reload Roomy at chrome://extensions/. If a setting still does not appear after installation or an update, refresh the affected page once. An unsupported-layout notice means the page keeps its original width. To pause Roomy on a site, turn off the switch next to its name. Roomy keeps your settings."
-  },
-  "helpTroubleshootReport": {
-    "message": "If the problem continues, note the website, steps to reproduce it, and window size. A screenshot with private content removed can help; mention other extensions that change the page layout."
-  },
-  "helpReportIssue": {
-    "message": "Report a problem"
-  },
-  "helpDiagnosticsTitle": {
-    "message": "Settings report"
-  },
-  "helpDiagnosticsPrivacy": {
-    "message": "Preview the report before sharing it in an issue. It lists the extension version, browser name and major version, platform, and interface language. For each site it shows access status, the Enable switch, width and range, and any reading or message navigation settings for that site. The report excludes chats, page URLs, titles, and custom preset names. Roomy does not send it automatically."
-  },
-  "helpGenerateReport": {
-    "message": "Generate report"
-  },
-  "helpReportPreview": {
-    "message": "Preview"
-  },
-  "helpCopyReport": {
-    "message": "Copy report"
-  },
-  "helpGitHubLink": {
-    "message": "Source code & Star on GitHub"
-  },
-  "helpReviewLink": {
-    "message": "Review on Chrome Web Store"
-  },
-  "helpReportGenerating": {
-    "message": "Reading settings…"
-  },
-  "helpReportReady": {
-    "message": "Report ready. Review it, then copy it if you want to share it."
-  },
-  "helpReportError": {
-    "message": "Could not read settings. Reopen help from the extension and try again."
-  },
-  "helpReportCopied": {
-    "message": "Copied. You can paste the report into your issue."
-  },
-  "helpReportCopyFallback": {
-    "message": "Copy was unavailable. The report is selected; copy it manually."
-  },
-  "taskReading": {
-    "message": "Long reading"
-  },
-  "taskTable": {
-    "message": "Tables"
-  },
-  "taskCode": {
-    "message": "Code"
-  },
-  "taskLarge": {
-    "message": "Large text"
-  },
-  "taskRestore": {
-    "message": "Undo last preset"
-  },
-  "taskApplied": {
-    "message": "Applied {name}."
-  },
-  "taskRestored": {
-    "message": "Previous settings restored."
-  },
-  "taskSaveError": {
-    "message": "Could not save or load settings. Reopen the popup and try again."
-  },
-  "helpTaskTitle": {
-    "message": "Task presets"
-  },
-  "helpTaskBody": {
-    "message": "Click a preset to apply it. This enables the selected width, sets the font size and restores original spacing. Width stays within your slider limits. On {codeWrapSites} presets also set code wrapping."
-  },
-  "currentSite": {
-    "message": "Current"
-  },
-  "widthOptions": {
-    "message": "Range & shortcuts"
-  },
-  "readingSettings": {
-    "message": "Reading settings"
-  },
-  "layoutUnsupported": {
-    "message": "This page layout is not supported yet. Original page width is preserved."
-  },
-  "layoutLoading": {
-    "message": "The page is loading. Reopen these settings when it is ready."
-  },
-  "layoutUnavailable": {
-    "message": "Page status unavailable. Refresh the page and try again."
-  },
-  "siteEnabledA11y": {
-    "message": "Enable Roomy on {site}"
-  },
-  "widthEnabledSite": {
-    "message": "Widen {site} conversations"
-  },
-  "sitePaused": {
-    "message": "Paused"
-  },
-  "savedWhilePaused": {
-    "message": "Saved. Applies when enabled."
-  },
-  "saveFailed": {
-    "message": "Could not save. Please try again."
-  },
-  "pageOutdated": {
-    "message": "Settings saved. This page is still running an older version of Roomy."
-  },
-  "taskWide": {
-    "message": "Wide (tables & code)"
-  },
-  "taskWrapOn": {
-    "message": "code wrap on"
-  },
-  "taskWrapOff": {
-    "message": "code wrap off"
-  },
-  "taskRestoredClamped": {
-    "message": "Restored. Width adjusted to {width} to fit your current limits."
-  },
-  "taskUndoRecordError": {
-    "message": "Applied, but the restore point could not be saved on this device."
-  },
-  "taskUndoCleanupError": {
-    "message": "Settings restored, but the restore point could not be cleared. It will be cleaned up next time."
-  },
-  "taskPendingUnknown": {
-    "message": "The last task preset did not finish, so restoring is unavailable. Apply a task again to continue."
-  },
-  "readingUnsupported": {
-    "message": "Font size and spacing are not applied: this page's message layout is not recognized yet. Width is unaffected."
-  },
-  "navigationLabel": {
-    "message": "Message navigation"
-  },
-  "navigationMessage": {
-    "message": "Message {n} of {total}"
+  "badgeNew": {
+    "message": "NEW"
+  },
+  "navigationAttachments": {
+    "message": "Attachments: {n}"
   },
   "navigationAttachment": {
     "message": "Attachment"
@@ -255,157 +38,298 @@
   "navigationEarlier": {
     "message": "Earlier messages"
   },
-  "badgeNew": {
-    "message": "NEW"
+  "widthLabel": {
+    "message": "Conversation width"
   },
-  "helpSiteAccess": {
-    "message": "{required} works after installation. For {optional}, click Allow next to the website and confirm in Chrome. Each website needs your permission once."
+  "typeWidth": {
+    "message": "Type a width"
   },
-  "yourSites": {
-    "message": "Your websites"
+  "unit": {
+    "message": "Unit"
   },
-  "addableSites": {
-    "message": "Websites you can add"
-  },
-  "allSites": {
-    "message": "All websites"
-  },
-  "siteNew": {
-    "message": "New"
-  },
-  "allowAccess": {
-    "message": "Allow"
-  },
-  "stateWidthOff": {
-    "message": "Widening off"
-  },
-  "grantSitePermission": {
-    "message": "Allow {site} access"
-  },
-  "sitePermissionHint": {
-    "message": "Allow access so Roomy can adjust conversations on {host}."
-  },
-  "sitePermissionFailed": {
-    "message": "Could not request access. Please try again."
-  },
-  "siteIntroLine": {
-    "message": "New: {sites} supported"
-  },
-  "layoutNotApplicable": {
-    "message": "Roomy does not change this page. Open a conversation to adjust it."
-  },
-  "helpOpenSite": {
-    "message": "Open {site}"
-  },
-  "back": {
-    "message": "Back"
+  "original": {
+    "message": "Original"
   },
   "nativeWidth": {
     "message": "Original width"
   },
-  "howToFix": {
-    "message": "How to fix it"
+  "originalHint": {
+    "message": "The site keeps its own width. Pick a width to change it."
   },
-  "pausedHint": {
-    "message": "Paused. This website uses its original layout. Changes are saved and take effect when you turn Roomy back on."
+  "widthShortcuts": {
+    "message": "Width shortcuts"
   },
-  "resetRangeDefaults": {
-    "message": "Restore {unit} defaults"
+  "editWidths": {
+    "message": "Edit shortcuts"
   },
-  "rangeResetDone": {
-    "message": "Restored {unit} defaults."
+  "textSize": {
+    "message": "Text size"
   },
-  "undo": {
-    "message": "Undo"
+  "smaller": {
+    "message": "Smaller text"
   },
-  "rangeUndoDone": {
-    "message": "Reset undone."
+  "larger": {
+    "message": "Larger text"
   },
-  "shortcuts": {
-    "message": "Shortcuts"
+  "spacing": {
+    "message": "Line and paragraph spacing"
   },
-  "shortcutName": {
-    "message": "Name"
-  },
-  "width": {
-    "message": "Width"
-  },
-  "originalSpacing": {
+  "spacingOriginal": {
     "message": "Original"
   },
-  "compactSpacing": {
+  "spacingCompact": {
     "message": "Compact"
   },
-  "manual": {
-    "message": "Manual"
+  "spacingTighter": {
+    "message": "Tighter"
   },
-  "manualSpacingLabel": {
-    "message": "Manual spacing"
+  "spacingCustom": {
+    "message": "Custom"
   },
-  "compactSummary": {
-    "message": "Compact {n}%"
+  "lineHeightLabel": {
+    "message": "Line height"
   },
-  "fontDecrease": {
-    "message": "Decrease font size"
+  "paragraphSpacingLabel": {
+    "message": "Paragraph spacing"
   },
-  "fontIncrease": {
-    "message": "Increase font size"
+  "navigationLabel": {
+    "message": "Timeline"
+  },
+  "timelineHint": {
+    "message": "A short mark for each of your questions at the right edge. Point at it to see the list of questions, then click one to jump back."
+  },
+  "dotsTimelineLabel": {
+    "message": "Show on Dots pages"
+  },
+  "dotsTimelineHint": {
+    "message": "ChatGPT Dots pages keep the Timeline hidden unless this is on."
+  },
+  "userFullWidthLabel": {
+    "message": "My messages use the full width"
+  },
+  "userFullWidthHint": {
+    "message": "Your own messages stretch as wide as the answers."
+  },
+  "codeWrapLabel": {
+    "message": "Wrap long code lines"
+  },
+  "codeWrapHint": {
+    "message": "Long lines in code blocks wrap instead of scrolling sideways."
+  },
+  "siteOn": {
+    "message": "Roomy on {site}"
+  },
+  "offCollapsed": {
+    "message": "{site} keeps its original layout. Your settings are saved and come back when you turn Roomy on."
+  },
+  "accessTitle": {
+    "message": "Roomy can’t change {site} yet"
+  },
+  "accessBody": {
+    "message": "Chrome asks once, then Roomy works on every supported site. Roomy only changes the layout and never reads your chats."
+  },
+  "grantAll": {
+    "message": "Turn on for all sites"
+  },
+  "grantSite": {
+    "message": "Only this site"
+  },
+  "denied": {
+    "message": "Chrome didn’t allow it. You can try again."
+  },
+  "unsupportedTitle": {
+    "message": "Roomy works on these sites"
+  },
+  "unsupportedBody": {
+    "message": "Roomy makes AI chats wider and long answers easier to read. Open one of these sites, then click the Roomy icon again."
+  },
+  "statusOn": {
+    "message": "On"
+  },
+  "statusOff": {
+    "message": "Off"
+  },
+  "statusNeedsAccess": {
+    "message": "Needs access"
+  },
+  "needCount": {
+    "message": "{count} sites still need your permission."
+  },
+  "needOne": {
+    "message": "One site still needs your permission."
+  },
+  "pageOutdated": {
+    "message": "This tab still runs an older Roomy. Reload it to use your settings."
+  },
+  "layoutUnavailable": {
+    "message": "Roomy can’t reach this tab. Reload it to use your settings."
+  },
+  "reloadTab": {
+    "message": "Reload tab"
+  },
+  "reloaded": {
+    "message": "Reloaded. Your settings apply now."
+  },
+  "layoutUnknown": {
+    "message": "Roomy doesn’t recognise this {site} layout yet, so the page keeps its original width. Your settings are saved."
+  },
+  "readingUnsupported": {
+    "message": "Roomy doesn’t recognise the messages on this page yet, so text size and spacing stay as they are. The width still applies."
+  },
+  "layoutLoading": {
+    "message": "The page is still loading. Open Roomy again when it is ready."
+  },
+  "layoutNotApplicable": {
+    "message": "Roomy doesn’t change this page. Open a conversation to adjust it."
+  },
+  "helpReportIssue": {
+    "message": "Report a problem"
+  },
+  "settings": {
+    "message": "Settings"
+  },
+  "help": {
+    "message": "Help"
+  },
+  "newTab": {
+    "message": "(opens a new tab)"
+  },
+  "settingsTitle": {
+    "message": "Roomy settings"
+  },
+  "sitesNav": {
+    "message": "Sites"
+  },
+  "general": {
+    "message": "General"
+  },
+  "diagnostics": {
+    "message": "Diagnostics"
+  },
+  "sections": {
+    "message": "Settings sections"
+  },
+  "banner": {
+    "message": "{names} need your permission before Roomy can change them."
+  },
+  "bannerOne": {
+    "message": "{names} needs your permission before Roomy can change it."
+  },
+  "allOn": {
+    "message": "All sites are on."
+  },
+  "openSite": {
+    "message": "Open {host}"
+  },
+  "inPopup": {
+    "message": "In the popup"
+  },
+  "siteSwitchHint": {
+    "message": "Turn this off if Roomy breaks the page. Your settings are kept."
+  },
+  "needsAccessSite": {
+    "message": "{site} needs your permission first."
+  },
+  "widths": {
+    "message": "Width shortcuts and slider range"
+  },
+  "pixels": {
+    "message": "Pixels"
+  },
+  "percentOfWindow": {
+    "message": "Percent of window"
+  },
+  "sliderRange": {
+    "message": "Slider range"
+  },
+  "rangeFrom": {
+    "message": "From"
+  },
+  "rangeTo": {
+    "message": "To"
+  },
+  "shortcutN": {
+    "message": "Shortcut {n}"
+  },
+  "rangeHint": {
+    "message": "Shortcuts must sit inside the slider range."
+  },
+  "outside": {
+    "message": "Must be between {min} and {max}."
   },
   "rangeInvalid": {
     "message": "Enter a multiple of {step} between {min} and {max}."
   },
-  "belowMaximum": {
-    "message": "Use a value below {n}."
+  "saved": {
+    "message": "Saved."
   },
-  "aboveMinimum": {
-    "message": "Use a value above {n}."
+  "restored": {
+    "message": "Defaults restored."
   },
-  "skipMain": {
-    "message": "Skip to content"
+  "restoreDefaults": {
+    "message": "Restore defaults"
   },
-  "onThisPage": {
-    "message": "On this page"
+  "undo": {
+    "message": "Undo"
   },
-  "newTab": {
-    "message": "opens in a new tab"
+  "uiLanguageLabel": {
+    "message": "Language"
+  },
+  "uiLanguageAuto": {
+    "message": "Same as Chrome"
+  },
+  "themeLabel": {
+    "message": "Appearance"
+  },
+  "themeAuto": {
+    "message": "Same as system"
+  },
+  "themeLight": {
+    "message": "Light"
+  },
+  "themeDark": {
+    "message": "Dark"
+  },
+  "helpLink": {
+    "message": "Help and feedback"
+  },
+  "version": {
+    "message": "Version {v}"
+  },
+  "reportTitle": {
+    "message": "Settings report"
+  },
+  "reportBody": {
+    "message": "Look over the report before you share it in an issue. It lists the Roomy version, browser, system and interface language, and each site’s access and settings. It leaves out your chats, page addresses and titles. Roomy never sends it by itself."
+  },
+  "createReport": {
+    "message": "Create report"
+  },
+  "copyReport": {
+    "message": "Copy report"
+  },
+  "reportLabel": {
+    "message": "Report preview"
+  },
+  "reportReady": {
+    "message": "Report ready. Look it over, then copy it."
+  },
+  "reportError": {
+    "message": "Roomy couldn’t read your settings. Reload this page and try again."
+  },
+  "copied": {
+    "message": "Copied. Paste it into your issue."
+  },
+  "copyFallback": {
+    "message": "Chrome didn’t allow copying. The report is selected, so copy it yourself."
   },
   "newIssue": {
     "message": "Open a GitHub issue"
   },
-  "preset": {
-    "message": "Preset"
+  "saveFailed": {
+    "message": "Roomy couldn’t save that change. Try again."
   },
-  "availableOn": {
-    "message": "Available on"
-  },
-  "pauseSite": {
-    "message": "Pause a website"
-  },
-  "helpPause": {
-    "message": "Turn off the switch next to a website’s name to restore its original layout. Your saved settings take effect when you turn it back on."
-  },
-  "helpRange": {
-    "message": "Edit the slider limits and the names and widths of the five shortcuts. Each unit has its own set. Leave a field to save it. An invalid value shows an error below the field. Narrowing the range brings outlying widths inside it."
-  },
-  "helpDensity": {
-    "message": "Reading density gradually tightens line and paragraph spacing. Original preserves the site’s spacing."
-  },
-  "helpManual": {
-    "message": "Turn on custom spacing to set line height and paragraph gaps separately. Reset spacing restores the original spacing."
-  },
-  "helpUserWidth": {
-    "message": "Full-width messages from me gives your messages the same available width as replies."
-  },
-  "helpNavigation": {
-    "message": "On {navigationSites}, use the markers on the right to jump to messages. DeepSeek provides its own navigation."
-  },
-  "helpUndoTask": {
-    "message": "Undo last preset restores the settings from just before you applied it, including whether width was on. Each website remembers its last application on this device, even after you close the popup."
-  },
-  "helpWidthSwitch": {
-    "message": "To change the width, turn on Conversation width."
-  },
-  "helpGoogleMode": {
-    "message": "In Google Search, choose AI Mode and open a conversation. Roomy adjusts the answer and follow-up box together and leaves room for source links. Ordinary search and the Chrome new-tab page keep their original layout. Google AI Mode supports width settings only."
+  "siteIntroLine": {
+    "message": "New: {sites} supported"
   }
 }

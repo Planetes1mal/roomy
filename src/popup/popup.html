@@ -4,123 +4,17 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Roomy</title>
-    <link rel="stylesheet" href="../shared/ui.css">
+    <script src="../ui/theme.js"></script>
+    <link rel="stylesheet" href="../fonts/fonts.css">
     <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-    <main class="popup">
-        <section id="siteListView" class="view" hidden>
-            <header class="brandbar">
-                <h1 id="listTitle" tabindex="-1"><img src="../../icons/icon48.png" width="24" height="24" alt="">Roomy</h1>
-                <span id="extensionVersion"></span>
-            </header>
-            <div class="scroll">
-                <div id="yourSitesGroup"><h2 class="group-title" id="yourSitesTitle" data-i18n="yourSites">Your websites</h2><ul class="site-list" id="yourSites" aria-labelledby="yourSitesTitle"></ul></div>
-                <div id="addableSitesGroup" hidden><h2 class="group-title" id="addableSitesTitle" data-i18n="addableSites">Websites you can add</h2><ul class="site-list" id="addableSites" aria-labelledby="addableSitesTitle"></ul></div>
-                <p id="listStatus" class="band" role="status" hidden></p>
-            </div>
-            <footer>
-                <a href="../help/help.html" target="_blank" rel="noopener"><span data-i18n="helpLink">Help &amp; feedback</span><i class="chevron"></i></a>
-                <label class="language-row">
-                    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="10" cy="10" r="7"/><ellipse cx="10" cy="10" rx="3.1" ry="7"/><path d="M3 10h14"/></svg>
-                    <span class="sr" data-i18n="uiLanguageLabel">Language</span>
-                    <select id="uiLanguageSelect"><option value="auto" data-i18n="uiLanguageAuto">Follow browser</option><option value="en">English</option><option value="zh_CN">简体中文</option><option value="zh_TW">繁體中文</option><option value="ko">한국어</option><option value="ja">日本語</option><option value="es">Español</option></select>
-                </label>
-            </footer>
-        </section>
-        <section id="siteView" class="view" hidden>
-            <header class="site-header">
-                <button id="backToSites" class="back" type="button"><i class="chevron"></i><span id="backLabel" data-i18n="allSites">All websites</span></button>
-                <h1 id="siteTitle" tabindex="-1"></h1>
-                <label class="switch" id="siteSwitch"><input id="siteEnabledToggle" type="checkbox" role="switch"><span></span></label>
-            </header>
-            <div id="siteScroll" class="scroll">
-                <button id="introLine" class="band link" hidden><span id="introLineText"></span><i class="chevron"></i></button>
-                <p id="sitePowerState" class="band" role="status" data-i18n="pausedHint" hidden></p>
-                <div id="siteStatus" class="band" role="status" hidden><span id="siteStatusText"></span> <a id="statusHelp" href="../help/help.html#trouble" target="_blank" rel="noopener" data-i18n="howToFix" hidden></a></div>
-                <section id="sitePermission" class="grant" hidden>
-                    <h2 id="grantTitle"></h2><p id="sitePermissionHint"></p>
-                    <button id="grantSitePermission" class="primary"></button>
-                </section>
-                <fieldset id="settingsControls" disabled>
-                    <legend id="settingsLegend" class="sr"></legend>
-                    <div id="homePanel" data-panel="home">
-                        <section class="section">
-                            <div class="row"><h2><label for="widthSlider" data-i18n="widthLabel">Conversation width</label></h2><label class="switch" id="widthSwitch"><input id="widthEnabledToggle" type="checkbox" role="switch"><span></span></label></div>
-                            <div class="readout">
-                                <output for="widthSlider" class="number" id="widthDisplay"><span id="widthValue">1000</span><small id="widthUnitLabel">px</small></output>
-                                <span id="nativeWidth" data-i18n="nativeWidth" hidden>Original width</span>
-                                <div class="segment" role="group" data-i18n-label="widthUnit">
-                                    <button data-unit="px" id="unitPxBtn">px</button><button data-unit="percent" id="unitPercentBtn">%</button>
-                                </div>
-                            </div>
-                            <fieldset id="widthControls" data-i18n-label="widthLabel">
-                                <input class="range" id="widthSlider" type="range">
-                                <div class="chips" id="presetButtonsContainer"></div>
-                            </fieldset>
-                            <button class="link" data-open="range"><span data-i18n="widthOptions">Range &amp; shortcuts</span><i class="chevron"></i></button>
-                        </section>
-                        <section class="section">
-                            <div class="row" id="fontRow"><span id="fontLabel" data-i18n="fontSizeLabel">Font size</span><div class="stepper">
-                                <button id="resetFontSizeBtn" class="icon-btn" data-i18n-label="resetFontSize" hidden>↶</button><button id="fontDown" data-i18n-label="fontDecrease">−</button><output id="fontSizeValue" aria-labelledby="fontLabel"></output><button id="fontUp" data-i18n-label="fontIncrease">+</button>
-                            </div></div>
-                            <button class="link" data-open="reading"><span data-i18n="readingSettings">Reading settings</span><span class="tail"><span id="readingSummary"></span><i class="chevron"></i></span></button>
-                            <div class="row" id="navigationCard"><label for="navigationToggle" data-i18n="navigationLabel">Message navigation</label><label class="switch"><input id="navigationToggle" type="checkbox" role="switch"><span></span></label></div>
-                        </section>
-                        <section class="section"><button class="link" data-open="tasks"><span data-i18n="helpTaskTitle">Task presets</span><span class="tail"><span id="taskMatch"></span><i class="chevron"></i></span></button></section>
-                    </div>
-                    <div data-panel="range" hidden>
-                        <section class="section">
-                            <div class="row"><h2 data-i18n="widthUnit">Width unit</h2><div class="segment" id="rangeUnits" role="group" data-i18n-label="widthUnit"><button data-unit="px">px</button><button data-unit="percent">%</button></div></div>
-                            <div class="fields">
-                                <label><span data-i18n="widthMin">Slider minimum</span><input type="number" id="widthMinInput" data-limit="min" aria-describedby="minError"><span class="error" role="alert" id="minError"></span></label>
-                                <label><span data-i18n="widthMax">Slider maximum</span><input type="number" id="widthMaxInput" data-limit="max" aria-describedby="maxError"><span class="error" role="alert" id="maxError"></span></label>
-                            </div>
-                        </section>
-                        <section class="section">
-                            <h2 class="subhead" data-i18n="shortcuts">Shortcuts</h2>
-                            <div class="preset-grid columns" aria-hidden="true"><span data-i18n="shortcutName">Name</span><span data-i18n="width">Width</span></div>
-                            <div id="presetEditor"></div>
-                            <button class="btn" id="resetRange"></button>
-                            <div class="notice"><span id="rangeStatus" role="status"></span> <button id="undoRange" class="text-btn" data-i18n="undo" hidden>Undo</button></div>
-                        </section>
-                    </div>
-                    <div data-panel="reading" hidden>
-                        <section class="section">
-                            <div class="row"><label for="compactnessSlider" data-i18n="densityLabel">Reading density</label><output for="compactnessSlider" id="compactnessValue"></output></div>
-                            <input class="range" id="compactnessSlider" type="range" min="0" max="100" step="1">
-                            <div class="ends" aria-hidden="true"><span data-i18n="originalSpacing">Original</span><span data-i18n="compactSpacing">Compact</span></div>
-                            <div class="row"><label for="manualSpacing" data-i18n="advancedDensity">Custom line and paragraph spacing</label><label class="switch"><input id="manualSpacing" type="checkbox" role="switch"><span></span></label></div>
-                            <div id="advancedDensityBody" hidden>
-                                <div class="row"><label for="lineHeightSlider" data-i18n="lineHeightLabel">Line height</label><output for="lineHeightSlider" id="lineHeightValue"></output></div>
-                                <input class="range" id="lineHeightSlider" type="range" min="1.15" max="1.8" step="0.01">
-                                <div class="row"><label for="paragraphSpacingSlider" data-i18n="paragraphSpacingLabel">Paragraph spacing</label><output for="paragraphSpacingSlider" id="paragraphSpacingValue"></output></div>
-                                <input class="range" id="paragraphSpacingSlider" type="range" min="0" max="24" step="1">
-                            </div>
-                            <button class="btn" id="resetDensityBtn" data-i18n="resetDensity" hidden>Reset spacing</button>
-                        </section>
-                        <section class="section">
-                            <div class="row" id="userFullWidthCard"><label for="userFullWidthToggle" data-i18n="userFullWidthLabel"></label><label class="switch"><input id="userFullWidthToggle" type="checkbox" role="switch"><span></span></label></div>
-                            <div class="row" id="codeWrapCard"><label for="codeWrapToggle" data-i18n="codeWrapLabel"></label><label class="switch"><input id="codeWrapToggle" type="checkbox" role="switch"><span></span></label></div>
-                        </section>
-                    </div>
-                    <section class="section" data-panel="tasks" hidden>
-                        <div id="taskRows" role="group" data-i18n-label="helpTaskTitle"></div>
-                        <p class="notice" role="status" id="taskPresetStatus"></p>
-                        <button id="restoreTaskPreset" class="btn" data-i18n="taskRestore" hidden>Undo last preset</button>
-                    </section>
-                </fieldset>
-            </div>
-            <footer><a href="../help/help.html" target="_blank" rel="noopener"><span data-i18n="helpLink">Help &amp; feedback</span><i class="chevron"></i></a></footer>
-        </section>
-    </main>
-    <script src="../shared/sites.js"></script>
-    <script src="../shared/settings-utils.js"></script>
-    <script src="i18n.js"></script>
-    <script src="state.js"></script>
-    <script src="site-list.js"></script>
-    <script src="site-settings.js"></script>
-    <script src="range-editor.js"></script>
-    <script src="popup.js"></script>
+    <div class="popup" id="popup" aria-busy="true">
+        <header class="popup__bar" id="bar"></header>
+        <main class="popup__body" id="body"></main>
+        <footer class="popup__foot" id="foot"></footer>
+    </div>
+    <p class="visually-hidden" id="announce" role="status"></p>
+    <script type="module" src="popup.js"></script>
 </body>
 </html>

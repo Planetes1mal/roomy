@@ -1,0 +1,40 @@
+/* Hallmark · shape: Workbench · genre: modern-minimal · theme: Refract pool (by request) · job: try · draw: none, theme named by the maintainer
+ * hero: Stage · nav: edge-aligned wordmark, help link and one action · footer: links over a closing line · imagery: the product, the real extension code running in a sample AI chat and the live popup beside each help section · signature: the live demo, widened by the popup and answering preset questions · refract: water/pool
+ * motion: Motion (motion/react), lively springs with a small overshoot, the maintainer's choice and the only intensity; the hero enters once, the ruler follows the column, the chip and px/% marks slide, the popup body folds when a site turns off and the access card grows into the width card; nothing moves on scroll; reduced motion keeps only fades · light only on home and help
+ * axes: light/grotesk-sans/cool · posture: restrained · contrast: pass · fold: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, the Workbench shape repeats the last run; this round added purposeful motion (every move shows a change of state or place, one token table for site and extension) and set Latin in zh headings in Funnel Display before LXGW WenKai; motion is lively only, by the maintainer's choice, and the popup and settings components match the extension's round 5 audit */
+/* Hallmark · waive 37 · Funnel Display, Funnel Sans, Noto Sans SC body and LXGW WenKai headings · the maintainer picked WenKai for Chinese headings, with Funnel Display first so Latin words match the wordmark and Noto Sans SC for Chinese body; PingFang and YaHei are system fallbacks before the web fonts arrive */
+/* Hallmark · waive 24b · 6px, 3px and 10px on .footlink, .segment, .card, .navitem__status and .ia-toolbar__address · the popup and settings page copy the extension's own CSS, so their sizes match the extension pixel for pixel */
+/* Hallmark · waive 39b · .textbtn at 24px · the popup's own text button, kept at the extension's real size inside the live help figures */
+/* Hallmark · waive 44c · popup tile pinned to the container's right edge · the maintainer asked that the hero and the chat stage share both edges, so the popup cannot move toward the headline */
+/* Hallmark · waive 79 · the chat stage starts right below the hero · the demo section with the live chat fills the rest of the first screen; the hero holds only the headline and the popup that drives the chat */
+/* Hallmark · dismissed F7 · the pill radius sits on the segmented controls, switch and slider track that the popup and the reading demo use */
+/* Hallmark · dismissed F5 · .iconbtn is the popup's own round icon button, kept at the extension's real size */
+/* Hallmark · dismissed 58 · the 90-word screen holds the six-row support table, whose site names and access notes are counted as words */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/funnel-display/300.css";
+@import "@fontsource/funnel-display/400.css";
+@import "@fontsource/funnel-display/500.css";
+@import "@fontsource/funnel-sans/400.css";
+@import "@fontsource/funnel-sans/500.css";
+@import "@fontsource/funnel-sans/600.css";
+@import "./styles/tokens.css";
+@import "./styles/base.css";
+@import "./styles/controls.css";
+@import "./styles/popup.css";
+@import "./styles/site.css";
+
+@theme inline {
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --radius-lg: var(--radius);
+}

@@ -1,17 +1,11 @@
 const assert = require('assert');
-const fs = require('fs');
-const path = require('path');
-const vm = require('vm');
 
-const sitesPath = path.join(__dirname, '..', 'src/shared/sites.js');
-const utilsPath = path.join(__dirname, '..', 'src/shared/settings-utils.js');
-const source = fs.readFileSync(utilsPath, 'utf8');
-const sandbox = { console, Object, Array, Number, Math, parseInt, parseFloat, isFinite: Number.isFinite };
-sandbox.globalThis = sandbox;
-vm.runInNewContext(fs.readFileSync(sitesPath, 'utf8'), sandbox, { filename: 'sites.js' });
-vm.runInNewContext(source, sandbox, { filename: 'settings-utils.js' });
-
-const utils = sandbox.widerGeminiSettings;
+const utils = {
+    ...require('../src/shared/settings.ts'),
+    ...require('../src/shared/codecs.ts'),
+    ...require('../src/shared/protocol.ts'),
+    hasCapability: require('../src/shared/sites.ts').hasCapability
+};
 const plain = value => JSON.parse(JSON.stringify(value));
 assert.ok(utils, 'settings utils are exposed');
 
@@ -228,6 +222,16 @@ for (const site of utils.SITE_IDS) {
 }
 
 {
+    assert.deepStrictEqual(['auto', 'light', 'dark', 'system', 'Dark', 1, null, undefined].map(utils.normalizeUiTheme),
+        ['auto', 'light', 'dark', 'auto', 'auto', 'auto', 'auto', 'auto']);
+    assert.strictEqual(utils.normalizeStorage({}).uiTheme, 'auto', 'a new install follows the system');
+    assert.strictEqual(utils.normalizeStorage({ uiTheme: 'dark' }).uiTheme, 'dark');
+    assert.strictEqual(utils.normalizeStorage({ uiTheme: 'light', uiLanguage: 'ja' }).uiTheme, 'light');
+    const payload = utils.getSiteWidthStoragePayload({ ...utils.normalizeSiteWidthSettings({}, 'chatgpt'), uiTheme: 'dark' }, 'chatgpt');
+    assert.strictEqual(payload[utils.CHATGPT_WIDTH_KEY].uiTheme, undefined, 'the theme stays out of site settings');
+}
+
+{
     const stored = {
         widthEnabled: false,
         chatWidth: 1350,
@@ -323,69 +327,6 @@ for (const site of utils.SITE_IDS) {
 }
 
 {
-    const stored = {
-        [utils.CHATGPT_WIDTH_KEY]: { widthEnabled: false, widthPercentMax: 80,
-            chatWidthSetting: { value: 800, unit: 'px' } },
-        [utils.CHATGPT_READING_KEY]: { userFullWidth: true, messageFontSize: 90 }
-    };
-    const current = utils.normalizeSiteSettings(stored, 'chatgpt');
-    const values = utils.getTaskValues('chatgpt', 'wide', current);
-    assert.deepStrictEqual(plain(values.chatWidthSetting), { value: 80, unit: 'percent' }, 'task width respects the range');
-    assert.strictEqual(values.codeWrap, undefined);
-    const patch = utils.getTaskPatch(stored, 'chatgpt', values);
-    const applied = utils.normalizeSiteSettings({ ...stored, ...patch }, 'chatgpt');
-    assert.ok(utils.isSameManaged(utils.getTaskManaged(applied, 'chatgpt'), values, 'chatgpt'));
-    assert.strictEqual(applied.widthEnabled, true, 'applying a task enables widening');
-    assert.strictEqual(applied.userFullWidth, true, 'tasks keep user full width');
-    assert.strictEqual(applied.widthPercentMax, 80, 'tasks keep ranges');
-    assert.deepStrictEqual(Object.keys(utils.TASK_PRESETS.chatgpt), ['reading', 'wide', 'large']);
-    assert.deepStrictEqual(Object.keys(utils.TASK_PRESETS.gemini), ['reading', 'table', 'code', 'large']);
-
-    const snapshot = utils.getTaskManaged(current, 'chatgpt');
-    const restored = utils.normalizeSiteSettings({ ...stored, ...patch,
-        ...utils.getTaskPatch({ ...stored, ...patch }, 'chatgpt', snapshot) }, 'chatgpt');
-    assert.ok(utils.isSameManaged(utils.getTaskManaged(restored, 'chatgpt'), snapshot, 'chatgpt'));
-
-    assert.strictEqual(restored.widthEnabled, false, 'undo restores the width switch');
-    const { widthEnabled, ...oldSnapshot } = snapshot;
-    const oldPatch = utils.getTaskPatch({ ...stored, ...patch }, 'chatgpt', oldSnapshot);
-    assert.strictEqual(oldPatch[utils.CHATGPT_WIDTH_KEY].widthEnabled, true, 'older undo records preserve the current switch');
-    const legacyUndo = utils.readUndoRecord({ chatWidthSetting: { value: 1000, unit: 'px' }, messageFontSize: 100 });
-    assert.strictEqual(legacyUndo.state, 'ready', 'bare legacy snapshots are ready');
-    const previous = { state: 'ready', snapshot: { ...snapshot, messageFontSize: 120 } };
-    const applying = { state: 'applying', snapshot, previous, pending: { from: snapshot, to: values } };
-    assert.deepStrictEqual(plain(utils.reconcileUndoRecord(applying, values, 'chatgpt').record),
-        plain({ state: 'ready', snapshot }), 'applied task finishes the record');
-    assert.strictEqual(utils.reconcileUndoRecord(applying, snapshot, 'chatgpt').record, previous,
-        'an apply that never reached sync keeps the previous undo');
-    const unknown = utils.reconcileUndoRecord(applying, { ...values, messageFontSize: 175 }, 'chatgpt');
-    assert.strictEqual(unknown.ambiguous, true, 'mismatched pending state is not treated as ready');
-    const restoring = { state: 'restoring', snapshot, pending: { from: values, to: snapshot } };
-    assert.strictEqual(utils.reconcileUndoRecord(restoring, snapshot, 'chatgpt').record, null);
-    assert.strictEqual(utils.reconcileUndoRecord(restoring, values, 'chatgpt').record.state, 'ready');
-}
-
-for (const site of utils.SITE_IDS) {
-    const stored = { chatWidth: 1350 };
-    const initial = utils.normalizeSiteSettings(stored, site);
-    const snapshot = utils.getTaskManaged(initial, site);
-    for (const task of Object.keys(utils.TASK_PRESETS[site])) {
-        const label = `${site}: apply and restore ${task}`;
-        const target = utils.getTaskValues(site, task, initial);
-        const applied = { ...stored, ...utils.getTaskPatch(stored, site, target) };
-        const actual = utils.getTaskManaged(utils.normalizeSiteSettings(applied, site), site);
-        const applying = { state: 'applying', snapshot, pending: { from: snapshot, to: target } };
-        const ready = utils.reconcileUndoRecord(applying, actual, site).record;
-        assert.deepStrictEqual(plain(ready), { state: 'ready', snapshot: plain(snapshot) }, label);
-        const restoring = { state: 'restoring', snapshot, pending: { from: actual, to: snapshot } };
-        const restored = { ...applied, ...utils.getTaskPatch(applied, site, ready.snapshot) };
-        const settings = utils.normalizeSiteSettings(restored, site);
-        assert.deepStrictEqual(settings, initial, label);
-        assert.strictEqual(utils.reconcileUndoRecord(restoring, utils.getTaskManaged(settings, site), site).record, null, label);
-    }
-}
-
-{
     assert.strictEqual(utils.normalizeSiteSettings({ deepseekMessageNavigationEnabled: true }, 'deepseek').navigationEnabled, undefined);
     assert.deepStrictEqual(Object.keys(utils.getSiteNavigationPatch('deepseek', true)), []);
     assert.strictEqual(utils.normalizeSiteSettings({}, 'gemini').navigationEnabled, true);
@@ -393,8 +334,12 @@ for (const site of utils.SITE_IDS) {
     assert.strictEqual(utils.normalizeSiteSettings({ chatgptMessageNavigationEnabled: false }, 'gemini').navigationEnabled, true);
     assert.deepStrictEqual(Object.keys(utils.getSiteNavigationPatch('gemini', false)), ['geminiMessageNavigationEnabled']);
     assert.ok(utils.getSiteStorageKeys('chatgpt').includes('chatgptMessageNavigationEnabled'));
-    const managed = utils.getTaskManaged(utils.normalizeSiteSettings({}, 'chatgpt'), 'chatgpt');
-    assert.strictEqual(managed.navigationEnabled, undefined, 'navigation is not task-managed');
+    assert.strictEqual(utils.normalizeSiteSettings({}, 'chatgpt').dotsTimeline, false, 'the Timeline stays off on ChatGPT Dots pages by default');
+    assert.strictEqual(utils.normalizeSiteSettings({ chatgptDotsTimelineEnabled: true }, 'chatgpt').dotsTimeline, true);
+    assert.deepStrictEqual(utils.getSiteDotsTimelinePatch('chatgpt', true), { chatgptDotsTimelineEnabled: true });
+    assert.ok(utils.getSiteStorageKeys('chatgpt').includes('chatgptDotsTimelineEnabled'), 'the ChatGPT script receives the Dots setting');
+    assert.strictEqual('dotsTimeline' in utils.normalizeSiteSettings({}, 'claude'), false, 'only ChatGPT has the Dots setting');
+    assert.deepStrictEqual(utils.getSiteDotsTimelinePatch('claude', true), {});
 }
 
 console.log('settings-utils tests passed');

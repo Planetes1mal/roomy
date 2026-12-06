@@ -41,8 +41,10 @@
         [data-d-table-viewport] { overflow-x:auto; padding-inline:12px; }
         .markdown table { min-width:2400px; }
         button { font:inherit; }
+        [data-wb-header] { font-size:14px; }
+        .ProseMirror { line-height:1.625; }
         [data-copy], [data-table-btn], [data-toolbar] { font-size:13px; }
-    </style><style>${read('src/content/chatgpt-content.css')}</style></head><body>
+    </style><style>${read('dist/content/chatgpt.css')}</style></head><body>
         <main><div data-app-action-timeline-scroll style="width:1600px">
             <div data-thread-user-message-navigation-content class="max-w-(--thread-body-max-width)">
                 <article data-testid="conversation-turn-1"><div data-message-author-role="user" class="uflex">
@@ -78,6 +80,17 @@
                     <p data-new-p>New structure answer</p>
                     <div><button data-new-copy>Copy</button></div>
                     <pre><code data-new-code>const x = 1;</code></pre>
+                    <div data-testid="chatgpt-writing-block" data-oai-writing-block-surface>
+                        <header data-wb-header><span>Email</span></header>
+                        <div class="writing-block-editor"><div class="ProseMirror" contenteditable="true" role="textbox" data-wb-editor>
+                            <p data-wb-p>Writing block paragraph</p><p>Second writing block paragraph</p>
+                        </div></div>
+                    </div>
+                    <div data-testid="chatgpt-writing-block" data-oai-writing-block-surface>
+                        <div inert class="wb-preview"><div class="writing-block-editor">
+                            <div class="ProseMirror" contenteditable="false" role="textbox"><p data-wb-preview>Collapsed preview paragraph</p></div>
+                        </div></div>
+                    </div>
                 </div></section>
             </div>
             <div data-pip-obstacle="thread-footer" class="max-w-(--thread-body-max-width)">
@@ -88,10 +101,11 @@
             window.store = { chatgptWidthSettings:{ widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } } };
             window.chrome = {
                 runtime:{ id:'chatgpt-reading', onMessage:{ addListener(fn){ window.deliver = fn; } } },
+                i18n:{ getMessage: () => '' },
                 storage:{ sync:{ get(keys, cb){ cb(JSON.parse(JSON.stringify(window.store))); } },
                     onChanged:{ addListener(fn){ window.deliverStorage = fn; } } }
             };
-        `)}${script(read('src/shared/sites.js'))}${script(read('src/shared/settings-utils.js'))}${script(read('src/content/chatgpt-content.js'))}
+        `)}${script(read('dist/content/chatgpt.js'))}
         ${script(`
             const frames = () => new Promise(resolve => setTimeout(resolve, 50));
             const q = selector => document.querySelector(selector);
@@ -115,6 +129,8 @@
                 newP:px('[data-new-p]','fontSize'), newUser:px('[data-new-user]','fontSize'),
                 newCode:px('[data-new-code]','fontSize'), newCopy:px('[data-new-copy]','fontSize'),
                 newBubble:q('[data-new-bubble]').getBoundingClientRect().width,
+                wbP:px('[data-wb-p]','fontSize'), wbLine:px('[data-wb-p]','lineHeight'), wbPreview:px('[data-wb-preview]','fontSize'),
+                wbHeader:px('[data-wb-header] span','fontSize'),
                 column:q('[data-md]').getBoundingClientRect().width
             });
             window.addEventListener('unhandledrejection', event => {
@@ -123,20 +139,39 @@
                 pre.textContent = JSON.stringify({ error:String(event.reason && event.reason.stack || event.reason) });
                 document.body.appendChild(pre);
             });
+            window.editorRedraws = 0;
+            new MutationObserver(records => {
+                for (const record of records) {
+                    const node = record.target;
+                    if (record.type !== 'attributes' || !node.isConnected || node.matches('[data-wb-editor]')) continue;
+                    window.editorRedraws++;
+                    const fresh = document.createElement(node.localName);
+                    for (const attr of node.attributes) if (!attr.name.startsWith('data-wgx') && attr.name !== 'style') fresh.setAttribute(attr.name, attr.value);
+                    fresh.append(...node.childNodes);
+                    node.replaceWith(fresh);
+                }
+            }).observe(document.querySelector('[data-wb-editor]'), { attributes:true, subtree:true });
             window.addEventListener('load', async () => {
                 await frames();
                 const out = {};
                 out.native = snapshot();
-                out.defaultAttrs = document.querySelectorAll('html[data-wgc-reading]').length;
-                out.defaultMarkers = document.querySelectorAll('[data-wgc-font],[data-wgc-line],[data-wgc-space]').length;
+                out.defaultAttrs = document.querySelectorAll('html[data-wgx-reading]').length;
+                out.defaultMarkers = document.querySelectorAll('[data-wgx-font],[data-wgx-line],[data-wgx-space]').length;
                 await reading({ messageFontSize:125 });
                 out.font = snapshot();
                 window.deliver({ action:'updateReadingSettings' }, {}, r => { out.ack = r; });
                 window.deliverStorage({ chatgptReadingSettings:{ newValue:window.store.chatgptReadingSettings } }, 'sync');
                 await frames();
                 out.duplicate = snapshot();
+                const fontReading = window.store.chatgptReadingSettings;
                 await reading({ messageCompactness:100 });
                 out.dense = snapshot();
+                window.deliver({ action:'previewSettings', values:{ chatgptReadingSettings:fontReading } }, {}, r => { out.previewAck = r; });
+                await frames();
+                out.preview = snapshot();
+                window.deliver({ action:'previewSettings', values:{ chatgptReadingSettings:window.store.chatgptReadingSettings } }, {}, () => {});
+                await frames();
+                out.previewBack = snapshot();
                 await reading({ messageSpacingCustom:true, messageLineHeight:1.3, messageParagraphSpacing:0, messageCompactness:100 });
                 out.custom = snapshot();
                 await reading({ userFullWidth:true, messageFontSize:125 });
@@ -168,16 +203,16 @@
 
                 await save('chatgptEnabled', false);
                 out.paused = snapshot();
-                out.pausedMarkers = document.querySelectorAll('[data-wgc-font],[data-wgc-line],[data-wgc-space]').length;
-                out.pausedRoot = [document.documentElement.getAttribute('data-wgc-reading'),
-                    document.documentElement.style.getPropertyValue('--wgc-font-scale'),
-                    document.documentElement.classList.contains('wider-chatgpt-width-active')];
+                out.pausedMarkers = document.querySelectorAll('[data-wgx-font],[data-wgx-line],[data-wgx-space]').length;
+                out.pausedRoot = [document.documentElement.getAttribute('data-wgx-reading'),
+                    document.documentElement.style.getPropertyValue('--wgx-font-scale'),
+                    document.documentElement.classList.contains('wider-width-active')];
                 const pausedNew = document.createElement('p');
                 pausedNew.dataset.pausedNew = '';
                 pausedNew.textContent = 'Added while paused';
                 q('[data-md]').appendChild(pausedNew);
                 await frames();
-                out.pausedNew = [px('[data-paused-new]','fontSize'), pausedNew.hasAttribute('data-wgc-font')];
+                out.pausedNew = [px('[data-paused-new]','fontSize'), pausedNew.hasAttribute('data-wgx-font')];
                 window.deliver({ action:'getLayoutStatus' }, {}, r => { out.pausedStatus = r; });
 
                 const nativeChange = document.createElement('style');
@@ -186,6 +221,7 @@
                 await save('chatgptEnabled', true);
                 out.resumed = snapshot();
                 window.deliver({ action:'getLayoutStatus' }, {}, r => { out.status = r; });
+                out.editorRedraws = window.editorRedraws;
                 q('[data-thread-user-message-navigation-content]').innerHTML = '<div><div>Unknown message layout</div></div>';
                 window.deliver({ action:'getLayoutStatus' }, {}, r => { out.unknownStatus = r; });
 
@@ -221,12 +257,21 @@
         near(r.font[key], n[key] * 1.25, `font ${key}`);
     }
     near(r.font.newCopy, n.newCopy, 'new-structure copy button stays native');
+    near(r.font.wbP, n.wbP * 1.25, 'writing block text follows the text size');
+    near(r.font.wbLine, n.wbLine * 1.25, 'writing block lines keep their native ratio');
+    near(r.font.wbPreview, n.wbPreview * 1.25, 'collapsed writing block preview follows the text size');
+    near(r.font.wbHeader, n.wbHeader, 'writing block title stays native');
+    assert.strictEqual(r.editorRedraws, 0, 'Roomy never touches nodes inside an editor, so the editor never redraws them');
+    near(r.paused.wbP, n.wbP, 'pause restores writing block text');
     near(r.font.inline, r.font.p * 0.875, 'inline code keeps its em ratio');
     near(r.font.katex, r.font.p * 1.21, 'math scales only through its text context');
     near(r.font.preLine, n.preLine * 1.25, 'code line height scales with font only');
     near(r.font.pLine, n.pLine * 1.25, 'prose line height keeps its native ratio');
     for (const key of ['copy', 'tableBtn', 'toolbar', 'composer']) near(r.font[key], n[key], `${key} stays native`);
     assert.deepStrictEqual(r.duplicate, r.font, 'duplicate storage/message delivery does not compound');
+    assert.deepStrictEqual(r.previewAck, { success: true }, 'the ChatGPT script answers a preview');
+    assert.deepStrictEqual(r.preview, r.font, 'a preview applies unsaved reading values like a storage change');
+    assert.deepStrictEqual(r.previewBack, r.dense, 'a preview of the saved values restores the saved layout');
     assert.strictEqual(r.ack.protocolVersion, 2);
 
     near(r.dense.pLine, Math.min(n.pLine, Math.max(n.p * 1.15, n.pLine * 0.82)), 'dense prose line');

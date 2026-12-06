@@ -11,14 +11,18 @@ const PUBLIC = [
     /^(CHANGELOG|CONTRIBUTING|README|README\.zh-CN)\.md$/,
     /^LICENSE$/,
     /^manifest\.json$/,
+    /^(package|package-lock|tsconfig)\.json$/,
     /^_locales\/[A-Za-z_]+\/messages\.json$/,
     /^src\//,
     /^tests\//,
     /^icons\/(icon(16|48|128)\.png|icon\.svg|icon16\.svg|render-icons\.cjs)$/,
-    /^scripts\/(package\.ps1|test\.js)$/,
-    /^docs\/(PRIVACY\.md|engineering\.md|guides\/reading-layout(\.zh-TW)?\.md|i18n\/README\.zh-TW\.md)$/,
+    /^scripts\/((build|package|release|check-release|check-test-numbers|fonts)\.ts|test\.js|package\.json)$/,
+    /^website\//,
+    /^fonts\/(fonts\.css|OFL-(Funnel|NotoSansSC)\.txt|funnel-(sans|display)-\d00\.woff2|noto-sans-sc\/\d+\.woff2)$/,
+    /^docs\/(PRIVACY\.md|engineering\.md|guides\/reading-layout(\.zh-TW)?\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
     /^docs\/images\/(conversation-(before|after)\.png|settings-injection\.svg)$/,
-    /^docs\/images\/readme\/width-(700|1200)-(light|dark)\.png$/
+    /^docs\/images\/readme\/width-(700|1200)-(light|dark)\.png$/,
+    /^docs\/images\/hero(\.zh-CN)?\.png$/
 ];
 
 const listed = spawnSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' });

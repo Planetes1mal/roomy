@@ -1,0 +1,25 @@
+{
+  "name": "roomy",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node scripts/build.ts",
+    "dev": "node scripts/build.ts --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/test.js",
+    "check:numbers": "node scripts/check-test-numbers.ts",
+    "check:release": "node scripts/check-release.ts",
+    "release": "node scripts/release.ts",
+    "fonts": "node scripts/fonts.ts"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.3.9",
+    "@types/node": "26.6.11",
+    "esbuild": "0.28.2",
+    "subset-font": "2.10.0",
+    "typescript": "7.0.2"
+  }
+}

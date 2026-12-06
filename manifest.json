@@ -2,9 +2,10 @@
     "manifest_version": 3,
     "name": "__MSG_appName__",
     "short_name": "__MSG_brandName__",
-    "version": "3.4.2",
+    "version": "4.0.0",
     "description": "__MSG_appDesc__",
     "default_locale": "en",
+    "minimum_chrome_version": "123",
     "content_security_policy": {
         "extension_pages": "script-src 'self'; object-src 'self'; connect-src 'self'"
     },
@@ -22,13 +23,18 @@
         "https://claude.ai/*",
         "https://chat.deepseek.com/*",
         "https://www.google.com/*",
-        "https://notebook.google.com/*"
+        "https://notebook.google.com/*",
+        "https://grok.com/*"
     ],
+    "options_ui": {
+        "page": "options/options.html",
+        "open_in_tab": true
+    },
     "background": {
-        "service_worker": "src/background.js"
+        "service_worker": "background.js"
     },
     "action": {
-        "default_popup": "src/popup/popup.html",
+        "default_popup": "popup/popup.html",
         "default_icon": {
             "16": "icons/icon16.png",
             "48": "icons/icon48.png",
@@ -46,14 +52,10 @@
                 "https://gemini.google.com/*"
             ],
             "js": [
-                "src/shared/sites.js",
-                "src/shared/settings-utils.js",
-                "src/content/message-navigation.js",
-                "src/content/gemini-content.js"
+                "content/gemini.js"
             ],
             "css": [
-                "src/content/message-navigation.css",
-                "src/content/gemini-content.css"
+                "content/gemini.css"
             ],
             "run_at": "document_start"
         }

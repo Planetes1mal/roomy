@@ -1,0 +1,179 @@
+@font-face {
+    font-family: "Funnel Sans";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("funnel-sans-400.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "Funnel Sans";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("funnel-sans-500.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "Funnel Sans";
+    font-style: normal;
+    font-weight: 600;
+    font-display: swap;
+    src: url("funnel-sans-600.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "Funnel Display";
+    font-style: normal;
+    font-weight: 300;
+    font-display: swap;
+    src: url("funnel-display-300.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "Funnel Display";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("funnel-display-400.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "Funnel Display";
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+    src: url("funnel-display-500.woff2") format("woff2");
+    unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/106.woff2") format("woff2");
+    unicode-range: U+300E-300F,U+51D1,U+7A84;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/107.woff2") format("woff2");
+    unicode-range: U+64A4;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/108.woff2") format("woff2");
+    unicode-range: U+7C98;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/109.woff2") format("woff2");
+    unicode-range: U+6746,U+8A9E,U+9AD4;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/110.woff2") format("woff2");
+    unicode-range: U+300C-300D,U+5141,U+5F04,U+62D6,U+6D45,U+8BCA,U+9F20;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/111.woff2") format("woff2");
+    unicode-range: U+4FA7,U+500D,U+586B,U+6062,U+6A2A,U+904D,U+FF5E;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/112.woff2") format("woff2");
+    unicode-range: U+5360,U+5BBD,U+6ED1,U+7F29,U+8DDD,U+9ED8;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/113.woff2") format("woff2");
+    unicode-range: U+4E71,U+5237,U+53F3,U+5C4F,U+5DE6,U+5F39,U+6388-6389,U+65E7,U+6682,U+7A97,U+7E41,U+8DF3,U+9644;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/114.woff2") format("woff2");
+    unicode-range: U+542B,U+542F,U+5757,U+65E9,U+6D4F,U+7D27,U+8DDF,U+8F93;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/115.woff2") format("woff2");
+    unicode-range: U+4E49,U+56F4,U+589E,U+5C40,U+65AD,U+6BB5,U+6EE1,U+77ED,U+79FB,U+7B54,U+7D20,U+8303,U+9002,U+95ED,U+968F,U+9884,U+9988,U+FF1B;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/116.woff2") format("woff2");
+    unicode-range: U+300A-300B,U+4E9B,U+4FEE,U+50CF,U+5148,U+518D,U+5217,U+53D8,U+53EA,U+5417,U+5668,U+5740,U+5B58,U+5DF1,U+5E2E,U+628A,U+6362,U+6539,U+6548,U+6574,U+6613,U+663E,U+6784,U+6BCF,U+6DF1,U+7167,U+754C,U+7559,U+7B7E,U+89C2,U+89C8,U+8BA9,U+8BB8,U+8BC6,U+8BD5,U+8BED,U+8C03,U+8D34,U+8DB3,U+8FDE,U+9001,U+90A3,U+9500,U+9605,U+9700,U+9879;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/117.woff2") format("woff2");
+    unicode-range: U+3010-3011,U+4E48,U+4EAB,U+4EE3,U+4EF6,U+4EFB,U+4FDD,U+52A9,U+5305,U+5355,U+539F,U+53BB,U+53CA,U+53CD,U+53D6,U+53E3,U+590D,U+5B57,U+5B8C,U+5BB9,U+5C31,U+5DF2,U+5E03,U+5E38,U+5EFA,U+624D,U+6253,U+6301,U+6392,U+652F,U+653E,U+6761,U+6807,U+6837,U+683C,U+6BD4,U+6CA1,U+6D88,U+767E,U+771F,U+7801,U+793A,U+7A7A,U+7B80,U+7ED3,U+7ED9,U+7EDF,U+7F6E,U+8272,U+8A00,U+8BA4,U+8BBE,U+8BFB,U+8D85,U+8F7D,U+8FD0,U+9009,U+90FD,U+91CC-91CD,U+FF1F;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/118.woff2") format("woff2");
+    unicode-range: U+4E0A-4E0B,U+4E0D-4E0E,U+4E2A,U+4E3A,U+4E4B,U+4EE5,U+4F1A,U+4F4D,U+4F53,U+4F60,U+5165,U+5168,U+5173,U+5185,U+51FA,U+5206,U+5230,U+5236,U+524D,U+52A0,U+52A8,U+53D1,U+53EF,U+53F7,U+5408,U+540E,U+544A,U+548C,U+56DE,U+56FE,U+5728,U+5916,U+5927,U+597D,U+5B9A,U+5BF9,U+5C0F,U+5EA6,U+5F00,U+606F,U+610F,U+6210-6211,U+6240,U+624B,U+62A5,U+6570,U+6587,U+65F6,U+66F4,U+6700,U+672C,U+6743,U+6765,U+6B21,U+7248,U+73B0,U+751F,U+7528,U+770B,U+7AD9,U+7C7B,U+7CFB,U+7EBF,U+80FD,U+81EA,U+884C,U+8868,U+8981,U+8BDD,U+8BF7,U+8FD8-8FD9,U+901A,U+90E8,U+957F,U+95EE,U+95F4,U+9762,U+9875,U+9898,U+9AD8,U+FF01,U+FF08-FF09;
+}
+
+@font-face {
+    font-family: "Roomy Noto Sans SC";
+    font-style: normal;
+    font-weight: 400 600;
+    font-display: swap;
+    src: url("noto-sans-sc/119.woff2") format("woff2");
+    unicode-range: U+3001-3002,U+4E00,U+4E2D,U+65B0,U+65E5,U+6709,U+70B9,U+7684,U+7F51,U+FF0C,U+FF1A;
+}

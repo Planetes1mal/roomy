@@ -5,543 +5,607 @@
     const fs = require('fs');
     const os = require('os');
     const path = require('path');
-    const { spawn } = require('child_process');
+    const { withChrome } = require('./browser.js');
     assert(process.argv[2] && process.argv[3], 'Provide the extension and screenshot directories');
     const source = path.resolve(process.argv[2]);
+    const repo = path.resolve(__dirname, '../..');
+    const { bundleScriptWith } = require('../../scripts/build.ts');
+    const registry = require('../../src/shared/sites.ts');
     const screenshots = path.resolve(process.argv[3]);
-    fs.mkdirSync(screenshots, { recursive: true });
     const LOCALES = ['en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es'];
     const dictionaries = Object.fromEntries(LOCALES.map(locale => [locale,
         JSON.parse(fs.readFileSync(path.join(source, '_locales', locale, 'messages.json'), 'utf8'))]));
+    const en = key => dictionaries.en[key].message;
+    const ids = registry.SITES.map(site => site.id);
+    const optionalOrigins = registry.optional().flatMap(site => site.matches);
 
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-popup-sites-'));
     const extension = path.join(temp, 'extension');
     fs.mkdirSync(extension);
-    for (const entry of ['manifest.json', 'src', '_locales', 'icons']) {
+    for (const entry of ['manifest.json', 'popup', 'options', 'content', '_locales', 'icons']) {
         fs.cpSync(path.join(source, entry), path.join(extension, entry), { recursive: true });
     }
-    const extensionManifestPath = path.join(extension, 'manifest.json');
-    const extensionManifest = JSON.parse(fs.readFileSync(extensionManifestPath, 'utf8'));
-    delete extensionManifest.background;
-    fs.writeFileSync(extensionManifestPath, JSON.stringify(extensionManifest, null, 4));
-    const registryPath = path.join(extension, 'src/shared/sites.js');
-    const registry = fs.readFileSync(registryPath, 'utf8');
-    const start = registry.indexOf('const SITES = [');
-    const end = registry.indexOf('\n    ];', start);
-    assert(start > 0 && end > start, 'sites.js declares the SITES array');
-    const fakeSites = `const SITES = [
-        {
-            id: 'gemini', name: 'Gemini', url: 'https://gemini.google.com/', matches: ['https://gemini.google.com/*'],
-            access: 'required', since: '1.0.0', runtime: 'legacy', storage: 'gemini-legacy',
-            capabilities: ['width', 'navigation', 'reading', 'userFullWidth', 'codeWrap'], tasks: ['reading', 'table', 'code', 'large'],
-            legacy: { js: [...SHARED_JS, 'src/content/gemini-content.js'], css: [...SHARED_CSS, 'src/content/gemini-content.css'],
-                loadedFlag: 'widerGeminiContentLoaded', takeoverEvent: 'wider-gemini-takeover' }
-        },
-        {
-            id: 'chatgpt', name: 'ChatGPT', url: 'https://chatgpt.com/', matches: ['https://chatgpt.com/*'],
-            access: 'optional', since: '3.0.0', runtime: 'legacy', storage: 'default',
-            capabilities: ['width', 'navigation', 'reading', 'userFullWidth'], tasks: ['reading', 'wide', 'large'],
-            legacy: { js: [...SHARED_JS, 'src/content/chatgpt-content.js'], css: [...SHARED_CSS, 'src/content/chatgpt-content.css'],
-                loadedFlag: 'widerChatgptContentLoaded', takeoverEvent: 'wider-chatgpt-takeover' }
-        },
-        {
-            id: 'alpha', name: 'Alpha Chat', url: 'https://alpha.example/', matches: ['https://alpha.example/*', 'https://www.alpha.example/*'],
-            access: 'optional', since: '3.1.0', runtime: 'core', storage: 'default',
-            capabilities: ['width', 'navigation', 'reading', 'userFullWidth'], tasks: ['reading', 'wide', 'large'],
-            adapter: { js: 'src/content/sites/alpha.js' }
-        },
-        {
-            id: 'beta', name: 'Beta', url: 'https://beta.example/', matches: ['https://beta.example/*'],
-            access: 'optional', since: '3.2.0', runtime: 'core', storage: 'default',
-            capabilities: ['width'], tasks: ['reading', 'wide'],
-            adapter: { js: 'src/content/sites/beta.js' }
-        },
-        {
-            id: 'googleaimode', name: 'Google AI Mode', url: 'https://www.google.com/', matches: ['https://www.google.com/*'],
-            access: 'optional', since: '3.3.0', runtime: 'core', storage: 'default', capabilities: ['width'], tasks: [],
-            adapter: { js: 'src/content/sites/googleaimode.js' }
-        }`;
-    fs.writeFileSync(registryPath, registry.slice(0, start) + fakeSites + registry.slice(end));
     const manifestPath = path.join(extension, 'manifest.json');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
-    manifest.optional_host_permissions = ['https://chatgpt.com/*', 'https://alpha.example/*', 'https://www.alpha.example/*', 'https://beta.example/*', 'https://www.google.com/*'];
+    delete manifest.background;
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 4));
+    const module = file => JSON.stringify(path.join(repo, 'src', file).replaceAll('\\', '/'));
+    const hooks = (page, file) => {
+        const hook = path.join(temp, `${page}-hooks.ts`);
+        fs.writeFileSync(hook, [
+            `import { initialize } from ${module(file)};`,
+            `import { flush, store } from ${module('ui/store.ts')};`,
+            'Object.assign(globalThis, { initialize, flush, store });'
+        ].join('\n'));
+        return bundleScriptWith([`src/${file}`, hook], 'esm', {})
+            .then(code => fs.writeFileSync(path.join(extension, page, `${page}.js`), code));
+    };
+    const builds = Promise.all([hooks('popup', 'popup/popup.ts'), hooks('options', 'options/options.ts')]);
 
-    async function withBrowser(check) {
-        const profile = path.join(temp, 'profile');
-        const child = spawn(process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
-            '--headless=new', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging',
-            `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-sync',
-            '--disable-background-networking', '--force-prefers-reduced-motion', 'about:blank'
-        ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
-        const pending = new Map();
-        const closed = new Promise(resolve => child.once('close', resolve));
-        let buffer = '';
-        let serial = 0;
-        child.stdio[4].on('data', chunk => {
-            buffer += chunk.toString();
-            let separator;
-            while ((separator = buffer.indexOf('\0')) >= 0) {
-                const message = JSON.parse(buffer.slice(0, separator));
-                buffer = buffer.slice(separator + 1);
-                const job = pending.get(message.id);
-                if (job) {
-                    clearTimeout(job.timer);
-                    pending.delete(message.id);
-                    message.error ? job.reject(new Error(JSON.stringify(message.error))) : job.resolve(message.result);
-                }
-            }
-        });
-        function send(method, params = {}, sessionId, timeout = 10000) {
-            return new Promise((resolve, reject) => {
-                const id = ++serial;
-                const timer = setTimeout(() => {
-                    pending.delete(id);
-                    reject(new Error(`Timeout: ${method}`));
-                }, timeout);
-                pending.set(id, { resolve, reject, timer });
-                child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
-            });
-        }
-        try {
-            const { id } = await send('Extensions.loadUnpacked', { path: extension }, undefined, 90000);
-            assert(id, 'Chrome accepts the extension source');
-            const base = `chrome-extension://${id}/${manifest.action.default_popup}`;
-            async function openPopup(query = '') {
-                const { targetId } = await send('Target.createTarget', { url: `${base}${query}` });
-                const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-                await send('Emulation.setDeviceMetricsOverride', { width: 400, height: 600, deviceScaleFactor: 1, mobile: false }, sessionId);
-                async function evaluate(expression, userGesture = false) {
-                    const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture }, sessionId);
-                    if (result.exceptionDetails) {
-                        throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-                    }
-                    return result.result.value;
-                }
-                async function ready(extra = 'true') {
-                    let state = null;
-                    for (let attempt = 0; attempt < 100; attempt++) {
-                        try {
-                            state = await evaluate(`(() => {
-                                if (document.readyState !== 'complete' || !globalThis.chrome?.runtime?.id) return null;
-                                const controls = document.getElementById('settingsControls');
-                                if (!controls || controls.disabled) return null;
-                                if (!(${extra})) return null;
-                                return true;
-                            })()`);
-                        } catch (error) {
-                            if (!/Execution context was destroyed|Cannot find context|Inspected target navigated/.test(error.message)) throw error;
-                        }
-                        if (state) return;
-                        await new Promise(resolve => setTimeout(resolve, 100));
-                    }
-                    assert.fail(`popup did not become ready (${extra})`);
-                }
-                async function capture(name) {
-                    const { data } = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: true }, sessionId);
-                    fs.writeFileSync(path.join(screenshots, `${name}.png`), Buffer.from(data, 'base64'));
-                }
-                async function close() {
-                    await send('Target.closeTarget', { targetId }).catch(() => {});
-                }
-                async function click(selector) {
-                    const { x, y } = await evaluate(`(() => {
-                        const target = document.querySelector(${JSON.stringify(selector)});
-                        target.scrollIntoView({block:'nearest'});
-                        const r = target.getBoundingClientRect();
-                        if (!r.width || !r.height) throw Error('Control is hidden: ' + target.outerHTML);
-                        return {x:r.x + r.width / 2, y:r.y + r.height / 2};
-                    })()`);
-                    for (const type of ['mousePressed', 'mouseReleased']) {
-                        await send('Input.dispatchMouseEvent', { type, x, y, button:'left', clickCount:1 }, sessionId);
-                    }
-                }
-                async function theme(value) {
-                    await send('Emulation.setEmulatedMedia', { features: [{name:'prefers-color-scheme', value},
-                        {name:'prefers-reduced-motion', value:'reduce'}] }, sessionId);
-                }
-                function space(type) {
-                    return send('Input.dispatchKeyEvent', { type, key:' ', code:'Space', windowsVirtualKeyCode:32 }, sessionId);
-                }
-                return { evaluate, ready, capture, close, click, theme, space };
-            }
-            await check({ openPopup, send });
-        } finally {
-            await send('Browser.close').catch(() => child.kill());
-            await closed;
-        }
-    }
-
-    function contrastRatio(foreground, background) {
-        function luminance(rgb) {
-            const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map(channel => {
-                const s = Number(channel) / 255;
-                return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-            });
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-        }
-        const light = luminance(foreground);
-        const dark = luminance(background);
-        return (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
-    }
-
-    const LIST_STATE = `(() => ({
-        view: document.getElementById('siteListView').hidden ? 'site' : 'list',
-        yours: [...document.querySelectorAll('#yourSites .site-row')].map(row => row.dataset.site),
-        addable: [...document.querySelectorAll('#addableSites .site-row')].map(row => row.dataset.site),
-        addableShown: !document.getElementById('addableSitesGroup').hidden,
-        fresh: [...document.querySelectorAll('.site-row')].filter(row => !row.querySelector('.site-new').hidden).map(row => row.dataset.site),
-        current: [...document.querySelectorAll('.site-row')].filter(row => !row.querySelector('.site-current').hidden).map(row => row.dataset.site),
-        states: Object.fromEntries([...document.querySelectorAll('.site-row')].map(row => [row.dataset.site, row.querySelector('.site-state').textContent])),
-        controls: Object.fromEntries([...document.querySelectorAll('.site-row')].map(row => [row.dataset.site,
-            !row.querySelector('.site-allow').hidden ? 'allow' : !row.querySelector('.switch').hidden ? 'switch' : 'none'])),
-        fits: document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.site-row')].every(row => row.scrollWidth <= row.clientWidth + 0.5),
-        version: document.getElementById('extensionVersion').textContent
+    const FAKE = `window.fake = async ({ url = null, granted = [], reply = () => ({}), reload } = {}) => {
+        const tab = url ? { id: 5, url } : { id: 4, url: location.href };
+        window.sent = [];
+        window.reloads = [];
+        window.requests = [];
+        window.allow = false;
+        const owned = origins => origins.every(origin => granted.some(own => own === origin));
+        chrome.permissions.contains = async ({ origins }) => owned(origins);
+        chrome.permissions.request = async ({ origins }) => {
+            window.requests.push({ origins, inClick: navigator.userActivation.isActive });
+            if (window.allow) granted = [...granted, ...origins];
+            return window.allow;
+        };
+        chrome.tabs.query = async query => query.active || url && query.url?.some(pattern => url.startsWith(pattern.replace('*', ''))) ? [tab] : [];
+        window.messages = [];
+        chrome.tabs.sendMessage = async (tabId, message) => { window.sent.push(message.action); window.messages.push(message); return reply(message); };
+        chrome.tabs.reload = async tabId => { window.reloads.push(tabId); };
+        chrome.tabs.create = async details => { window.created = details.url; };
+        window.close = () => { window.didClose = true; };
+        await initialize();
+    };`;
+    const GRANTED_ALL = JSON.stringify(registry.SITES.flatMap(site => site.matches));
+    const ONLY_GEMINI = JSON.stringify(registry.get('gemini').matches);
+    const healthy = site => `() => ({ site: '${site}', protocolVersion: 2, capabilities: {}, siteEnabled: true, widthEnabled: true, status: 'active', surface: { kind: 'chat' } })`;
+    const VIEW = `(() => ({
+        view: document.getElementById('popup').dataset.view,
+        header: [...document.getElementById('bar').children].filter(el => el.tagName !== 'H1').map(el => el.innerText).join(' ').replace(/\\s+/g, ' ').trim(),
+        notices: [...document.querySelectorAll('#body .notice')].map(n => n.querySelector('span').firstChild.textContent.trim()),
+        fits: document.documentElement.scrollWidth <= innerWidth && document.body.scrollHeight <= 600,
+        scrolls: document.getElementById('body').scrollHeight > document.getElementById('body').clientHeight + 1,
+        height: Math.round(document.getElementById('popup').getBoundingClientRect().height) + '/' + document.getElementById('body').scrollHeight + '/' + document.getElementById('body').clientHeight
     }))()`;
-    const SITE_STATE = `(() => ({
-        view: document.getElementById('siteView').hidden ? 'list' : 'site',
-        title: document.getElementById('siteTitle').textContent,
-        permission: !document.getElementById('sitePermission').hidden,
-        grantText: document.getElementById('grantSitePermission').textContent,
-        intro: !document.getElementById('introLine').hidden,
-        introText: document.getElementById('introLineText').textContent,
-        navigation: !document.getElementById('navigationCard').hidden,
-        codeWrap: !document.getElementById('codeWrapCard').hidden,
-        userFullWidth: !document.getElementById('userFullWidthCard').hidden,
-        tasks: [...document.querySelectorAll('[data-task]')].map(row => row.dataset.task),
-        enabled: document.getElementById('siteEnabledToggle').checked,
-        paused: !document.getElementById('sitePowerState').hidden,
-        fits: document.documentElement.scrollWidth <= innerWidth &&
-            document.querySelector('.site-header').scrollWidth <= document.querySelector('.site-header').clientWidth + 0.5,
-        summary: document.getElementById('readingSummary').textContent
-    }))()`;
+
+    async function popupState(page, locale, state, scheme) {
+        await page.theme(scheme);
+        await page.capture(`popup-${state}-${locale}-${scheme}`, false);
+    }
 
     (async () => {
-        await withBrowser(async ({ openPopup }) => {
-            let popup = await openPopup();
-            await popup.ready("!document.getElementById('siteListView').hidden");
-            const blockedConnection = await popup.evaluate(`new Promise(resolve => {
+        await builds;
+        await withChrome({ extension, screenshots }, async ({ open, send }) => {
+            let popup = await open('popup/popup.html');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'unsupportedPage'`);
+            const blocked = await popup.evaluate(`new Promise(resolve => {
                 const url = 'http://127.0.0.1:1/';
                 const timer = setTimeout(() => resolve(false), 2000);
                 document.addEventListener('securitypolicyviolation', event => {
-                    if (event.effectiveDirective === 'connect-src' && event.blockedURI === url) {
-                        clearTimeout(timer);
-                        resolve(true);
-                    }
+                    if (event.effectiveDirective === 'connect-src' && event.blockedURI === url) { clearTimeout(timer); resolve(true); }
                 });
                 fetch(url).catch(() => {});
             })`);
-            assert(blockedConnection, 'Extension pages must restrict connections to bundled resources with connect-src');
-            console.log('PASS: Chrome blocked the off-origin popup request with connect-src');
-            let list = await popup.evaluate(LIST_STATE);
-            assert.strictEqual(list.view, 'list', 'opens the list away from a supported site');
-            assert.deepStrictEqual(list.yours, ['gemini'], 'required sites are in "your websites"');
-            assert.deepStrictEqual(list.addable, ['chatgpt', 'alpha', 'beta', 'googleaimode'], 'ungranted sites follow the registry order');
-            assert.strictEqual(list.addableShown, true);
-            assert.deepStrictEqual(list.fresh, [], 'no New marker without intro flags');
-            assert.deepStrictEqual(list.current, [], 'no current-page marker on a non-site page');
-            assert.strictEqual(list.controls.gemini, 'switch');
-            assert.strictEqual(list.controls.alpha, 'allow');
-            assert.strictEqual(list.states.gemini, '');
-            assert.strictEqual(list.states.alpha, '');
-            assert.strictEqual(list.version, manifest.version);
-            assert(list.fits, 'list fits the popup width');
-            await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: 'en' })`);
-            await popup.evaluate(`chrome.storage.local.set({ alphaIntroPending: 'update', betaIntroPending: 'install' })`);
+            assert(blocked, 'Extension pages must restrict connections to bundled resources with connect-src');
+            await send('Page.enable', {}, popup.sessionId);
+            const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
+                const opening = window.opening = { shifts: 0 };
+                new PerformanceObserver(list => { for (const entry of list.getEntries()) opening.shifts += entry.value; }).observe({ type: 'layout-shift', buffered: true });
+                requestAnimationFrame(() => {
+                    const root = document.getElementById('popup');
+                    opening.firstFrame = root.hasAttribute('aria-busy') ? getComputedStyle(root).visibility : 'rendered';
+                });
+                addEventListener('load', () => { opening.viewAtLoad = document.getElementById('popup').dataset.view ?? null; });
+            })()` }, popup.sessionId);
+            await send('Page.reload', {}, popup.sessionId);
+            await popup.ready(`document.getElementById('popup').dataset.view === 'unsupportedPage'`);
+            const opening = await popup.evaluate('window.opening');
+            await send('Page.removeScriptToEvaluateOnNewDocument', { identifier }, popup.sessionId);
+            assert.strictEqual(opening.viewAtLoad, 'unsupportedPage', 'the popup renders before its load event, when Chrome shows and sizes the popup window');
+            assert.notStrictEqual(opening.firstFrame, 'visible', 'the empty popup frame is never painted before the first render');
+            assert.strictEqual(opening.shifts, 0, 'nothing in the popup moves when its content arrives');
+            console.log('PASS: the popup opens in its final state');
+            await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: 'en', claudeEnabled: false })`);
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ granted: ${JSON.stringify([...registry.get('gemini').matches, ...registry.get('claude').matches])} })`);
+            const list = await popup.evaluate(`[...document.querySelectorAll('.sitelink')].map(a => [a.dataset.site, a.querySelector('.sitelink__status').dataset.status, a.href])`);
+            assert.deepStrictEqual(list.map(row => row[0]), ids, 'the unsupported page lists every site in registry order');
+            assert.deepStrictEqual(Object.fromEntries(list.map(row => [row[0], row[1]])),
+                { gemini: 'on', chatgpt: 'needsAccess', claude: 'off', deepseek: 'needsAccess', googleaimode: 'needsAccess', notebooklm: 'needsAccess', grok: 'needsAccess' });
+            assert.strictEqual(list.find(row => row[0] === 'googleaimode')[2], 'https://www.google.com/search?udm=50', 'Google AI Mode opens in AI Mode');
+            assert.strictEqual(await popup.evaluate(`document.querySelector('[data-control="access"] h2').textContent`), en('needCount').replace('{count}', '5'));
+            let view = await popup.evaluate(VIEW);
+            assert(view.fits && !view.scrolls, `the unsupported page fits without scrolling (${view.height} px)`);
+            await popup.click('[data-action="grant"]');
+            await popup.ready(`document.querySelector('#body .fielderror')`);
+            let requests = await popup.evaluate('window.requests');
+            assert.deepStrictEqual(requests, [{ origins: [...registry.get('chatgpt').matches, ...registry.get('deepseek').matches,
+                ...registry.get('googleaimode').matches, ...registry.get('notebooklm').matches, ...registry.get('grok').matches], inClick: true }],
+                'one request covers every missing origin, inside the click');
+            assert.strictEqual(await popup.evaluate(`document.querySelector('#body .fielderror').textContent`), en('denied'));
+            await popup.capture('flow-grant-denied-en');
+            await popup.evaluate('window.allow = true');
+            await popup.click('[data-action="grant"]');
+            await popup.ready(`!document.querySelector('[data-control="access"]')`);
+            assert.deepStrictEqual(await popup.evaluate(`[...document.querySelectorAll('.sitelink__status')].map(s => s.dataset.status)`),
+                ['on', 'on', 'off', 'on', 'on', 'on', 'on'], 'after the grant every site reads on or off');
+            await popup.capture('flow-unsupported-granted-en');
             await popup.close();
-            popup = await openPopup();
-            await popup.ready("!document.getElementById('siteListView').hidden");
-            list = await popup.evaluate(LIST_STATE);
-            assert.deepStrictEqual(list.fresh, ['alpha'], 'only update-introduced sites get the New marker');
-            const flagsAfter = await popup.evaluate(`chrome.storage.local.get(['alphaIntroPending', 'betaIntroPending'])`);
-            assert.deepStrictEqual(flagsAfter, {}, 'opening the popup clears the intro flags');
-            const request = await popup.evaluate(`(() => {
-                window.requests = [];
-                let inClick = false;
-                document.addEventListener('click', () => { inClick = true; queueMicrotask(() => { inClick = false; }); }, true);
-                chrome.permissions.request = request => { window.requests.push({ origins: request.origins, sync: inClick }); return Promise.resolve(false); };
-                document.querySelector('.site-row[data-site="alpha"] .site-allow').click();
-                return window.requests;
-            })()`, true);
-            assert.deepStrictEqual(request, [{ origins: ['https://alpha.example/*', 'https://www.alpha.example/*'], sync: true }],
-                'Allow requests only that site, synchronously within the click');
-            await popup.evaluate(`(() => { const input = document.querySelector('.site-row[data-site="gemini"] input'); input.checked = false;
-                input.dispatchEvent(new Event('change', { bubbles: true })); })()`, true);
-            await popup.ready(`document.querySelector('.site-row[data-site="gemini"] .site-state').textContent === ${JSON.stringify(dictionaries.en.sitePaused.message)}`);
-            const stored = await popup.evaluate(`chrome.storage.sync.get('geminiEnabled')`);
-            assert.strictEqual(stored.geminiEnabled, false, 'list switch pauses the site');
-            await popup.evaluate(`(() => { const input = document.querySelector('.site-row[data-site="gemini"] input'); input.checked = true;
-                input.dispatchEvent(new Event('change', { bubbles: true })); })()`, true);
-            await popup.ready(`document.querySelector('.site-row[data-site="gemini"] .site-state').textContent === ${JSON.stringify('')}`);
-            await popup.evaluate(`document.querySelector('.site-row[data-site="alpha"] .site-open').click()`, true);
-            await popup.ready("!document.getElementById('siteView').hidden");
-            let site = await popup.evaluate(SITE_STATE);
-            assert.strictEqual(site.title, 'Alpha Chat');
-            assert.strictEqual(site.navigation, true);
-            assert.strictEqual(site.permission, true, 'ungranted site shows the permission card');
-            assert.strictEqual(site.grantText, 'Allow Alpha Chat access');
-            for (const scheme of ['light', 'dark']) {
-                await popup.theme(scheme);
-                await popup.evaluate("document.getElementById('grantSitePermission').focus()");
-                await popup.space('keyDown');
-                const [pressed, text, background] = await popup.evaluate(`(() => {
-                    const button = document.getElementById('grantSitePermission');
-                    const style = getComputedStyle(button);
-                    return [button.matches(':active'), style.color, style.backgroundColor];
-                })()`);
-                await popup.evaluate("document.getElementById('grantSitePermission').blur()");
-                await popup.space('keyUp');
-                assert(pressed && contrastRatio(text, background) >= 4.5, scheme + ': keyboard-pressed primary action is legible');
+            console.log('PASS: unsupported page lists sites, one grant request covers every missing origin, denial and success');
+
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(`chrome.storage.local.set({ claudeIntroPending: 'update', deepseekIntroPending: 'install' })`);
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${ONLY_GEMINI}, reply: ${healthy('chatgpt')} })`);
+            view = await popup.evaluate(VIEW);
+            assert.deepStrictEqual([view.view, view.header], ['needsAccess', 'ChatGPT chatgpt.com']);
+            assert.deepStrictEqual(await popup.evaluate(`chrome.storage.local.get(['claudeIntroPending', 'deepseekIntroPending'])`), {},
+                'opening the popup clears the new-site flags');
+            assert.strictEqual(await popup.evaluate(`document.querySelector('#body h2').textContent`), en('accessTitle').replace('{site}', 'ChatGPT'));
+            await popup.evaluate('window.allow = true');
+            await popup.click('[data-action="grant"]');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`);
+            assert.deepStrictEqual(await popup.evaluate('window.requests.map(r => r.origins)'), [optionalOrigins]);
+            assert.strictEqual(await popup.evaluate(`document.activeElement.classList.contains('slider')`), true, 'focus lands on the width slider after the grant');
+            assert(!await popup.evaluate(`document.querySelector('[data-control="access"]')`), 'the new-site line disappears once those sites are granted');
+            await popup.capture('flow-grant-done-en');
+            await popup.close();
+
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(`chrome.storage.local.set({ claudeIntroPending: 'update' })`);
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${ONLY_GEMINI}, reply: ${healthy('gemini')} })`);
+            assert.strictEqual(await popup.evaluate(`document.querySelector('#body .notice[data-control="access"] span').firstChild.textContent`),
+                en('siteIntroLine').replace('{sites}', 'Claude'), 'an update-introduced site gets a one-time line on another site');
+            await popup.close();
+            console.log('PASS: needs-access grant, focus after grant, new-site line');
+
+            for (const locale of ['en', 'zh_CN']) {
+                const say = key => dictionaries[locale][key].message;
+                popup = await open('popup/popup.html');
+                await popup.ready('true');
+                await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: '${locale}' })`);
+                await popup.evaluate(FAKE);
+                await popup.evaluate(`fake({ url: 'https://chat.deepseek.com/a/chat/s/1', granted: ${ONLY_GEMINI}, reply: ${healthy('deepseek')} })`);
+                assert.deepStrictEqual(await popup.evaluate(`[...document.querySelectorAll('[data-control="access"] button')].map(b => [b.dataset.action, b.textContent])`),
+                    [['grant', say('grantAll')], ['grantSite', say('grantSite')]], 'the access card offers all sites first and this site as a quiet second choice');
+                await popup.capture(`flow-grant-site-${locale}`);
+                await popup.click('[data-action="grantSite"]');
+                await popup.ready(`document.querySelector('#body .fielderror')`);
+                assert.strictEqual(await popup.evaluate(`document.activeElement.dataset.action`), 'grant', 'after a denial focus returns to the main action');
+                await popup.capture(`flow-grant-site-denied-${locale}`);
+                await popup.evaluate('window.allow = true');
+                await popup.click('[data-action="grantSite"]');
+                await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`);
+                assert.deepStrictEqual(await popup.evaluate('window.requests'), [
+                    { origins: registry.get('deepseek').matches, inClick: true }, { origins: registry.get('deepseek').matches, inClick: true }],
+                    'Only this site asks for the current site alone, inside the click');
+                assert.deepStrictEqual(await popup.evaluate(`Object.entries(store.granted).filter(([, on]) => on).map(([site]) => site)`), ['gemini', 'deepseek']);
+                assert.strictEqual(await popup.evaluate(`new Promise(resolve => setTimeout(() => resolve(document.getElementById('announce').textContent), 100))`), say('siteOn').replace('{site}', 'DeepSeek'));
+                await popup.capture(`flow-grant-site-done-${locale}`, false);
+                await popup.close();
             }
-            assert.strictEqual(site.codeWrap, false, 'code wrap is hidden without the capability');
-            assert.strictEqual(site.userFullWidth, true);
-            assert.deepStrictEqual(site.tasks, ['reading', 'wide', 'large']);
-            assert.strictEqual(site.intro, false, 'the new site itself gets no intro line');
-            assert(site.fits, 'site page fits the popup width');
-            await popup.evaluate(`document.getElementById('backToSites').click()`, true);
-            await popup.ready("!document.getElementById('siteListView').hidden");
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: 'en' })`);
             await popup.close();
-            popup = await openPopup('?site=beta');
-            await popup.ready("!document.getElementById('siteView').hidden");
-            site = await popup.evaluate(SITE_STATE);
-            assert.strictEqual(site.navigation, false, 'navigation is absent without the capability');
-            assert.deepStrictEqual([site.title, site.codeWrap, site.userFullWidth, site.tasks], ['Beta', false, false, ['reading', 'wide']]);
-            await popup.close();
-            popup = await openPopup('?site=gemini');
-            await popup.ready("!document.getElementById('siteView').hidden");
-            await popup.evaluate(`chrome.storage.local.set({ alphaIntroPending: 'update' })`);
-            await popup.close();
-            popup = await openPopup('?site=gemini');
-            await popup.ready("!document.getElementById('siteView').hidden");
-            site = await popup.evaluate(SITE_STATE);
-            assert.deepStrictEqual([site.title, site.codeWrap, site.userFullWidth, site.tasks, site.permission],
-                ['Gemini', true, true, ['reading', 'table', 'code', 'large'], false]);
-            assert.strictEqual(site.intro, true, 'intro line appears on another site');
-            assert.strictEqual(site.introText, 'New: Alpha Chat supported');
-            assert.strictEqual(site.summary, '');
-            await popup.evaluate(`document.getElementById('introLine').click()`, true);
-            await popup.ready("!document.getElementById('siteListView').hidden");
-            list = await popup.evaluate(LIST_STATE);
-            assert.deepStrictEqual(list.fresh, ['alpha'], 'the list keeps the New marker for this opening');
-            await popup.close();
-            console.log('PASS: list grouping, intro markers, Allow request, list pause, capability-gated site page, intro line');
+            console.log('PASS: Only this site grants the current site alone, en and zh_CN');
 
-            popup = await openPopup('?view=list');
-            await popup.ready();
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+            view = await popup.evaluate(VIEW);
+            assert.deepStrictEqual([view.view, view.header], ['ready', `${en('siteOn').replace('{site}', 'Gemini')} gemini.google.com`]);
+            assert(view.fits && !view.scrolls, `Gemini ready fits 400 × 600 without scrolling (${view.height} px)`);
+            const chips = await popup.evaluate(`[...document.querySelectorAll('[data-control="width"] .chip')].map(c => [c.textContent, c.title, c.getAttribute('aria-label'), c.getAttribute('aria-checked')])`);
+            assert.deepStrictEqual(chips[0], [en('original'), '', null, 'false']);
+            assert.deepStrictEqual(chips.slice(1).map(c => c[0]), ['800', '1000', '1200', '1350', '2000'], 'shortcuts show numbers only');
+            assert.deepStrictEqual(chips.slice(1).map(c => c[1]), ['btnNarrow', 'btnDefault', 'btnWider', 'btnUltra', 'btnInsane'].map(en), 'names live in tooltips');
+            assert.strictEqual(chips[2][3], 'true');
+            await popup.click('[data-control="width"] .chip[data-value="3"]');
+            await popup.evaluate('flush()');
+            assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get('chatWidthSetting').then(s => s.chatWidthSetting)`), { value: 1350, unit: 'px' });
+            await popup.click('[data-control="width"] .chip[data-value="original"]');
+            await popup.evaluate('flush()');
+            assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('widthEnabled').then(s => s.widthEnabled)`), false, 'Original turns widening off');
+            assert(await popup.evaluate(`document.querySelector('.figure__off').checkVisibility() && !document.querySelector('[data-control="width"] .slider').checkVisibility()`));
+            await popup.capture('flow-original-width-en', false);
+            await popup.click('[data-control="width"] .units__item[data-value="percent"]');
+            await popup.evaluate('flush()');
+            assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get(['widthEnabled', 'chatWidthSetting'])`),
+                { widthEnabled: true, chatWidthSetting: { value: 70, unit: 'percent' } }, 'picking a unit turns widening back on');
+            await popup.click('.figure__input');
+            await popup.key('a', 65, 2);
+            await popup.type('120');
+            await popup.key('Enter', 13);
+            assert.strictEqual(await popup.evaluate(`document.querySelector('[data-control="width"] .fielderror').textContent`),
+                en('outside').replace('{min}', '50').replace('{max}', '100'));
+            await popup.key('Escape', 27);
+            await popup.click('.figure__input');
+            await popup.key('a', 65, 2);
+            await popup.type('85');
+            await popup.key('Enter', 13);
+            await popup.evaluate('flush()');
+            assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get('chatWidthSetting').then(s => s.chatWidthSetting)`), { value: 85, unit: 'percent' });
+            await popup.drag('[data-control="width"] .slider', 1);
+            await popup.evaluate('new Promise(r => setTimeout(r, 300)).then(flush)');
+            assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('chatWidthSetting').then(s => s.chatWidthSetting.value)`), 100, 'dragging to the end saves the maximum');
+            await popup.click('[data-control="width"] .units__item[data-value="px"]');
+            await popup.click('[data-control="textSize"] [aria-label="' + en('larger') + '"]');
+            await popup.click('[data-control="textSize"] .chip[data-value="125"]');
+            await popup.click('[data-control="textSize"] [aria-label="' + en('larger') + '"]');
+            await popup.click('[data-control="spacing"] [data-value="tighter"]');
+            await popup.evaluate('flush()');
+            assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get(['messageFontSize', 'messageCompactness', 'messageSpacingCustom'])`),
+                { messageFontSize: 130, messageCompactness: 100, messageSpacingCustom: false });
+            await popup.click('[data-control="spacing"] [data-value="custom"]');
+            assert(await popup.evaluate(`document.querySelector('.custom').checkVisibility()`), 'Custom shows line height and paragraph spacing');
+            await popup.capture('flow-spacing-custom-en', false);
+            await popup.key('ArrowLeft', 37);
+            assert.strictEqual(await popup.evaluate(`document.activeElement.dataset.value`), 'tighter', 'arrow keys move within the spacing steps');
+            await popup.click('[data-control="spacing"] [data-value="original"]');
+            await popup.evaluate('flush()');
+            assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('messageCompactness').then(s => s.messageCompactness)`), 0);
+            assert(await popup.evaluate(`window.sent.includes('updateWidthSetting') && window.sent.includes('updateReadingSettings')`), 'edits reach the open tab');
+            await popup.click('input.switch[data-control="siteEnabled"]');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'off'`);
+            assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('geminiEnabled').then(s => s.geminiEnabled)`), false);
+            view = await popup.evaluate(VIEW);
+            assert.strictEqual(await popup.evaluate(`document.querySelector('.offline').textContent`), en('offCollapsed').replace('{site}', 'Gemini'));
+            assert.strictEqual(await popup.evaluate('document.activeElement.dataset.control'), 'siteEnabled', 'focus stays on the switch');
+            await popup.capture('flow-turn-off-en', false);
+            await popup.click('label.sitename');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`);
+            assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('geminiEnabled').then(s => s.geminiEnabled)`), true, 'clicking the label turns Roomy back on');
+            await popup.click('[data-action="editShortcuts"]');
+            assert.deepStrictEqual(await popup.evaluate('[new URL(window.created).pathname + new URL(window.created).hash, window.didClose]'), ['/options/options.html#gemini/widths', true]);
+            await popup.close();
+            console.log('PASS: width chips, Original, units, typed width, drag, text size, spacing, site switch, edit shortcuts link');
+
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en', messageSpacingCustom: true, messageLineHeight: 1.2 }))`);
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
             await popup.evaluate(`(() => {
-                let allowed = false;
-                chrome.permissions.request = async () => { allowed = true; return true; };
-                chrome.permissions.contains = async ({ origins }) => allowed && origins.includes('https://chatgpt.com/*');
-                chrome.tabs.query = async () => [{ url: 'https://chatgpt.com/' }];
-                return initializeSettings();
+                window.writes = 0;
+                const set = chrome.storage.sync.set.bind(chrome.storage.sync);
+                chrome.storage.sync.set = (...args) => { window.writes++; return set(...args); };
+                document.querySelector('.custom .slider').focus();
+                window.started = performance.now();
+                window.messages = [];
             })()`);
-            await popup.click('[data-site="chatgpt"] .site-allow');
-            await popup.ready("document.querySelector('#yourSites li').dataset.site === 'chatgpt'");
-            assert.deepStrictEqual((await popup.evaluate(LIST_STATE)).yours, ['chatgpt', 'gemini'], 'granted current site comes first');
-            await popup.click('[data-site="chatgpt"] .site-open');
-            const centered = await popup.evaluate(`(() => {
-                const r = document.getElementById('siteTitle').getBoundingClientRect();
-                return [document.getElementById('siteTitle').textContent, r.left + r.width / 2, !document.getElementById('siteSwitch').hidden];
+            for (let i = 0; i < 40; i++) await popup.key('ArrowRight', 39);
+            const keyed = await popup.evaluate(`(async () => {
+                const elapsed = performance.now() - window.started;
+                const slider = document.querySelector('.custom .slider');
+                await new Promise(resolve => setTimeout(resolve, 120));
+                const last = window.messages.filter(m => m.action === 'previewSettings' || m.action === 'updateReadingSettings').at(-1);
+                return { elapsed, writes: window.writes, value: slider.valueAsNumber, live: last?.action === 'previewSettings' ? last.values.messageLineHeight : (await chrome.storage.sync.get('messageLineHeight')).messageLineHeight,
+                    failed: !!document.querySelector('#body .notice[data-kind="problem"]') };
             })()`);
-            assert.strictEqual(centered[0], 'ChatGPT');
-            assert(Math.abs(centered[1] - 200) <= 0.5 && centered[2], 'ChatGPT stays centered with both header controls visible');
+            assert.strictEqual(keyed.value, 1.6, 'forty arrow presses move line height from 1.20 to 1.60');
+            assert(keyed.writes <= Math.ceil(keyed.elapsed / 1000) + 1, `keyboard steps write sync storage at most once a second (${keyed.writes} writes in ${Math.round(keyed.elapsed)} ms)`);
+            assert.strictEqual(keyed.live, 1.6, 'the open tab follows every step while writes are held back');
+            assert(!keyed.failed, 'no save failure');
             await popup.close();
-            console.log(`PASS: optional grant, current site first, ChatGPT title center at ${centered[1]} px`);
+            popup = await open('popup/popup.html');
+            await popup.ready(`document.getElementById('popup').dataset.view`);
+            assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('messageLineHeight').then(s => s.messageLineHeight)`), 1.6, 'closing the popup saves the last step');
+            await popup.close();
+            console.log('PASS: keyboard slider steps update the tab live, write storage at a bounded rate and save the last value on close');
 
-            popup = await openPopup('?site=chatgpt');
-            await popup.ready();
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: () => ({ site: 'chatgpt', protocolVersion: 1 }) })`);
+            view = await popup.evaluate(VIEW);
+            assert.deepStrictEqual([view.view, view.notices[0].split('\n')[0]], ['pageOutdated', en('pageOutdated')]);
+            await popup.click('[data-action="reload"]');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`);
+            assert.deepStrictEqual(await popup.evaluate('window.reloads'), [5]);
+            assert.deepStrictEqual((await popup.evaluate(VIEW)).notices, [en('reloaded')]);
+            await popup.capture('flow-reload-en', false);
+            await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: () => ({ site: 'chatgpt', protocolVersion: 2, capabilities: {}, siteEnabled: true, widthEnabled: true, status: 'unsupported' }) })`);
+            view = await popup.evaluate(VIEW);
+            assert.deepStrictEqual([view.view, view.notices[0].split('\n')[0]], ['layoutUnknown', en('layoutUnknown').replace('{site}', 'ChatGPT')]);
+            assert.strictEqual(await popup.evaluate(`document.querySelector('[data-action="report"]').href`), 'https://planetes1mal.github.io/roomy/?lang=en#/help/report',
+                'Report a problem opens the report section of the help page');
             const recovery = await popup.evaluate(`(async () => {
-                const tab = { id: 5, url: 'https://chatgpt.com/' };
-                let connected = false, restores = 0, reloads = 0;
-                chrome.permissions.contains = async () => true;
-                chrome.tabs.query = async () => [tab];
-                chrome.tabs.reload = async () => { reloads++; };
+                let connected = false, restores = 0;
+                await fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL} });
                 chrome.tabs.sendMessage = async () => {
                     if (!connected) throw Error('Could not establish connection. Receiving end does not exist.');
-                    return { site:'chatgpt', protocolVersion:2, capabilities:{}, siteEnabled:true, widthEnabled:true, status:'active' };
+                    return { site: 'chatgpt', protocolVersion: 2, capabilities: {}, siteEnabled: true, widthEnabled: true, status: 'active' };
                 };
                 chrome.runtime.sendMessage = async request => {
                     if (request.action !== 'restoreSiteScript' || request.site !== 'chatgpt') throw Error('Unexpected request');
                     restores++;
                     connected = true;
-                    return {ok:true};
+                    return { ok: true };
                 };
-                await refreshPermissions();
-                await refreshLayoutStatus();
-                const recovered = connected && document.getElementById('siteStatus').hidden;
+                await initialize();
+                const recovered = document.getElementById('popup').dataset.view;
+                chrome.runtime.sendMessage = async () => ({ ok: false });
                 connected = false;
-                await notifySiteTabs('chatgpt', { action:'updateWidthEnabled', enabled:true });
-                const recoveredOnSave = connected;
-                connected = false;
-                chrome.runtime.sendMessage = async () => ({ok:false});
-                await refreshLayoutStatus();
-                return { recovered, recoveredOnSave, restores, reloads, failure:document.getElementById('siteStatusText').textContent };
+                await initialize();
+                return { recovered, restores, failed: document.getElementById('popup').dataset.view, text: document.querySelector('#body .notice').innerText };
             })()`);
-            assert.deepStrictEqual(recovery, { recovered:true, recoveredOnSave:true, restores:2, reloads:0,
-                failure:dictionaries.en.layoutUnavailable.message });
+            assert.deepStrictEqual([recovery.recovered, recovery.restores, recovery.failed], ['ready', 1, 'pageOutdated'],
+                'a missing receiver is restored without reloading; a failed restore asks for a reload');
+            assert(recovery.text.startsWith(en('layoutUnavailable')));
             await popup.close();
-            console.log('PASS: popup restores a missing receiver on open and save without reloading the page');
+            console.log('PASS: outdated page reload, unknown layout, receiver recovery');
 
-            popup = await openPopup('?site=gemini');
-            await popup.ready();
-            await popup.theme('light');
-            await popup.click('#widthEnabledToggle');
-            assert(await popup.evaluate("document.querySelector('#nativeWidth').checkVisibility() && document.querySelector('#widthSlider').matches(':disabled') && document.querySelector('#unitPercentBtn').disabled"));
-            await popup.click('[data-open="tasks"]');
-            assert.strictEqual(await popup.evaluate("document.querySelector('[data-task][aria-pressed=true]')"), null);
-            await popup.click('[data-task="large"]');
-            await popup.ready("!document.getElementById('restoreTaskPreset').hidden");
-            await popup.click('[data-task="large"]');
-            const applied = await popup.evaluate("chrome.storage.sync.get(['widthEnabled','messageFontSize'])");
-            assert.deepStrictEqual(applied, { widthEnabled:true, messageFontSize:140 });
-            await popup.click('#restoreTaskPreset');
-            await popup.ready("document.getElementById('restoreTaskPreset').hidden");
-            assert.deepStrictEqual(await popup.evaluate("chrome.storage.sync.get(['widthEnabled','messageFontSize'])"),
-                { widthEnabled:false, messageFontSize:100 }, 'repeat application preserves the original undo');
-            assert.strictEqual(await popup.evaluate('document.activeElement.id'), 'siteTitle');
-            await popup.click('#backToSites');
-            await popup.click('#widthEnabledToggle');
-            await popup.click('#siteEnabledToggle');
-            await popup.ready("!document.getElementById('sitePowerState').hidden");
-            await popup.click('#fontUp');
-            await popup.ready("document.getElementById('fontSizeValue').textContent === '105%'");
-            await popup.click('#resetFontSizeBtn');
-            await popup.click('#siteEnabledToggle');
-            await popup.click('[data-open="reading"]');
-            await popup.click('#manualSpacing');
-            assert(await popup.evaluate("document.getElementById('compactnessSlider').disabled && !document.getElementById('advancedDensityBody').hidden"));
-            await popup.click('#resetDensityBtn');
-            assert.strictEqual(await popup.evaluate('document.activeElement.id'), 'compactnessSlider');
-            await popup.click('#backToSites');
-            await popup.click('[data-open="range"]');
-            async function typeAndLeave(selector, value) {
-                await popup.evaluate(`(() => { const input = document.querySelector(${JSON.stringify(selector)}); input.focus(); input.value = ${JSON.stringify(value)}; })()`);
-                await popup.click('.subhead');
-            }
-            await typeAndLeave('#widthMaxInput', '725');
-            assert.strictEqual(await popup.evaluate("document.getElementById('widthMaxInput').getAttribute('aria-invalid')"), 'true');
-            assert.strictEqual(await popup.evaluate("chrome.storage.sync.get('widthMax').then(s => s.widthMax)"), 2000);
-            await typeAndLeave('#widthMaxInput', '900');
-            const shortcutName = 'Desk &amp; Notes';
-            await typeAndLeave('#presetEditor input[type=text]', shortcutName);
-            await popup.click('#resetRange');
-            await popup.ready("!document.getElementById('undoRange').hidden");
-            await popup.click('#undoRange');
-            assert.deepStrictEqual(await popup.evaluate(`flushPendingChanges().then(() => chrome.storage.sync.get(['widthMax','presetsByUnit','chatWidthSetting'])).then(s => [s.widthMax,s.presetsByUnit.px[0].name,s.chatWidthSetting.value])`),
-                [900, shortcutName, 900], 'limits, clamped width, and shortcut names survive reset and undo');
-            assert.strictEqual(await popup.evaluate('document.activeElement.id'), 'resetRange');
-            await popup.click('#rangeUnits button[data-unit=percent]');
-            assert.strictEqual(await popup.evaluate("document.getElementById('widthMaxInput').value"), '100');
-            await popup.click('#backToSites');
-            assert.strictEqual(await popup.evaluate("document.getElementById('widthUnitLabel').textContent"), 'px');
-            assert.strictEqual(await popup.evaluate("document.querySelector('#presetButtonsContainer button').title"), shortcutName);
-            await popup.click('[data-open="range"]');
-            await popup.click('#resetRange');
-            await popup.click('#backToSites');
-            await popup.click('#presetButtonsContainer button:nth-child(2)');
-            await popup.evaluate('flushPendingChanges()');
-            await popup.close();
-            console.log('PASS: real clicks, paused edits, width lock, task and range undo, validation, manual spacing, focus');
-
-            popup = await openPopup('?site=googleaimode');
-            await popup.ready();
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(FAKE);
             const drag = await popup.evaluate(`(async () => {
-                chrome.tabs.query = async query => query.active ? [{id:7, url:'https://www.google.com/search?udm=50'}] : [];
-                chrome.permissions.contains = async () => true;
-                chrome.tabs.sendMessage = async () => ({site:'googleaimode', protocolVersion:2, capabilities:{}});
-                const sent = [];
-                let disconnected = false;
-                chrome.tabs.connect = (tabId, { name, frameId }) => ({
-                    onDisconnect:{ addListener() {} },
-                    postMessage(setting) { sent.push({tabId, name, frameId, value:setting.value, time:performance.now()}); },
-                    disconnect() { disconnected = true; }
-                });
-                await initializeSettings();
-                const slider = document.getElementById('widthSlider');
+                await fake({ url: 'https://www.google.com/search?udm=50', granted: ${GRANTED_ALL}, reply: ${healthy('googleaimode')} });
+                const previews = [];
+                let writes = 0;
+                const send = chrome.tabs.sendMessage;
+                chrome.tabs.sendMessage = (tabId, message) => {
+                    if (message.action === 'previewSettings') previews.push({ tabId, value: message.values.googleaimodeWidthSettings.chatWidthSetting.value, time: performance.now() });
+                    return send(tabId, message);
+                };
+                const set = chrome.storage.sync.set.bind(chrome.storage.sync);
+                chrome.storage.sync.set = (...args) => { writes++; return set(...args); };
+                const slider = document.querySelector('[data-control="width"] .slider');
                 for (let i = 0; i < 12; i++) {
                     slider.value = 1050 + i * 50;
-                    slider.dispatchEvent(new Event('input', {bubbles:true}));
+                    slider.dispatchEvent(new Event('input', { bubbles: true }));
                     await new Promise(resolve => setTimeout(resolve, 15));
                 }
-                const readWidth = async () => (await chrome.storage.sync.get('googleaimodeWidthSettings'))
-                    .googleaimodeWidthSettings?.chatWidthSetting.value;
-                const beforeRelease = await readWidth();
-                slider.dispatchEvent(new Event('change', {bubbles:true}));
-                await flushPendingChanges();
-                const saved = await readWidth();
-                return {sent, beforeRelease, saved, disconnected};
+                await new Promise(resolve => setTimeout(resolve, 80));
+                const read = async () => (await chrome.storage.sync.get('googleaimodeWidthSettings')).googleaimodeWidthSettings?.chatWidthSetting.value;
+                const duringDrag = { writes, saved: await read() };
+                slider.dispatchEvent(new Event('change', { bubbles: true }));
+                await flush();
+                return { previews, duringDrag, saved: await read(), text: !!document.querySelector('[data-control="text"]') };
             })()`);
-            assert(drag.sent.length >= 2, 'the active Google tab receives intermediate targets during a drag');
-            assert(drag.sent.every((msg, i) => msg.tabId === 7 && msg.frameId === 0 && msg.name === 'roomy-google-width-preview' &&
-                (!i || msg.time - drag.sent[i - 1].time >= 30)), 'previews are scoped to the active tab and throttled');
-            assert.strictEqual(drag.beforeRelease, undefined, 'continuous input does not write to sync storage');
+            assert(drag.previews.length >= 2, 'the Google tab receives intermediate widths during a drag');
+            assert(drag.previews.every((msg, i) => msg.tabId === 5 && (!i || msg.time - drag.previews[i - 1].time >= 45)), 'previews are throttled');
+            assert.strictEqual(drag.previews.at(-1).value, 1600, 'the last preview carries the last slider value');
+            assert.deepStrictEqual(drag.duringDrag, { writes: 1, saved: 1050 }, 'a drag writes sync storage once at its start, then holds writes back');
             assert.strictEqual(drag.saved, 1600);
-            assert(drag.disconnected, 'the saved width supersedes the transient preview');
+            assert.strictEqual(drag.text, false, 'width-only sites have no text card');
             await popup.close();
-            console.log('PASS: throttled Google width drag previews and final storage commit');
+            console.log('PASS: Google width drag previews the tab live and writes sync storage at a bounded rate');
 
-            for (const locale of LOCALES) {
-                popup = await openPopup('?view=list');
-                await popup.ready("!document.getElementById('siteListView').hidden");
-                await popup.evaluate(`(() => { const select = document.getElementById('uiLanguageSelect'); select.value = ${JSON.stringify(locale)};
-                    select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-                await popup.ready(`!document.getElementById('siteListView').hidden && document.documentElement.lang === ${JSON.stringify(dictionaries[locale].localeCode.message)}`);
-                list = await popup.evaluate(LIST_STATE);
-                assert(list.fits, `${locale}: list fits`);
-                assert.strictEqual(list.states.alpha, '');
-                await popup.capture(`${locale}-list`);
-                await popup.close();
-                for (const id of ['gemini', 'alpha']) {
-                    popup = await openPopup(`?site=${id}`);
-                    await popup.ready(`!document.getElementById('siteView').hidden && document.documentElement.lang === ${JSON.stringify(dictionaries[locale].localeCode.message)}`);
-                    site = await popup.evaluate(SITE_STATE);
-                    assert(site.fits, `${locale}: ${id} site page fits`);
-                    await popup.theme('light');
-                    await popup.capture(`${locale}-site-${id}-light`);
-                    await popup.theme('dark');
-                    await popup.capture(`${locale}-site-${id}`);
-                    if (id === 'gemini') {
-                        for (const panel of ['range', 'reading', 'tasks']) {
-                            await popup.click('[data-open="' + panel + '"]');
-                            const geometry = await popup.evaluate(`(() => {
-                                const panel = document.querySelector('[data-panel]:not([hidden])');
-                                const scroll = document.getElementById('siteScroll');
-                                const header = document.querySelector('.site-header').getBoundingClientRect();
-                                const title = document.getElementById('siteTitle').getBoundingClientRect();
-                                const back = document.getElementById('backToSites').getBoundingClientRect();
-                                const centered = Math.abs(title.left + title.width / 2 - header.left - header.width / 2) <= 1;
-                                return [panel.dataset.panel, scroll.scrollWidth <= scroll.clientWidth, centered,
-                                    back.right <= title.left, document.activeElement.id, getComputedStyle(panel).animationName];
-                            })()`);
-                            assert.deepStrictEqual(geometry, [panel, true, true, true, 'siteTitle', 'none']);
-                            for (const scheme of ['dark', 'light']) {
-                                await popup.theme(scheme);
-                                if (panel === 'range') {
-                                    const colors = await popup.evaluate(`(() => {
-                                        const input = document.querySelector('#presetEditor input:placeholder-shown');
-                                        return [getComputedStyle(input, '::placeholder').color, getComputedStyle(input).backgroundColor];
-                                    })()`);
-                                    assert(contrastRatio(...colors) >= 4.5, scheme + ': default shortcut names are legible');
-                                }
-                                await popup.capture(`${locale}-${panel}-${scheme}`);
-                            }
-                            await popup.click('#backToSites');
-                            assert.strictEqual(await popup.evaluate('document.activeElement.dataset.open'), panel);
-                        }
-                    }
-                    await popup.close();
-                }
-                console.log(`PASS: ${locale} list and site pages fit 400px`);
-            }
-            popup = await openPopup('?view=list');
-            await popup.ready("!document.getElementById('siteListView').hidden");
-            await popup.evaluate(`(() => { const select = document.getElementById('uiLanguageSelect'); select.value = 'auto';
-                select.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-            await popup.ready("!document.getElementById('siteListView').hidden && document.getElementById('uiLanguageSelect').value === 'auto'");
+            popup = await open('popup/popup.html');
+            await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, popup.sessionId);
+            await popup.ready('true');
+            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+            const MOTION = `(() => ({
+                running: document.getAnimations().length,
+                marks: [...document.querySelectorAll('[role="radiogroup"]')].map(g => g.querySelectorAll('.choice__mark').length + ':' + (g.querySelector('.choice__mark')?.parentElement.getAttribute('aria-checked') ?? '-')),
+                leaving: !!document.querySelector('.fold__out'),
+                folding: document.getElementById('body').hasAttribute('data-folding')
+            }))()`;
+            let motion = await popup.evaluate(MOTION);
+            assert(motion.running === 0 && !motion.leaving && !motion.folding && motion.marks.length === 4 && motion.marks.every(mark => mark === '1:true'),
+                `the popup opens in its final state with one mark on each selected choice and no animation (${JSON.stringify(motion)})`);
+            await popup.click('[data-control="width"] .chip[data-value="3"]');
+            motion = await popup.evaluate(MOTION);
+            assert(motion.marks.every(mark => mark === '1:true') && await popup.evaluate(`document.querySelector('[data-control="width"] .chip[data-value="3"] .choice__mark').getAnimations().length === 1`),
+                `the width mark slides to the new choice (${JSON.stringify(motion)})`);
+            await popup.click('input.switch[data-control="siteEnabled"]');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'off'`);
+            motion = await popup.evaluate(MOTION);
+            assert(motion.leaving && motion.folding, 'turning the site off folds the body while the controls fade out');
+            assert(await popup.evaluate(`document.querySelector('.fold__out').inert && document.querySelectorAll('[data-control="width"]:not(.fold__out *)').length === 0`),
+                'the outgoing controls cannot be focused');
+            await popup.evaluate('new Promise(r => setTimeout(r, 900))');
+            motion = await popup.evaluate(MOTION);
+            view = await popup.evaluate(VIEW);
+            assert(!motion.leaving && !motion.folding && view.fits && !view.scrolls, `the fold settles on the one-line message (${view.height} px)`);
+            await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, popup.sessionId);
+            await popup.click('input.switch[data-control="siteEnabled"]');
+            await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`);
+            motion = await popup.evaluate(MOTION);
+            assert(!motion.leaving && !motion.folding, 'with reduced motion the controls replace the message without a fold');
             await popup.close();
+            console.log('PASS: choice marks slide, the site switch folds the body, reduced motion skips the fold');
+
+            const states = [
+                ['ready', `{ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: ${healthy('chatgpt')} }`],
+                ['gemini', `{ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} }`],
+                ['needsAccess', `{ url: 'https://chatgpt.com/c/1', granted: ${ONLY_GEMINI} }`],
+                ['off', `{ url: 'https://claude.ai/chat/1', granted: ${GRANTED_ALL} }`],
+                ['unsupportedPage', `{ granted: ${ONLY_GEMINI} }`],
+                ['pageOutdated', `{ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: () => ({ site: 'chatgpt', protocolVersion: 1 }) }`],
+                ['layoutUnknown', `{ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: () => ({ site: 'chatgpt', protocolVersion: 2, capabilities: {}, siteEnabled: true, widthEnabled: true, status: 'unsupported' }) }`]
+            ];
+            for (const locale of LOCALES) {
+                popup = await open('popup/popup.html');
+                await popup.ready('true');
+                await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: '${locale}', claudeEnabled: false, chatgptReadingSettings: { messageFontSize: 110 } }))`);
+                await popup.evaluate(FAKE);
+                for (const [state, options] of states) {
+                    await popup.evaluate(`fake(${options})`);
+                    view = await popup.evaluate(VIEW);
+                    assert.strictEqual(await popup.evaluate('document.documentElement.lang'), dictionaries[locale].localeCode.message);
+                    assert.strictEqual(view.view, state === 'gemini' ? 'ready' : state, `${locale}: ${state}`);
+                    console.log(`${locale} ${state}: popup/body scroll/body client ${view.height}, scrolls ${view.scrolls}`);
+                    assert(view.fits, `${locale}: ${state} fits 400 × 600`);
+                    assert(!view.scrolls, `${locale}: ${state} needs no scrolling (${view.height} px)`);
+                    if (state === 'pageOutdated' || state === 'layoutUnknown') {
+                        await popup.click('[data-control="spacing"] [data-value="custom"]');
+                        view = await popup.evaluate(VIEW);
+                        assert(!view.scrolls, `${locale}: ${state} with custom spacing needs no scrolling (${view.height} px)`);
+                        await popup.click('[data-control="spacing"] [data-value="original"]');
+                        await popup.evaluate('flush()');
+                    }
+                    for (const [zoom, height] of [[125, 480], [150, 400]]) {
+                        await popup.resize(400, height);
+                        await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 200, y: height / 2, deltaX: 0, deltaY: 2000 }, popup.sessionId);
+                        await popup.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+                        const foot = await popup.evaluate(`(() => {
+                            const foot = document.getElementById('foot');
+                            const links = [...foot.querySelectorAll('a, button')].map(el => {
+                                const r = el.getBoundingClientRect();
+                                const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                                return r.top >= 0 && r.bottom <= innerHeight + 0.5 && !!hit && el.contains(hit);
+                            });
+                            const r = foot.getBoundingClientRect();
+                            return { top: Math.round(r.top), bottom: Math.round(r.bottom), viewport: innerHeight, links };
+                        })()`);
+                        assert(foot.links.length && foot.links.every(Boolean),
+                            `${locale}: ${state} keeps every footer control reachable at ${zoom}% browser zoom (${height} CSS px tall): ${JSON.stringify(foot)}`);
+                        await send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 200, y: height / 2, deltaX: 0, deltaY: -2000 }, popup.sessionId);
+                    }
+                    await popup.resize(400, 600);
+                    const wrapped = await popup.evaluate(`[...document.querySelectorAll('.chip, .segment__item, .units__item')].filter(el => el.getClientRects()[0]?.height > 34).map(el => el.textContent)`);
+                    assert.deepStrictEqual(wrapped, [], `${locale}: ${state} keeps every choice on one line`);
+                    const overflow = await popup.evaluate(`[...document.querySelectorAll('#popup *:not(.visually-hidden)')].filter(el => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible').map(el => el.className)`);
+                    assert.deepStrictEqual(overflow, [], `${locale}: ${state} has no clipped text`);
+                    if (locale === 'en' || locale === 'zh_CN') {
+                        for (const scheme of ['light', 'dark']) await popupState(popup, locale, state, scheme);
+                        await popup.theme('light');
+                    } else if (state === 'ready') {
+                        await popup.capture(`popup-ready-${locale}-light`, false);
+                    }
+                }
+                await popup.close();
+                console.log(`PASS: ${locale} popup states fit 400 × 600`);
+            }
+
+            let settings = await open('options/options.html', { width: 1280, height: 800 });
+            await settings.ready('document.querySelector(".settings__panel")');
+            await settings.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en', claudeEnabled: false, chatgptWidthSettings: { presetsByUnit: { px: [800, 1000, 1200, 1350, 2000].map((value, i) => ({ id: 'p' + (i + 1), nameKey: 'btnNarrow', name: i ? undefined : 'Desk & Notes', value, unit: 'px' })) } } }))`);
+            await settings.evaluate(FAKE.replace('await initialize();', 'location.hash = "#chatgpt"; await initialize();'));
+            await settings.evaluate(`fake({ granted: ${ONLY_GEMINI} })`);
+            const SETTINGS = `(() => ({
+                nav: [...document.querySelectorAll('.navitem')].map(b => [b.dataset.section, b.querySelector('.navitem__status')?.dataset.status ?? null, b.getAttribute('aria-current')]),
+                banner: document.querySelector('.settings__banner')?.innerText.split('\\n')[0] ?? null,
+                title: document.querySelector('.settings__panel h1').textContent,
+                rows: [...document.querySelectorAll('.switchrow input')].map(i => [i.dataset.control, i.checked]),
+                tags: [...document.querySelectorAll('.panel__popup .tag')].map(t => t.textContent),
+                notice: document.querySelector('.settings__panel .notice')?.textContent ?? null
+            }))()`;
+            let page = await settings.evaluate(SETTINGS);
+            assert.deepStrictEqual(page.nav.slice(0, 6).map(row => row[1]), ['on', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess']);
+            assert.deepStrictEqual(page.nav.find(row => row[2] === 'page')[0], 'chatgpt');
+            assert.strictEqual(page.banner, en('banner').replace('{names}', 'ChatGPT, Claude, DeepSeek, Google AI Mode, Gemini Notebook, and Grok'));
+            assert.deepStrictEqual(page.rows, [['siteEnabled', true], ['timeline', true], ['dotsTimeline', false], ['userFullWidth', false]],
+                'ChatGPT has the Dots Timeline row, off by default, and no code wrap row');
+            assert.deepStrictEqual(page.tags, [`${en('widthLabel')} 1000 px`, `${en('textSize')} 100%`, `${en('spacing')} ${en('spacingOriginal')}`]);
+            assert.strictEqual(page.notice, en('needsAccessSite').replace('{site}', 'ChatGPT'));
+            await settings.capture('settings-banner-en-light', false);
+            await settings.evaluate('window.allow = true');
+            await settings.click('[data-action="grant"]');
+            await settings.ready(`document.querySelector('.settings__banner--done')`);
+            assert.deepStrictEqual(await settings.evaluate('window.requests.map(r => [r.origins, r.inClick])'), [[optionalOrigins, true]]);
+            page = await settings.evaluate(SETTINGS);
+            assert.deepStrictEqual([page.banner, page.notice, page.nav[2][1]], [en('allOn'), null, 'off']);
+            await settings.capture('flow-settings-granted-en-light', false);
+            await settings.click('.switchrow input[data-control="timeline"]');
+            await settings.evaluate('flush()');
+            assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('chatgptMessageNavigationEnabled').then(s => s.chatgptMessageNavigationEnabled)`), false);
+            await settings.click('.switchrow label[for]');
+            await settings.ready(`document.querySelector('.navitem[data-section="chatgpt"] .navitem__status').dataset.status === 'off'`);
+            await settings.click('.switchrow input[data-control="siteEnabled"]');
+            await settings.ready(`document.querySelector('.navitem[data-section="chatgpt"] .navitem__status').dataset.status === 'on'`);
+            const field = i => `[data-key="shortcut-px-${i}"]`;
+            await settings.click(field(2));
+            await settings.key('a', 65, 2);
+            await settings.type('1110');
+            await settings.key('Tab', 9);
+            assert.strictEqual(await settings.evaluate(`document.querySelector('${field(2)}').getAttribute('aria-invalid')`), 'true');
+            assert.strictEqual(await settings.evaluate(`document.querySelector('.field .fielderror').textContent`),
+                en('rangeInvalid').replace('{step}', '50').replace('{min}', '700').replace('{max}', '2000'));
+            await settings.click(field(2));
+            await settings.key('a', 65, 2);
+            await settings.type('1100');
+            await settings.key('Tab', 9);
+            await settings.evaluate('flush()');
+            assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('chatgptWidthSettings').then(s => s.chatgptWidthSettings.presetsByUnit.px[2].value)`), 1100);
+            assert.strictEqual(await settings.evaluate(`document.querySelector('#widths .inline-status').textContent`), en('saved'));
+            await settings.click('[data-key="to-px"]');
+            await settings.key('a', 65, 2);
+            await settings.type('900');
+            await settings.key('Enter', 13);
+            await settings.evaluate('flush()');
+            await settings.click('[data-action="restore"]');
+            await settings.ready(`document.querySelector('[data-action="undo"]')`);
+            assert.strictEqual(await settings.evaluate(`document.querySelector('[data-key="to-px"]').value`), '2000');
+            await settings.click('[data-action="undo"]');
+            await settings.evaluate('flush()');
+            assert.deepStrictEqual(await settings.evaluate(`chrome.storage.sync.get('chatgptWidthSettings').then(s => [s.chatgptWidthSettings.widthMax, s.chatgptWidthSettings.presetsByUnit.px[0].name, s.chatgptWidthSettings.chatWidthSetting.value])`),
+                [900, 'Desk & Notes', 900], 'limits, clamped width and shortcut names survive restore and undo');
+            await settings.click('#tab-percent');
+            assert.strictEqual(await settings.evaluate(`document.querySelector('[data-key="to-percent"]').value`), '100');
+            await settings.key('ArrowLeft', 37);
+            assert.strictEqual(await settings.evaluate('document.activeElement.id'), 'tab-px', 'arrow keys move between unit tabs');
+            await settings.click('.navitem[data-section="gemini"]');
+            page = await settings.evaluate(SETTINGS);
+            assert.deepStrictEqual(page.rows.map(row => row[0]), ['siteEnabled', 'timeline', 'userFullWidth', 'codeWrap']);
+            await settings.click('.switchrow input[data-control="codeWrap"]');
+            await settings.evaluate('flush()');
+            assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('codeWrap').then(s => s.codeWrap)`), true);
+            await settings.click('.navitem[data-section="deepseek"]');
+            assert.deepStrictEqual((await settings.evaluate(SETTINGS)).rows.map(row => row[0]), ['siteEnabled', 'userFullWidth']);
+            await settings.evaluate(`location.hash = '#claude/widths'`);
+            await settings.ready(`document.activeElement.id === 'tab-px' && document.querySelector('.settings__panel h1').textContent === 'Claude'`, 'deep link focuses the widths tabs');
+            await settings.click('.navitem[data-section="general"]');
+            await settings.click('input[value="zh_CN"]');
+            await settings.ready(`document.documentElement.lang === 'zh-CN' && document.querySelector('.settings__panel h1').textContent === ${JSON.stringify(dictionaries.zh_CN.general.message)}`);
+            assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('uiLanguage').then(s => s.uiLanguage)`), 'zh_CN');
+            await settings.click('input[value="en"]');
+            await settings.ready(`document.documentElement.lang === 'en'`);
+            await settings.click('.navitem[data-section="diagnostics"]');
+            await settings.click('[data-action="createReport"]');
+            await settings.ready(`document.querySelector('textarea')`);
+            const report = JSON.parse(await settings.evaluate(`document.querySelector('textarea').value`));
+            assert.deepStrictEqual(Object.keys(report), ['extensionVersion', 'browser', 'platform', 'uiLanguage', 'access', 'sites']);
+            assert.deepStrictEqual(Object.keys(report.sites), ids);
+            assert.deepStrictEqual(Object.keys(report.sites.gemini.reading), ['messageCompactness', 'messageLineHeight', 'messageParagraphSpacing', 'messageSpacingCustom', 'messageFontSize', 'userFullWidth', 'codeWrap']);
+            assert.strictEqual(report.access.gemini, 'required');
+            const text = await settings.evaluate(`document.querySelector('textarea').value`);
+            assert(!text.includes('https://') && !text.includes('presetsByUnit') && !text.includes('Desk'), 'the report excludes URLs and shortcut names');
+            assert.strictEqual(await settings.evaluate(`document.querySelector('.report__actions a').href`), 'https://github.com/Planetes1mal/roomy/issues/new/choose');
+            await settings.close();
+            console.log('PASS: settings banner and grant, site rows by capability, shortcut validation, restore and undo, deep link, language, report');
+
+            const sections = [['chatgpt', '#chatgpt'], ['gemini', '#gemini'], ['needsAccess', '#deepseek'], ['general', '#general'], ['diagnostics', '#diagnostics']];
+            for (const locale of ['en', 'zh_CN']) {
+                settings = await open('options/options.html', { width: 1280, height: 800 });
+                await settings.ready('document.querySelector(".settings__panel")');
+                await settings.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: '${locale}', claudeEnabled: false, chatgptReadingSettings: { messageFontSize: 110 } }))`);
+                await settings.evaluate(FAKE);
+                for (const [name, hash] of sections) {
+                    await settings.evaluate(`location.hash = '${hash}'`);
+                    await settings.evaluate(`fake({ granted: ${JSON.stringify([...registry.get('gemini').matches, ...registry.get('chatgpt').matches, ...registry.get('claude').matches, ...registry.get('googleaimode').matches])} })`);
+                    if (name === 'diagnostics') {
+                        await settings.click('[data-action="createReport"]');
+                        await settings.ready(`document.querySelector('textarea')`);
+                    }
+                    assert(await settings.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${locale}: ${name} fits 1280 px`);
+                    for (const scheme of ['light', 'dark']) {
+                        await settings.theme(scheme);
+                        await settings.capture(`settings-${name}-${locale}-${scheme}`, false);
+                    }
+                    await settings.theme('light');
+                }
+                await settings.close();
+            }
+            console.log('PASS: settings sections captured in en and zh-CN, light and dark');
         });
         fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-        console.log(`PASS: popup site list and site pages; screenshots: ${screenshots}`);
+        console.log(`PASS: popup states and settings page; screenshots: ${screenshots}`);
     })().catch(error => {
         console.error(error.stack);
         process.exitCode = 1;

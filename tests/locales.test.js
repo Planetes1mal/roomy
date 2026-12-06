@@ -9,9 +9,7 @@ const messages = Object.fromEntries(LOCALES.map(locale =>
     [locale, JSON.parse(read(`_locales/${locale}/messages.json`))]));
 const english = messages.en;
 const keys = Object.keys(english);
-const sandbox = {};
-require('vm').runInNewContext(read('src/shared/sites.js'), sandbox);
-const siteNames = sandbox.widerRoomySites.sites.map(site => site.name);
+const siteNames = require('../src/shared/sites.ts').SITES.map(site => site.name);
 
 for (const locale of LOCALES) {
     const own = Object.keys(messages[locale]);
@@ -49,13 +47,14 @@ function walk(directory) {
         return entry.isDirectory() ? walk(relative) : /\.(js|html)$/.test(entry.name) ? [relative] : [];
     });
 }
-const sourceFiles = walk('src').sort();
-assert.ok(sourceFiles.includes('src/popup/popup.js') && sourceFiles.includes('src/background.js'), 'src/ scan finds the scripts');
-const sources = ['manifest.json', ...sourceFiles].map(read).join('\n');
+const sourceFiles = walk('dist').sort();
+assert.ok(sourceFiles.includes('dist/popup/popup.js') && sourceFiles.includes('dist/background.js')
+    && sourceFiles.includes('dist/content/gemini.js'), 'dist/ scan finds the scripts');
+const sources = ['dist/manifest.json', ...sourceFiles].map(read).join('\n');
 const referenced = new Set([
     ...[...sources.matchAll(/__MSG_([A-Za-z0-9_]+)__/g)].map(match => match[1]),
     ...[...sources.matchAll(/data-i18n(?:-[a-z]+)?="([A-Za-z0-9_]+)"/g)].map(match => match[1]),
-    ...[...sources.matchAll(/\b(?:t|getMessage)\('([A-Za-z0-9_]+)'/g)].map(match => match[1])
+    ...[...sources.matchAll(/\b(?:t|getMessage)\((['"])([A-Za-z0-9_]+)\1/g)].map(match => match[2])
 ]);
 assert.deepStrictEqual([...referenced].filter(key => !english[key]).sort(), [], 'code references missing message keys');
 assert.deepStrictEqual(keys.filter(key => !sources.includes(key)), [], 'unused message keys');
