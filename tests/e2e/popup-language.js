@@ -12,6 +12,7 @@
         JSON.parse(fs.readFileSync(path.join(extension, '_locales', locale, 'messages.json'), 'utf8'))]));
 
     async function checkBrowser(browserLanguage, check) {
+        console.log(`Checking Chrome UI language: ${browserLanguage}`);
         const args = process.platform === 'darwin' ? ['--no-startup-window', '-AppleLanguages', `(${browserLanguage})`] : [`--lang=${browserLanguage}`];
         await withChrome({ extension, args, screenshots }, async ({ open }) => {
             const settings = await open('options/options.html#general', { width: 1280, height: 800 });

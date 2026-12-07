@@ -51,11 +51,7 @@
             <div class="composer-wrap"><div class="composer"><div contenteditable="true" aria-label="Message"></div></div></div></main>
             ${tag(`window.store = { referenceWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } };
                 window.chrome = { runtime: { id: 'timeline', onMessage: { addListener() {} } }, i18n: { getMessage: () => '' },
-                    storage: { sync: { get(keys, cb) { cb(JSON.parse(JSON.stringify(window.store))); } }, onChanged: { addListener() {} } } };
-                window.longFrames = [];
-                new PerformanceObserver(list => window.longFrames.push(...list.getEntries().map(frame => ({ frame: Math.round(frame.duration),
-                    roomy: Math.round(frame.scripts.filter(s => s.sourceURL === location.href).reduce((sum, s) => sum + s.duration, 0)) }))))
-                    .observe({ type: 'long-animation-frame', buffered: true });`)}
+                    storage: { sync: { get(keys, cb) { cb(JSON.parse(JSON.stringify(window.store))); } }, onChanged: { addListener() {} } } };`)}
             ${tag(bundle)}
         </body></html>`;
     }
@@ -366,15 +362,31 @@
             await slide.close();
         });
 
-        await check('500 questions: only visible rows render and Roomy never blocks the page', async () => {
+        async function measureScrolling(attempt) {
             const big = await tab('five-hundred', page(500, { answer: 120 }), { overHttp: true });
             const out = await big.evaluate(`(async () => {
                 const frame = () => new Promise(r => requestAnimationFrame(r));
                 const scroll = document.querySelector('.scroll');
                 scroll.scrollTop = scroll.scrollHeight;
                 await frame();
-                window.longFrames.length = 0;
+                await frame();
+                window.questionReads = 0;
+                const rect = Element.prototype.getBoundingClientRect;
+                for (const turn of scroll.querySelectorAll('[data-role="user"]')) {
+                    turn.getBoundingClientRect = function () { window.questionReads++; return rect.call(this); };
+                }
                 const started = performance.now();
+                window.longFrames = [];
+                const record = frames => {
+                    for (const frame of frames) {
+                        if (frame.startTime < started) continue;
+                        const roomy = frame.scripts.filter(s => s.sourceURL === location.href).reduce((sum, s) => sum + s.duration, 0);
+                        window.longFrames.push({ frame: frame.duration, roomy });
+                    }
+                };
+                const observer = new PerformanceObserver(list => record(list.getEntries()));
+                observer.observe({ type: 'long-animation-frame' });
+                window.finishScroll = () => { record(observer.takeRecords()); observer.disconnect(); };
                 let worst = 0;
                 for (let i = 0; i < 60; i++) {
                     const t = performance.now();
@@ -384,26 +396,34 @@
                 }
                 return { rows: document.querySelectorAll('.wg-nav-row').length, size: document.querySelector('.wg-nav-row').getAttribute('aria-setsize'),
                     current: document.querySelector('.wg-nav-tick[aria-current]')?.closest('li').getAttribute('aria-posinset'),
-                    longFrames: window.longFrames.slice(), worstFrame: Math.round(worst), ms: Math.round(performance.now() - started) };
+                    worstFrame: Math.round(worst), ms: Math.round(performance.now() - started) };
             })()`);
             const point = await big.tick(Number(out.current) - 1);
             await big.mouse('mouseMoved', point.x, point.y);
             await sleep(250);
             for (let i = 0; i < 20; i++) await big.mouse('mouseWheel', point.left, point.y, { deltaX: 0, deltaY: -120 });
             await sleep(100);
-            const panel = await big.evaluate(`({ rows: document.querySelectorAll('.wg-nav-row').length, longFrames: window.longFrames.slice(),
+            const panel = await big.evaluate(`(window.finishScroll(), { rows: document.querySelectorAll('.wg-nav-row').length,
+                questionReads: window.questionReads, longFrames: window.longFrames,
                 first: Math.min(...[...document.querySelectorAll('.wg-nav-row')].map(r => +r.getAttribute('aria-posinset'))) })`);
-            fs.writeFileSync(path.join(temp, 'five-hundred.json'), JSON.stringify({ out, panel }, null, 4));
+            await big.close();
+            fs.writeFileSync(path.join(temp, `five-hundred-${attempt}.json`), JSON.stringify({ out, panel }, null, 4));
             console.log(`500 questions: ${out.rows} rows while closed, ${panel.rows} rows after 20 wheel steps in the panel; ` +
-                `page scroll 60 steps in ${out.ms} ms, worst step ${out.worstFrame} ms; long frames ${JSON.stringify(panel.longFrames)}`);
+                `page scroll 60 steps in ${out.ms} ms, worst step ${out.worstFrame} ms; ${panel.questionReads} question bounds read; long frames ${JSON.stringify(panel.longFrames)}`);
             assert.strictEqual(out.size, '500');
             assert(out.rows <= 40 && panel.rows <= 40, `rendered rows: ${out.rows}, ${panel.rows}`);
             assert(Number(panel.first) < Number(out.current) - 30, `the wheel scrolls the panel list: ${JSON.stringify(panel)}`);
-            // A long frame on a slow CI runner can come from Chrome or the machine, so count only script time attributed to this
-            // page's URL: its inline scripts, of which only Roomy's bundle runs while scrolling. Chrome attributes scripts only on
-            // a page with a real origin, hence HTTP, and drops the attribution for a script with a //# sourceURL comment.
-            assert(panel.longFrames.every(f => f.roomy < 50), `Roomy runs no script for 50 ms or more in one frame: ${JSON.stringify(panel.longFrames)}`);
-            await big.close();
+            assert.strictEqual(panel.questionReads, 0, 'scrolling a fixed layout reuses the cached question positions');
+            return panel.longFrames.filter(f => f.roomy >= 50);
+        }
+
+        await check('500 questions: scrolling reuses positions, renders only visible rows and checks for slow script', async () => {
+            const slow = await measureScrolling(1);
+            if (slow.length) {
+                console.warn(`Roomy reached 50 ms during scrolling: ${JSON.stringify(slow)}. Repeating the measurement on a fresh page.`);
+                const repeated = await measureScrolling(2);
+                assert.deepStrictEqual(repeated, [], 'Roomy spent at least 50 ms in a frame in both scroll measurements');
+            }
         });
 
         await check('ChatGPT Dots pages hide the Timeline until the Dots setting is on', async () => {

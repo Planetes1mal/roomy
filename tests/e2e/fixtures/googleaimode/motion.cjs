@@ -30,21 +30,42 @@ async function exercise() {
             overflow:document.documentElement.scrollWidth - document.documentElement.clientWidth
         };
     }
-    async function sample(change, reverseAtMidpoint = false) {
+    async function sample(change) {
         const frames = [{ ...geometry(), time:0 }];
         const start = performance.now();
-        const reverseWidth = frames[0].width - (frames[0].width - 652) / 2;
-        let reversed = false;
         change();
         do {
             await frame();
-            const sample = { ...geometry(), time:performance.now() - start };
-            frames.push(sample);
-            if (reverseAtMidpoint && !reversed && sample.width < reverseWidth) {
-                save(keys.enabled, true);
-                reversed = true;
-            }
+            frames.push({ ...geometry(), time:performance.now() - start });
         } while (performance.now() - start < 800);
+        return frames;
+    }
+    async function reverseReturn() {
+        const start = performance.now();
+        const snapshot = () => ({ ...geometry(), time:performance.now() - start });
+        const frames = [snapshot()];
+        function transitions() {
+            const running = q('[data-wg-aim-motion]')?.getAnimations().filter(a =>
+                ['--wg-aim-answer', '--wg-aim-bias'].includes(a.transitionProperty)) ?? [];
+            if (!running.some(a => a.transitionProperty === '--wg-aim-answer')) throw Error('Missing answer width transition during reversal');
+            for (const animation of running) animation.pause();
+            return running;
+        }
+        async function sampleAt(animations, fraction) {
+            for (const a of animations) a.currentTime = a.effect.getComputedTiming().activeDuration * fraction;
+            await frame();
+            frames.push(snapshot());
+        }
+        save(keys.enabled, false);
+        const returning = transitions();
+        await sampleAt(returning, 0.2);
+        save(keys.enabled, true);
+        const widening = transitions();
+        await sampleAt(widening, 0.1);
+        await sampleAt(widening, 0.3);
+        for (const a of widening) a.play();
+        await Promise.all(widening.map(a => a.finished));
+        frames.push(snapshot());
         return frames;
     }
     async function toggleSidebar(action) {
@@ -119,7 +140,7 @@ async function exercise() {
             q('[data-sidebar="open"]').click();
             await new Promise(resolve => setTimeout(resolve, 500));
         }
-        const reversed = await sample(() => save(keys.enabled, false), true);
+        const reversed = await reverseReturn();
         const pause = await sample(() => save(keys.enabled, false));
         const cleaned = !q('[data-wg-aim-motion]');
         const resume = await sample(() => save(keys.enabled, true));
@@ -227,7 +248,11 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
         const turn = frames.reduce((far, f) => Math.abs(f.width - target) > Math.abs(far.width - target) ? f : far);
         const partial = frames.filter(f => f.time > turn.time && Math.abs(f.width - turn.width) >= 0.05 && Math.abs(f.width - target) >= 0.05);
         assert(partial.length >= 2, name + ': partial widths appear in separate real frames: ' + partial.length);
-        if (name === 'reversed') assert(frames.some(f => f.width < wideTarget - (wideTarget - 652) / 4), 'reverse a return that has already started');
+        if (name === 'reversed') {
+            const [start, turn, first, second, end] = frames.map(f => f.width);
+            assert(652 < turn && turn < start && turn < first && first < second && second < end,
+                'reverse before native width, then widen through both sampled frames: ' + frames.map(f => f.width));
+        }
         for (const f of frames) {
             assert.equal(f.overflow, 0, name + ': the page does not overflow horizontally');
             assert(Math.max(Math.abs(f.tabs), Math.abs(f.bubble), Math.abs(f.editor)) < 1, name + ': edges track each frame');

@@ -8,7 +8,9 @@ const { spawn } = require('child_process');
 
 const RETRY = /Execution context was destroyed|Cannot find context|Inspected target navigated/;
 
-async function withChrome({ extension, args = [], screenshots }, check) {
+class CommandTimeout extends Error {}
+
+function launchChrome(args) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-chrome-'));
     const child = spawn(process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
         '--headless=new', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging',
@@ -16,11 +18,25 @@ async function withChrome({ extension, args = [], screenshots }, check) {
         '--disable-background-networking', ...args, ...(args.some(arg => arg.startsWith('-AppleLanguages')) ? [] : ['about:blank'])
     ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
     const pending = new Map();
-    const closed = new Promise(resolve => child.once('close', resolve));
+    let disconnected;
+    function disconnect(error) {
+        disconnected ??= error;
+        for (const job of pending.values()) {
+            clearTimeout(job.timer);
+            job.reject(disconnected);
+        }
+        pending.clear();
+    }
+    const closed = new Promise(resolve => child.once('close', (code, signal) => {
+        disconnect(new Error(`Chrome exited (code ${code}, signal ${signal})`));
+        resolve();
+    }));
+    child.once('error', disconnect);
+    child.stdio[3].on('error', disconnect);
     let buffer = '';
     let serial = 0;
-    child.stdio[4].on('data', chunk => {
-        buffer += chunk.toString();
+    child.stdio[4].setEncoding('utf8').on('data', chunk => {
+        buffer += chunk;
         let separator;
         while ((separator = buffer.indexOf('\0')) >= 0) {
             const message = JSON.parse(buffer.slice(0, separator));
@@ -34,19 +50,54 @@ async function withChrome({ extension, args = [], screenshots }, check) {
         }
     });
     function send(method, params = {}, sessionId, timeout = 10000) {
+        if (disconnected) return Promise.reject(disconnected);
         return new Promise((resolve, reject) => {
             const id = ++serial;
             const timer = setTimeout(() => {
                 pending.delete(id);
-                reject(new Error(`Timeout: ${method}`));
+                reject(new CommandTimeout(`Timeout: ${method}`));
             }, timeout);
             pending.set(id, { resolve, reject, timer });
             child.stdio[3].write(JSON.stringify({ id, method, params, sessionId }) + '\0');
         });
     }
+    async function close(force = false) {
+        const deadline = setTimeout(() => child.kill('SIGKILL'), 10000);
+        try {
+            if (force) child.kill('SIGKILL');
+            else await send('Browser.close').catch(() => child.kill('SIGKILL'));
+            await closed;
+        } finally {
+            clearTimeout(deadline);
+            fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        }
+    }
+    return { send, close };
+}
+
+async function withChrome({ extension, args = [], screenshots }, check) {
+    let browser = launchChrome(args);
+    async function load() {
+        // macOS locale tests start without a window. Open the default profile before installing.
+        if (args.includes('--no-startup-window')) await browser.send('Target.createTarget', { url: 'about:blank' }, undefined, 90000);
+        const { id } = await browser.send('Extensions.loadUnpacked', { path: extension }, undefined, 90000);
+        assert(id, 'Chrome accepts the extension source');
+        return id;
+    }
     try {
-        const id = extension ? (await send('Extensions.loadUnpacked', { path: extension }, undefined, 90000)).id : null;
-        assert(id || !extension, 'Chrome accepts the extension source');
+        let id = null;
+        if (extension) {
+            try {
+                id = await load();
+            } catch (error) {
+                if (!(error instanceof CommandTimeout)) throw error;
+                console.warn(`${error.message} during startup. Starting Chrome once more with a fresh profile.`);
+                await browser.close(true);
+                browser = launchChrome(args);
+                id = await load();
+            }
+        }
+        const { send } = browser;
         async function open(file, { width = 400, height = 600 } = {}) {
             const url = /^[a-z]+:/.test(file) ? file : `chrome-extension://${id}/${file}`;
             const { targetId } = await send('Target.createTarget', { url });
@@ -135,9 +186,7 @@ async function withChrome({ extension, args = [], screenshots }, check) {
         }
         await check({ id, send, open });
     } finally {
-        await send('Browser.close').catch(() => child.kill());
-        await closed;
-        fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+        await browser.close();
     }
 }
 
