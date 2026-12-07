@@ -25,5 +25,14 @@
         "scroll",
         "dock-frame",
         "dock"
-    ]
+    ],
+    "optionalSelectors": {
+        "main": "Only ends the composer's ancestor walk.",
+        "userMessage": "Reading and Timeline only; assistant messages still identify the rows.",
+        "userText": "Timeline text only.",
+        "assistantBody": "Reading only.",
+        "turnHeading": "Reading exclusions only.",
+        "messageActions": "Reading exclusions only.",
+        "composer": "A conversation without a composer, such as a shared page, widens the transcript alone."
+    }
 }

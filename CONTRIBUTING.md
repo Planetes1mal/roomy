@@ -26,7 +26,7 @@ node tests/e2e/message-width.js
 node tests/e2e/sites.js
 ```
 
-The first command builds `dist/` and runs the unit checks without ZIP packaging. The second runs synthetic Gemini layout scenarios in a real headless Chrome window; the third checks each core-runtime site against its fixture. Set `WG_CHROME` to your Chrome executable when it is not installed at the default Windows path.
+The first command builds `dist/` and runs the unit checks without ZIP packaging. The second runs synthetic Gemini layout scenarios in a real headless Chrome window; the third checks each core-runtime site against its fixture, then breaks each of the adapter's named selectors in that fixture and expects the native layout. Set `WG_CHROME` to your Chrome executable when it is not installed at the default Windows path.
 
 When you need release validation, `node scripts/test.js` runs the full suite, including the packaging tests. CI runs the full suite.
 

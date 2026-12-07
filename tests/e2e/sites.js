@@ -6,7 +6,7 @@
     const os = require('os');
     const path = require('path');
     const { pathToFileURL } = require('url');
-    const { spawnSync } = require('child_process');
+    const { execFile, spawnSync } = require('child_process');
     const repo = path.resolve(__dirname, '../..');
     const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-sites-'));
@@ -50,7 +50,7 @@
     `;
     assert.strictEqual(sharedScripts.length, 1, 'one globals entry gives the page the storage keys');
     const testEntry = adapter => {
-        const { contents } = runtimeEntry(adapter, 'const handle = boot(adapter);\nif (handle) window.contexts.push(handle);');
+        const { contents } = runtimeEntry(adapter, 'window.breakSelector?.(adapter.selectors);\nconst handle = boot(adapter);\nif (handle) window.contexts.push(handle);');
         return { contents: `import ${JSON.stringify(path.join(repo, sharedScripts[0]).split(path.sep).join('/'))};\n${contents}` };
     };
     const referenceSources = await bundleScriptWith(testEntry(`${fixturesRoot}/reference/adapter.js`), 'iife', {
@@ -264,7 +264,6 @@
                 await wait();
                 const railsBefore = rails();
                 delete window.widerCoreContentLoaded;
-                delete window.widerRoomyCore;
                 new Function(window.coreSources)();
                 await wait(200);
                 status();
@@ -291,12 +290,11 @@
         });
     `;
 
-    function run(target, windowWidth) {
+    function fixture(target) {
         const fixtureDir = `${fixturesRoot}/${target.id}`;
         const expected = JSON.parse(read(`${fixtureDir}/expected.json`));
         const extraPath = path.join(repo, fixtureDir, 'extra.js');
         const extra = fs.existsSync(extraPath) ? require(extraPath) : null;
-        if (extra && extra.scenario) expected.extraScenario = extra.scenario;
         const page = read(`${fixtureDir}/page.html`);
         assert(page.includes('</head>') && page.includes('</body>'), `${target.id}: fixture page has head and body`);
         const builtIn = target.id !== 'reference';
@@ -312,20 +310,31 @@
                 window.coreSources = ${JSON.stringify(coreSources)};`),
             script(coreSources)
         ].join('');
+        return { expected, extra, page, styles, install };
+    }
+
+    const chromeArgs = (file, [w, h], profile) => ['--headless=new', '--no-first-run', '--no-default-browser-check',
+        '--disable-extensions', '--force-prefers-reduced-motion', `--window-size=${w},${h}`,
+        `--user-data-dir=${path.join(temp, profile)}`, '--dump-dom', '--virtual-time-budget=10000', pathToFileURL(file).href];
+    const chromeOptions = { encoding: 'utf8', windowsHide: true, timeout: 120000, maxBuffer: 16 * 1024 * 1024 };
+    function parseReport(label, result) {
+        const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
+        assert(match, `${label}: no browser report (${result.status}): ${result.stderr?.slice(0, 800)}`);
+        return JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+    }
+
+    function run(target, windowWidth) {
+        const { expected, extra, page, styles, install } = fixture(target);
+        if (extra && extra.scenario) expected.extraScenario = extra.scenario;
         const tests = script(extra?.pageScenario || scenario(target.id, expected));
         const html = page.replace('</head>', `${styles}</head>`).replace('</body>', `${install(false)}${tests}</body>`);
         const file = path.join(temp, `${target.id}.html`);
         fs.writeFileSync(file, html);
         const [defaultWidth, h] = expected.viewport || [1600, 1000];
         const w = windowWidth || defaultWidth;
-        const result = spawnSync(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check',
-            '--disable-extensions', '--force-prefers-reduced-motion', `--window-size=${w},${h}`,
-            `--user-data-dir=${path.join(temp, `profile-${target.id}`)}`, '--dump-dom', '--virtual-time-budget=10000',
-            pathToFileURL(file).href], { encoding: 'utf8', windowsHide: true, timeout: 120000, maxBuffer: 16 * 1024 * 1024 });
+        const result = spawnSync(chrome, chromeArgs(file, [w, h], `profile-${target.id}`), chromeOptions);
         if (result.error) throw result.error;
-        const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-        assert(match, `${target.id}: no browser report (${result.status}): ${result.stderr?.slice(0, 800)}`);
-        const report = JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+        const report = parseReport(target.id, result);
         fs.writeFileSync(path.join(temp, `${target.id}${windowWidth ? '-' + w : ''}.json`), JSON.stringify(report, null, 4));
         assert(!report.error, `${target.id}: ${report.error}`);
         const motionPage = extra?.runMotion && page.replace('</head>', styles + install(true) + '</head>');
@@ -461,6 +470,151 @@
         assert.strictEqual(r.switched.fullWidth, 'active');
     }
 
+    function breakSelector(selectors, name) {
+        const visible = element => {
+            const box = element.getBoundingClientRect();
+            return !element.closest('[inert], [hidden]') && box.width > 0 && box.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+        };
+        const items = selector => {
+            const parts = [];
+            let depth = 0, quote = '', start = 0;
+            for (let i = 0; i < selector.length; i++) {
+                const c = selector[i];
+                if (quote) quote = c === quote ? '' : quote;
+                else if (c === '"' || c === "'") quote = c;
+                else if (c === '(' || c === '[') depth++;
+                else if (c === ')' || c === ']') depth--;
+                else if (c === ',' && !depth) {
+                    parts.push(selector.slice(start, i).trim());
+                    start = i + 1;
+                }
+            }
+            return [...parts, selector.slice(start).trim()];
+        };
+        const tokens = item => [...item.replace(/"[^"]*"|'[^']*'/g, '').matchAll(/\.(-?[_a-z][\w-]*)|\[\s*([\w-]+)|#-?[_a-z][\w-]*/gi)]
+            .map(([, className, attribute]) => className ? { className } : { attribute: attribute || 'id' });
+        const query = item => [...document.querySelectorAll(item.replace(/:scope\b/g, '*'))];
+        const rename = list => element => {
+            for (const { className, attribute } of list) {
+                if (className && element.classList.contains(className)) element.classList.replace(className, `broken-${className}`);
+                if (attribute && element.hasAttribute(attribute)) {
+                    element.setAttribute(`broken-${attribute}`, element.getAttribute(attribute));
+                    element.removeAttribute(attribute);
+                }
+            }
+        };
+        const elements = [...document.body.querySelectorAll('*')];
+        const plan = Object.entries(selectors).map(([key, selector]) => ({ name: key, items: items(selector)
+            .map(item => ({ item, visible: query(item).filter(visible).length, tagOnly: !tokens(item).length })) }));
+        const kept = [];
+        for (const item of name ? items(selectors[name]) : []) {
+            const list = tokens(item);
+            query(item).forEach(rename(list));
+            for (const element of query(item)) {
+                for (let up = element; up; up = up.parentElement) rename(list)(up);
+                element.querySelectorAll('*').forEach(rename(list));
+            }
+            if (query(item).length) kept.push(item);
+        }
+        window.brokenRun = { elements, plan, kept };
+    }
+
+    function brokenScenario(id) {
+        window.addEventListener('load', async () => {
+            const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+            const keys = widerGeminiSettings.getSiteKeys(id);
+            const box = element => [element.getBoundingClientRect().left, element.getBoundingClientRect().width];
+            const label = element => element.tagName.toLowerCase() + (element.dataset.probe ? `[data-probe="${element.dataset.probe}"]` : '') +
+                [...element.classList].map(name => `.${name}`).join('');
+            try {
+                await wait(150);
+                const { elements, plan, kept } = window.brokenRun;
+                let status;
+                window.deliver({ action: 'getLayoutStatus' }, {}, value => { status = value; });
+                const out = { errors: window.pageErrors || [], plan, kept, status: status.status, surface: status.surface.kind,
+                    owners: document.querySelectorAll('[data-wgx-width]').length, roomy: elements.map(box) };
+                window.store[keys.enabled] = false;
+                window.deliverStorage({ [keys.enabled]: { newValue: false } }, 'sync');
+                await wait(60);
+                out.native = elements.map(box);
+                out.labels = elements.map(label);
+                report(out);
+            } catch (error) {
+                report({ error: String(error && error.stack || error) });
+            }
+        });
+    }
+
+    async function inParallel(jobs) {
+        const results = [];
+        let next = 0;
+        await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, async (_, slot) => {
+            while (next < jobs.length) {
+                const index = next++;
+                results[index] = await jobs[index](`profile-broken-${slot}`);
+            }
+        }));
+        return results;
+    }
+
+    async function checkBrokenSelectors() {
+        const started = Date.now();
+        const fixtures = selected.map(target => ({ target, ...fixture(target) }));
+        const load = (fx, name) => async profile => {
+            const label = `${fx.target.id}: broken ${name || 'control'}`;
+            const file = path.join(temp, `broken-${fx.target.id}-${name || 'control'}.html`);
+            const tests = [fx.extra?.brokenSetup || '', `window.breakSelector = selectors => (${breakSelector})(selectors, ${JSON.stringify(name)});`]
+                .map(script).join('');
+            fs.writeFileSync(file, fx.page.replace('</head>', () => `${fx.styles}</head>`)
+                .replace('</body>', () => `${tests}${fx.install(true)}${script(`(${brokenScenario})(${JSON.stringify(fx.target.id)});`)}</body>`));
+            const result = await new Promise(resolve => execFile(chrome, chromeArgs(file, fx.expected.viewport || [1600, 1000], profile), chromeOptions,
+                (error, stdout, stderr) => resolve({ stdout, stderr, status: error ? error.code : 0 })));
+            const report = parseReport(label, result);
+            assert(!report.error, `${label}: ${report.error}`);
+            assert.deepStrictEqual(report.errors, [], `${label}: no page errors`);
+            return report;
+        };
+        const controls = await inParallel(fixtures.map(fx => load(fx, null)));
+        const runs = [];
+        fixtures.forEach((fx, index) => {
+            const control = controls[index];
+            assert.deepStrictEqual([control.status, control.owners > 0], ['active', true], `${fx.target.id}: the unbroken fixture is widened`);
+            assert(control.roomy.some(([, width], i) => Math.abs(width - control.native[i][1]) > 1), `${fx.target.id}: widening changes a measured width`);
+            fx.optional = fx.expected.optionalSelectors || {};
+            for (const name of Object.keys(fx.optional)) {
+                assert(control.plan.some(entry => entry.name === name), `${fx.target.id}: optional selector ${name} is an adapter selector`);
+            }
+            fx.skipped = [];
+            for (const entry of control.plan) {
+                const visible = entry.items.filter(item => item.visible);
+                if (!visible.length) fx.skipped.push(`${entry.name} (no visible match)`);
+                else if (visible.every(item => item.tagOnly)) fx.skipped.push(`${entry.name} (tag names only)`);
+                else runs.push({ fx, entry });
+            }
+        });
+        const reports = await inParallel(runs.map(({ fx, entry }) => load(fx, entry.name)));
+        runs.forEach(({ fx, entry }, index) => {
+            const r = reports[index];
+            const label = text => `${fx.target.id}: broken ${entry.name}: ${text}`;
+            const tagOnly = entry.items.filter(item => item.tagOnly).map(item => item.item);
+            assert.deepStrictEqual(r.kept.filter(item => !tagOnly.includes(item)), [], label('every class and attribute item stops matching'));
+            if (entry.name in fx.optional) return;
+            assert(['unsupported', 'notApplicable'].includes(r.status), label(`status is ${r.status} on a ${r.surface} surface, expected native`));
+            assert.strictEqual(r.owners, 0, label('no element carries data-wgx-width'));
+            r.native.forEach(([left, width], i) => {
+                near(r.roomy[i][1], width, label(`${r.labels[i]} keeps its native width`));
+                near(r.roomy[i][0], left, label(`${r.labels[i]} keeps its native position`));
+            });
+        });
+        for (const fx of fixtures) {
+            const own = runs.filter(run => run.fx === fx);
+            const optional = own.filter(run => run.entry.name in fx.optional).length;
+            console.log(`Broken selectors for ${fx.target.id}: ${own.length - optional} fall back to native, ${optional} optional` +
+                (fx.skipped.length ? `; skipped ${fx.skipped.join(', ')}` : ''));
+        }
+        console.log(`Checked ${runs.length} broken selectors in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    }
+
     for (const target of selected) {
         const { report, expected, extra, motionPage } = run(target);
         if (!extra?.pageScenario) check(target.id, report, expected);
@@ -475,5 +629,6 @@
         console.log(`Passed generic site checks for ${target.id}`);
     }
     if (selected.some(target => target.id === 'googleaimode')) require('./runtime-lifecycle.js')(chrome, temp);
+    await checkBrokenSelectors();
     console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')} (${temp}).`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
