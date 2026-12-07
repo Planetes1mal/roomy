@@ -19,7 +19,7 @@ const PUBLIC = [
     /^scripts\/((build|package|release|check-release|check-test-numbers|fonts)\.ts|test\.js|package\.json)$/,
     /^website\//,
     /^fonts\/(fonts\.css|OFL-(Funnel|NotoSans(SC|TC))\.txt|funnel-(sans|display)-\d00\.woff2|noto-sans-(sc|tc)\/\d+\.woff2)$/,
-    /^docs\/(PRIVACY\.md|engineering\.md|guides\/reading-layout(\.zh-TW)?\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
+    /^docs\/(PRIVACY\.md|engineering\.md|sites\.md|manual-checks\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
     /^docs\/images\/(conversation-(before|after)\.png|settings-injection\.svg)$/,
     /^docs\/images\/readme\/width-(700|1200)-(light|dark)\.png$/,
     /^docs\/images\/hero(\.zh-(CN|TW))?\.png$/
