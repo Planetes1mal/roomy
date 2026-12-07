@@ -89,6 +89,15 @@ module.exports.pageScenario = `
             transcript.append(makePair('Which constraint is still untested?'));
             await Promise.resolve();
             out.remounted = [rect('.chat-message-pair').width, rect('chat-panel-header').width];
+            transcript.append(makePair('Which source disagrees?'), makePair('What should be tested next?'));
+            q('chat-panel-header').style.minHeight = '900px';
+            transcript.scrollTop = transcript.scrollHeight;
+            await wait();
+            out.olderBelowOverview = [railCount(), !q('.wg-nav-older').hidden, transcript.scrollTop > 0];
+            transcript.append(...Array.from({ length: 7 }, (_, i) => makePair('Follow-up ' + (i + 1))));
+            transcript.scrollTop = transcript.scrollHeight;
+            await wait();
+            out.olderAtPage = [railCount(), !q('.wg-nav-older').hidden, transcript.scrollTop > 0];
             notebook.remove();
             await wait();
             out.home = [status().surface.kind, status().width.active, railCount()];
@@ -114,6 +123,8 @@ module.exports.check = (r, expected, { assert, near }) => {
         assert.strictEqual(state.tableScroll, Math.max(state.table, 850), 'table scrolls within the answer');
     }
     assert.strictEqual(r.reading, 'notApplicable');
+    assert.deepStrictEqual(r.olderBelowOverview, [1, false, true], 'a tall notebook overview above the first question is not earlier history');
+    assert.deepStrictEqual(r.olderAtPage, [1, true, true], 'ten mounted questions, a full first page, may have earlier history');
     assert.strictEqual(r.enabled.ticks, 3);
     assert.strictEqual(r.updated.ticks, 5, 'both prepended history and the new turn have ticks');
     near(r.jump, 16, 'navigation jumps inside the transcript', 2);

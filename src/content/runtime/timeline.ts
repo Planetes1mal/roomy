@@ -31,6 +31,8 @@ export type TimelineSource = {
     readonly scrollInset: number;
     readonly container: Element | null;
     readonly contentRight: number;
+    readonly lead: Element | null;
+    readonly historyPage: number | null;
 };
 export type TimelineOptions = {
     request(reason: FrameReason): void;
@@ -155,6 +157,8 @@ export function createTimeline(options: TimelineOptions) {
     let path = location.pathname;
     let scrollRoot: Element | null = null;
     let scrollInset = 0;
+    let lead: Element | null = null;
+    let historyPage: number | null = null;
     let container: Element = document.documentElement;
     let theme: HostTheme | null = null;
     let themeSource: Element | null = null;
@@ -295,8 +299,10 @@ export function createTimeline(options: TimelineOptions) {
         }
         ensureMeasured(reads, root);
         const first = entries[0];
-        const above = first && first.offset !== null ? first.offset - scrollRange(reads, root)[0] : 0;
-        olderShown = !olderExhausted && !top && above > reads.clientHeight(root) / 2;
+        const start = lead?.isConnected ? reads.rect(lead).bottom - reads.rect(root).top + reads.scrollTop(root) : scrollRange(reads, root)[0];
+        const above = first && first.offset !== null ? first.offset - start : 0;
+        const paged = historyPage !== null && entries.length >= historyPage;
+        olderShown = !olderExhausted && !top && (paged || above > reads.clientHeight(root) / 2);
     }
 
     function updateActive(reads: Reads) {
@@ -705,6 +711,8 @@ export function createTimeline(options: TimelineOptions) {
             }
             setScrollRoot(source.scrollRoot);
             scrollInset = source.scrollInset;
+            lead = source.lead;
+            historyPage = source.historyPage;
             const first = entries[0];
             merge(reads, source.scrollRoot, source.turns);
             if (first && entries.indexOf(first) > 0) olderExhausted = false;

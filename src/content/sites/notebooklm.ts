@@ -12,6 +12,8 @@ export const selectors = {
         '.chat-panel-empty-state, chat-panel-zero-state, .omnibar-container, query-box, .from-user-container'
 };
 
+const HISTORY_PAGE = 10;
+
 export default defineAdapter({
     id: 'notebooklm',
     selectors,
@@ -25,7 +27,8 @@ export default defineAdapter({
         const column = pair ?? findVisible(reads, selectors.overview, scroll);
         if (!column || (!pair && findVisible(reads, selectors.userText, scroll))) return UNKNOWN;
         const surface = { root: scroll, column, scroll, footer, pane, width: owners({ element: pane, strategy: 'variable' }) };
-        return pair ? chat(surface) : home(surface);
+        return pair ? chat({ ...surface, lead: [...scroll.querySelectorAll(selectors.overview)].at(-1) ?? null, historyPage: HISTORY_PAGE })
+            : home(surface);
     },
     turns(surface) {
         return Array.from(surface.root.querySelectorAll(selectors.userText), element => ({

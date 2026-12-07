@@ -42,6 +42,7 @@ export const selectors = {
 };
 
 const DEEP_RESEARCH_PX = 1600;
+const HISTORY_PAGE = 10;
 const FIT = `var(${VARIABLES.fit})`;
 const CENTERED = [['max-width', FIT], ['margin-left', 'auto'], ['margin-right', 'auto']] as const;
 const FULL = [['max-width', '100%']] as const;
@@ -304,7 +305,7 @@ export default defineAdapter({
         if (scroller) {
             const input = scroller.closest(selectors.chatWindow)?.querySelector(selectors.input);
             return chat({
-                root: scroller, column: scroller.querySelector(selectors.column) ?? scroller, scroll: scroller, width,
+                root: scroller, column: scroller.querySelector(selectors.column) ?? scroller, scroll: scroller, width, historyPage: HISTORY_PAGE,
                 padding: { targets: input ? [scroller, input] : [scroller], sides: 'both', priority: 'important' }
             });
         }
