@@ -14,7 +14,6 @@ export const selectors = {
     input: 'input-container',
     layout: `${COLUMN}, share-turn-viewer, input-container .input-area-container, input-container input-area-v2`,
     shell: 'chat-window, input-container, share-viewer',
-    deepResearch: '#extended-response-message-content',
     userQuery: 'user-query',
     queryLine: '.query-text-line',
     editor: 'textarea',
@@ -41,7 +40,6 @@ export const selectors = {
         '.file-drop-area, single-image'
 };
 
-const DEEP_RESEARCH_PX = 1600;
 const HISTORY_PAGE = 10;
 const FIT = `var(${VARIABLES.fit})`;
 const CENTERED = [['max-width', FIT], ['margin-left', 'auto'], ['margin-right', 'auto']] as const;
@@ -118,7 +116,7 @@ function inlineWidth(reads: Reads, resolve: boolean): WidthSupport {
         }
         dropZones(reads, styles);
     }
-    return { mode: 'inline', styles, forced: document.querySelector(selectors.deepResearch) ? DEEP_RESEARCH_PX : null };
+    return { mode: 'inline', styles };
 }
 
 const previews = new WeakMap<Element, string>();

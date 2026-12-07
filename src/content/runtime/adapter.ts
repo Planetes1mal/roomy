@@ -8,7 +8,7 @@ export type WidthStrategy = 'maxWidth' | 'width' | 'variable' | 'googleGrid';
 export type WidthOwner = { readonly element: Element; readonly strategy: WidthStrategy; readonly available?: number | null };
 export type WidthSupport =
     | { readonly mode: 'owners'; readonly owners: readonly [WidthOwner, ...WidthOwner[]] }
-    | { readonly mode: 'inline'; readonly styles: StylePlan; readonly forced: number | null }
+    | { readonly mode: 'inline'; readonly styles: StylePlan }
     | { readonly mode: 'native' }
     | { readonly mode: 'none' };
 export type PaddingGutter = { readonly targets: readonly Element[]; readonly sides: 'both' | 'end'; readonly priority: Priority };

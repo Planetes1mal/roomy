@@ -8,344 +8,356 @@ html:where(.wider-width-active) {
     overflow-y: auto !important;
 }
 
-:where(html.wider-width-active) body {
-    overflow: visible !important;
-}
-
-@media screen and (min-width: 960px) {
-
-    :where(html.wider-width-active) mat-sidenav-content:has(chat-window),
-    :where(html.wider-width-active) .mat-drawer-content:has(chat-window),
-    :where(html.wider-width-active) mat-sidenav-content:has(.conversation-container),
-    :where(html.wider-width-active) .mat-drawer-content:has(.conversation-container),
-    :where(html.wider-width-active) mat-sidenav-content:has(conversation-container),
-    :where(html.wider-width-active) .mat-drawer-content:has(conversation-container) {
+@scope (html.wider-width-active) to (immersive-panel) {
+    body {
         overflow: visible !important;
-        height: auto !important;
-        min-height: 100vh !important;
     }
-}
 
-:where(html.wider-width-active) .content-wrapper:has(chat-window),
-:where(html.wider-width-active) .main-content:has(chat-window),
-:where(html.wider-width-active) .content-container:has(chat-window),
-:where(html.wider-width-active) .content-container:has(.conversation-container),
-:where(html.wider-width-active) .content-container:has(conversation-container) {
-    max-width: none !important;
-}
+    @media screen and (min-width: 960px) {
 
-:where(html.wider-width-active) [role="main"]:has(chat-window),
-:where(html.wider-width-active) [role="main"]:has(.conversation-container),
-:where(html.wider-width-active) [role="main"]:has(conversation-container) {
-    max-width: none !important;
-}
+        mat-sidenav-content:has(chat-window),
+        .mat-drawer-content:has(chat-window),
+        mat-sidenav-content:has(.conversation-container),
+        .mat-drawer-content:has(.conversation-container),
+        mat-sidenav-content:has(conversation-container),
+        .mat-drawer-content:has(conversation-container) {
+            overflow: visible !important;
+            height: auto !important;
+            min-height: 100vh !important;
+        }
+    }
 
-:where(html.wider-width-active) chat-window,
-:where(html.wider-width-active) .chat-container,
-:where(html.wider-width-active) chat-window-content,
-:where(html.wider-width-active) .chat-history-scroll-container,
-:where(html.wider-width-active) .chat-history,
-:where(html.wider-width-active) .conversation-container,
-:where(html.wider-width-active) conversation-container {
-    max-width: none !important;
-    box-sizing: border-box !important;
-}
+    .content-wrapper:has(chat-window),
+    .main-content:has(chat-window),
+    .content-container:has(chat-window),
+    .content-container:has(.conversation-container),
+    .content-container:has(conversation-container) {
+        max-width: none !important;
+    }
 
-:where(html.wider-width-active) main > div:has(user-query),
-:where(html.wider-width-active) main > div:has(model-response),
-:where(html.wider-width-active) main > div:has(.conversation-container),
-:where(html.wider-width-active) main > div:has(conversation-container) {
-    max-width: none !important;
-    width: 100% !important;
-}
+    [role="main"]:has(chat-window),
+    [role="main"]:has(.conversation-container),
+    [role="main"]:has(conversation-container) {
+        max-width: none !important;
+    }
 
-:where(html.wider-width-active) .user-query-bubble-container,
-:where(html.wider-width-active) .user-query-container,
-:where(html.wider-width-active) user-query-content,
-:where(html.wider-width-active) user-query,
-:where(html.wider-width-active) div[aria-label="User message"],
-:where(html.wider-width-active) article[data-author="user"] {
-    max-width: var(--wgx-fit) !important;
-    width: min(100%, var(--wgx-fit)) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-}
+    chat-window,
+    .chat-container,
+    chat-window-content,
+    .chat-history-scroll-container,
+    .chat-history,
+    .conversation-container,
+    conversation-container {
+        max-width: none !important;
+        box-sizing: border-box !important;
+    }
 
-:where(html.wider-width-active) model-response,
-:where(html.wider-width-active) .response-container,
-:where(html.wider-width-active) .presented-response-container,
-:where(html.wider-width-active) [aria-label="Gemini response"],
-:where(html.wider-width-active) [data-message-author-role="assistant"],
-:where(html.wider-width-active) [data-message-author-role="model"] {
-    max-width: var(--wgx-fit) !important;
-    width: min(100%, var(--wgx-fit)) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-}
+    main > div:has(user-query),
+    main > div:has(model-response),
+    main > div:has(.conversation-container),
+    main > div:has(conversation-container) {
+        max-width: none !important;
+        width: 100% !important;
+    }
 
-:where(html.wider-width-active) table-block,
-:where(html.wider-width-active) .table-block,
-:where(html.wider-width-active) .table-block.new-table-style,
-:where(html.wider-width-active) .table-block.has-scrollbar,
-:where(html.wider-width-active) .table-block .table-content {
-    max-width: var(--wgx-fit) !important;
-    width: min(100%, var(--wgx-fit)) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    box-sizing: border-box !important;
-}
+    .user-query-bubble-container,
+    .user-query-container,
+    user-query-content,
+    user-query,
+    div[aria-label="User message"],
+    article[data-author="user"] {
+        max-width: var(--wgx-fit) !important;
+        width: min(100%, var(--wgx-fit)) !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
 
-:where(html.wider-width-active) table-block .table-block,
-:where(html.wider-width-active) .table-block.has-scrollbar,
-:where(html.wider-width-active) .table-block.new-table-style {
-    overflow-x: hidden !important;
-}
+    model-response,
+    .response-container,
+    .presented-response-container,
+    [aria-label="Gemini response"],
+    [data-message-author-role="assistant"],
+    [data-message-author-role="model"] {
+        max-width: var(--wgx-fit) !important;
+        width: min(100%, var(--wgx-fit)) !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
 
-:where(html.wider-width-active) table-block .table-content,
-:where(html.wider-width-active) .table-block .table-content {
-    width: 100% !important;
-    overflow-x: auto !important;
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-}
+    table-block,
+    .table-block,
+    .table-block.new-table-style,
+    .table-block.has-scrollbar,
+    .table-block .table-content {
+        max-width: var(--wgx-fit) !important;
+        width: min(100%, var(--wgx-fit)) !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        box-sizing: border-box !important;
+    }
 
-:where(html.wider-width-active) table-block .table-footer,
-:where(html.wider-width-active) .table-block .table-footer {
-    padding-left: 0 !important;
-    padding-right: 0 !important;
-}
+    table-block .table-block,
+    .table-block.has-scrollbar,
+    .table-block.new-table-style {
+        overflow-x: hidden !important;
+    }
 
-:where(html.wider-width-active) .horizontal-scroll-wrapper:has(table-block) {
-    overflow: visible !important;
-    margin-inline: 0 !important;
-    padding-inline: 0 !important;
-}
+    table-block .table-content,
+    .table-block .table-content {
+        width: 100% !important;
+        overflow-x: auto !important;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
 
-:where(html.wider-width-active) table-block .table-content::-webkit-scrollbar,
-:where(html.wider-width-active) .table-block .table-content::-webkit-scrollbar {
-    height: 4px !important;
-}
+    table-block .table-footer,
+    .table-block .table-footer {
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+    }
 
-:where(html.wider-width-active) table-block .table-content::-webkit-scrollbar-track,
-:where(html.wider-width-active) .table-block .table-content::-webkit-scrollbar-track {
-    margin-inline: 0 !important;
-    background: rgba(128, 128, 128, 0.15) !important;
-    border-radius: 999px !important;
-}
+    .horizontal-scroll-wrapper:has(table-block) {
+        overflow: visible !important;
+        margin-inline: 0 !important;
+        padding-inline: 0 !important;
+    }
 
-:where(html.wider-width-active) table-block .table-content::-webkit-scrollbar-thumb,
-:where(html.wider-width-active) .table-block .table-content::-webkit-scrollbar-thumb {
-    background: rgba(128, 128, 128, 0.45) !important;
-    border: none !important;
-    border-radius: 999px !important;
-}
+    table-block .table-content::-webkit-scrollbar,
+    .table-block .table-content::-webkit-scrollbar {
+        height: 4px !important;
+    }
 
-:where(html.wider-width-active) input-container {
-    max-width: none !important;
-    width: 100% !important;
-}
+    table-block .table-content::-webkit-scrollbar-track,
+    .table-block .table-content::-webkit-scrollbar-track {
+        margin-inline: 0 !important;
+        background: rgba(128, 128, 128, 0.15) !important;
+        border-radius: 999px !important;
+    }
 
-:where(html.wider-width-active) .learn-page-container:has(input-container) {
-    max-width: none !important;
-}
+    table-block .table-content::-webkit-scrollbar-thumb,
+    .table-block .table-content::-webkit-scrollbar-thumb {
+        background: rgba(128, 128, 128, 0.45) !important;
+        border: none !important;
+        border-radius: 999px !important;
+    }
 
-:where(html.wider-width-active) share-viewer :is(.chat-history, .top-container) {
-    max-width: none !important;
-}
+    input-container {
+        max-width: none !important;
+        width: 100% !important;
+    }
 
-:where(html.wider-width-active) share-turn-viewer > .share-turn-viewer,
-:where(html.wider-width-active) share-viewer .share-title-section {
-    max-width: var(--wgx-fit) !important;
-    width: min(100%, var(--wgx-fit)) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-}
+    .learn-page-container:has(input-container) {
+        max-width: none !important;
+    }
 
-:where(html.wider-width-active) input-container .input-area-container,
-:where(html.wider-width-active) input-container input-area-v2 {
-    max-width: var(--wgx-fit) !important;
-    width: min(100%, var(--wgx-fit)) !important;
-    margin-left: auto !important;
-    margin-right: auto !important;
-    margin-bottom: 10px !important;
-}
+    share-viewer :is(.chat-history, .top-container) {
+        max-width: none !important;
+    }
 
-:where(html.wider-width-active) input-container upload-card,
-:where(html.wider-width-active) input-container .upload-card {
-    max-width: 100% !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-}
+    share-turn-viewer > .share-turn-viewer,
+    share-viewer .share-title-section {
+        max-width: var(--wgx-fit) !important;
+        width: min(100%, var(--wgx-fit)) !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+    }
 
-:where(html.wider-width-active) input-container file-drop-area,
-:where(html.wider-width-active) input-container .file-drop-area {
-    max-width: 100% !important;
-}
+    input-container .input-area-container,
+    input-container input-area-v2 {
+        max-width: var(--wgx-fit) !important;
+        width: min(100%, var(--wgx-fit)) !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
+        margin-bottom: 10px !important;
+    }
 
-:where(html.wider-width-active) user-query,
-:where(html.wider-width-active) user-query > *,
-:where(html.wider-width-active) user-query > * > *,
-:where(html.wider-width-active) model-response,
-:where(html.wider-width-active) model-response > *,
-:where(html.wider-width-active) model-response > * > *,
-:where(html.wider-width-active) response-container,
-:where(html.wider-width-active) response-container > *,
-:where(html.wider-width-active) response-container > * > * {
-    max-width: var(--wgx-fit) !important;
-}
+    input-container upload-card,
+    input-container .upload-card {
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
 
-:where(html.wider-width-active) .presented-response-container,
-:where(html.wider-width-active) [data-message-author-role] {
-    max-width: var(--wgx-fit) !important;
-}
+    input-container file-drop-area,
+    input-container .file-drop-area {
+        max-width: 100% !important;
+    }
 
-:where(html.wider-width-active) :is(model-response, response-container)
-    :is(div, structured-content-container):has(
-        :is(message-content, .message-content):not(
+    user-query,
+    user-query > *,
+    user-query > * > *,
+    model-response,
+    model-response > *,
+    model-response > * > *,
+    response-container,
+    response-container > *,
+    response-container > * > * {
+        max-width: var(--wgx-fit) !important;
+    }
+
+    .presented-response-container,
+    [data-message-author-role] {
+        max-width: var(--wgx-fit) !important;
+    }
+
+    :is(model-response, response-container)
+        :is(div, structured-content-container):has(
+            :is(message-content, .message-content):not(
+                :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
+                :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
+            )
+        ):not(
             :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
             :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
-        )
-    ):not(
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
-    ),
-:where(html.wider-width-active) :is(model-response, response-container)
-    :is(message-content, .message-content, .markdown, .markdown-main-panel):not(
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
-    ) {
-    max-width: 100% !important;
-}
+        ),
+    :is(model-response, response-container)
+        :is(message-content, .message-content, .markdown, .markdown-main-panel):not(
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
+        ) {
+        max-width: 100% !important;
+    }
 
-:where(html.wider-width-active) :is(model-response, response-container, .response-container, .presented-response-container)
-    :is(.markdown, .markdown-main-panel)
-    :is(p, li, ul, ol, blockquote, h1, h2, h3, h4, h5, h6):not(
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
-    ),
-:where(html.wider-width-active) user-query :is(p, .query-text, .query-text-line):not(
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
-    ),
-:where(html.wider-width-active) user-query-content :is(p, .query-text, .query-text-line):not(
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
-    ) {
-    max-width: 100% !important;
-}
+    :is(model-response, response-container, .response-container, .presented-response-container)
+        :is(.markdown, .markdown-main-panel)
+        :is(p, li, ul, ol, blockquote, h1, h2, h3, h4, h5, h6):not(
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
+        ),
+    user-query :is(p, .query-text, .query-text-line):not(
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
+        ),
+    user-query-content :is(p, .query-text, .query-text-line):not(
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
+        ) {
+        max-width: 100% !important;
+    }
 
-:where(html.wider-width-active) model-response message-actions,
-:where(html.wider-width-active) response-container message-actions,
-:where(html.wider-width-active) .response-container message-actions,
-:where(html.wider-width-active) .presented-response-container message-actions,
-:where(html.wider-width-active) user-query message-actions {
-    max-width: 100% !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-}
+    model-response message-actions,
+    response-container message-actions,
+    .response-container message-actions,
+    .presented-response-container message-actions,
+    user-query message-actions {
+        max-width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
 
-:where(html.wider-width-active) model-response .response-container-header,
-:where(html.wider-width-active) response-container .response-container-header,
-:where(html.wider-width-active) model-response thinking-overlay,
-:where(html.wider-width-active) response-container thinking-overlay,
-:where(html.wider-width-active) model-response .response-footer,
-:where(html.wider-width-active) response-container .response-footer,
-:where(html.wider-width-active) model-response .response-container-footer,
-:where(html.wider-width-active) response-container .response-container-footer,
-:where(html.wider-width-active) model-response spark-thinking-steps,
-:where(html.wider-width-active) response-container spark-thinking-steps,
-:where(html.wider-width-active) model-response remy-goal-status-footer,
-:where(html.wider-width-active) response-container remy-goal-status-footer {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-}
+    model-response .response-container-header,
+    response-container .response-container-header,
+    model-response thinking-overlay,
+    response-container thinking-overlay,
+    model-response .response-footer,
+    response-container .response-footer,
+    model-response .response-container-footer,
+    response-container .response-container-footer,
+    model-response spark-thinking-steps,
+    response-container spark-thinking-steps,
+    model-response remy-goal-status-footer,
+    response-container remy-goal-status-footer {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+    }
 
-:where(html.wider-width-active) pending-request > thinking-dots-animation {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    align-self: stretch !important;
-}
+    pending-request > thinking-dots-animation {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        align-self: stretch !important;
+    }
 
-:where(html.wider-width-active) model-response thinking-overlay > thinking-dots-animation,
-:where(html.wider-width-active) response-container thinking-overlay > thinking-dots-animation {
-    width: auto !important;
-    max-width: none !important;
-    flex: 0 0 auto !important;
-}
+    model-response thinking-overlay > thinking-dots-animation,
+    response-container thinking-overlay > thinking-dots-animation {
+        width: auto !important;
+        max-width: none !important;
+        flex: 0 0 auto !important;
+    }
 
-:where(html.wider-width-active) model-response thinking-overlay,
-:where(html.wider-width-active) response-container thinking-overlay {
-    direction: ltr !important;
-    justify-content: flex-start !important;
-    align-items: flex-start !important;
-}
+    model-response thinking-overlay,
+    response-container thinking-overlay {
+        direction: ltr !important;
+        justify-content: flex-start !important;
+        align-items: flex-start !important;
+    }
 
-:where(html.wider-width-active) model-response thinking-overlay .thinking-container,
-:where(html.wider-width-active) response-container thinking-overlay .thinking-container {
-    align-self: flex-start !important;
-    margin-left: 0 !important;
-    margin-right: auto !important;
-}
+    model-response thinking-overlay .thinking-container,
+    response-container thinking-overlay .thinking-container {
+        align-self: flex-start !important;
+        margin-left: 0 !important;
+        margin-right: auto !important;
+    }
 
-:where(html.wider-width-active) model-response single-image .hero-caption-row .caption,
-:where(html.wider-width-active) response-container single-image .hero-caption-row .caption {
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-}
+    model-response single-image .hero-caption-row .caption,
+    response-container single-image .hero-caption-row .caption {
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+    }
 
-:where(html.wider-width-active) model-response response-element,
-:where(html.wider-width-active) response-container response-element,
-:where(html.wider-width-active) .response-container response-element,
-:where(html.wider-width-active) .presented-response-container response-element,
-:where(html.wider-width-active) message-content response-element {
-    max-width: 100% !important;
-}
+    model-response response-element,
+    response-container response-element,
+    .response-container response-element,
+    .presented-response-container response-element,
+    message-content response-element {
+        max-width: 100% !important;
+    }
 
-:where(html.wider-width-active) :is(model-response, response-container, .response-container, .presented-response-container)
-    :is(.markdown, .markdown-main-panel)
-    :not(
-        img, video, svg, canvas, iframe, button, input, select, textarea,
-        :where(.attachment-container:has(generated-image), generated-image, generated-image *),
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
-        :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
-    ) {
-    max-width: 100% !important;
-}
+    :is(model-response, response-container, .response-container, .presented-response-container)
+        :is(.markdown, .markdown-main-panel)
+        :not(
+            img, video, svg, canvas, iframe, button, input, select, textarea,
+            :where(.attachment-container:has(generated-image), generated-image, generated-image *),
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]),
+            :where(.cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"]) *
+        ) {
+        max-width: 100% !important;
+    }
 
-:where(html.wider-width-active) :is(model-response, response-container, .response-container, .presented-response-container)
-    .attachment-container:has(generated-image) {
-    margin-left: 0 !important;
-    margin-right: auto !important;
-}
+    :is(model-response, response-container, .response-container, .presented-response-container)
+        .attachment-container:has(generated-image) {
+        margin-left: 0 !important;
+        margin-right: auto !important;
+    }
 
-:where(html.wider-width-active) hallucination-disclaimer {
-    display: none !important;
-}
+    :is(model-response, response-container, .response-container, .presented-response-container)
+        :is(.markdown, .markdown-main-panel) > .horizontal-scroll-wrapper:has(> table) {
+        padding-inline: 0 !important;
+    }
 
-:where(html.wider-width-active[data-wgx-full]) .conversation-container .user-query-bubble-container,
-:where(html.wider-width-active[data-wgx-full]) .conversation-container .user-query-container,
-:where(html.wider-width-active[data-wgx-full]) .conversation-container user-query-content,
-:where(html.wider-width-active[data-wgx-full]) conversation-container .user-query-bubble-container,
-:where(html.wider-width-active[data-wgx-full]) conversation-container .user-query-container,
-:where(html.wider-width-active[data-wgx-full]) conversation-container user-query-content {
-    align-items: stretch !important;
-    justify-content: flex-start !important;
-}
+    :is(model-response, response-container, .response-container, .presented-response-container)
+        :is(.markdown, .markdown-main-panel) :is(.horizontal-scroll-wrapper, .table-content) > table {
+        width: 100% !important;
+    }
 
-:where(html.wider-width-active[data-wgx-full]) .conversation-container .user-query-bubble-with-background,
-:where(html.wider-width-active[data-wgx-full]) .conversation-container div[aria-label="User message"],
-:where(html.wider-width-active[data-wgx-full]) conversation-container .user-query-bubble-with-background,
-:where(html.wider-width-active[data-wgx-full]) conversation-container div[aria-label="User message"] {
-    max-width: 100% !important;
-    width: 100% !important;
-    margin-left: 0 !important;
-    margin-right: 0 !important;
-    text-align: left !important;
-    box-sizing: border-box !important;
+    hallucination-disclaimer {
+        display: none !important;
+    }
+
+    :where(:scope[data-wgx-full]) .conversation-container .user-query-bubble-container,
+    :where(:scope[data-wgx-full]) .conversation-container .user-query-container,
+    :where(:scope[data-wgx-full]) .conversation-container user-query-content,
+    :where(:scope[data-wgx-full]) conversation-container .user-query-bubble-container,
+    :where(:scope[data-wgx-full]) conversation-container .user-query-container,
+    :where(:scope[data-wgx-full]) conversation-container user-query-content {
+        align-items: stretch !important;
+        justify-content: flex-start !important;
+    }
+
+    :where(:scope[data-wgx-full]) .conversation-container .user-query-bubble-with-background,
+    :where(:scope[data-wgx-full]) .conversation-container div[aria-label="User message"],
+    :where(:scope[data-wgx-full]) conversation-container .user-query-bubble-with-background,
+    :where(:scope[data-wgx-full]) conversation-container div[aria-label="User message"] {
+        max-width: 100% !important;
+        width: 100% !important;
+        margin-left: 0 !important;
+        margin-right: 0 !important;
+        text-align: left !important;
+        box-sizing: border-box !important;
+    }
 }
 
 :root {

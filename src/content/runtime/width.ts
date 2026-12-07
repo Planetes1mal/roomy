@@ -135,8 +135,8 @@ function planInline(reads: Reads, input: WidthInput, width: Extract<WidthSupport
     const chat = surface.kind === 'chat' ? surface : null;
     if (active) {
         const setting = settings.chatWidthSetting;
-        let fit = width.forced !== null ? `${width.forced}px` : getWidthCssValue(setting);
-        const requested = width.forced ?? (setting.unit === 'percent' ? reads.viewportWidth() * setting.value / 100 : setting.value);
+        let fit = getWidthCssValue(setting);
+        const requested = setting.unit === 'percent' ? reads.viewportWidth() * setting.value / 100 : setting.value;
         if (railWanted && chat?.scroll) {
             const space = columnSpace(reads, chat.scroll, chat.column);
             if ((space - Math.min(requested, space)) / 2 < RAIL_WIDTH) fit = `min(${fit}, ${Math.floor(space) - (RAIL_WIDTH + 1) * 2}px)`;

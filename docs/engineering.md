@@ -169,7 +169,7 @@ For each flow you test, record the date, extension version, browser version, OS 
 | Notebook Sources and file attachment | Sources is reachable; input growth does not cover landing content |
 | Add from Drive | Picker content and Add button remain visible |
 | Local file drag-and-drop | Input and message width remain stable |
-| Deep Research | The existing 1600px override still applies |
+| Deep Research report panel open | The report keeps Gemini's own layout with the Timeline on or off; the conversation keeps the chosen width |
 | Gemini Canvas or Deep Research side panel open | The Timeline stays visible beside the narrowed chat and the conversation leaves room for it |
 | Gemini learning page and share page | The learning page composer widens like the new-chat page; a share page widens its conversation and title |
 | Settings changes in multiple tabs | Changes apply without a reload; values persist after reload |
