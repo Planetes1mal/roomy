@@ -150,9 +150,8 @@
             await view.evaluate(`window.stateChanges = 0; new MutationObserver(r => { window.stateChanges += r.length; })
                 .observe(document.querySelector('.wg-nav'), { attributes: true, attributeFilter: ['data-state'] })`);
             const point = await view.tick(4);
-            await view.mouse('mouseMoved', point.x - 60, point.y);
-            await view.mouse('mouseMoved', point.x, point.y);
-            await view.mouse('mouseMoved', point.x + 40, point.y);
+            await Promise.all([view.mouse('mouseMoved', point.x - 60, point.y), view.mouse('mouseMoved', point.x, point.y),
+                view.mouse('mouseMoved', point.x + 40, point.y)]);
             await sleep(300);
             assert.deepStrictEqual([await view.state(), await view.evaluate('window.stateChanges')], ['closed', 0], 'a pointer crossing the rail leaves it closed');
             await view.mouse('mouseMoved', point.x, point.y);
