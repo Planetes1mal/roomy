@@ -12,10 +12,11 @@ permissions:
 
 jobs:
   tests:
-    runs-on: windows-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [windows-latest, macos-latest]
         suite: [unit-and-popup, layout, sites]
     steps:
       - uses: actions/checkout@v7
@@ -46,8 +47,13 @@ jobs:
       - name: Locate Chrome
         shell: pwsh
         run: |
-          $chromePath = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe').'(default)'
-          $chromeVersion = (Get-Item -LiteralPath $chromePath).VersionInfo.ProductVersion
+          if ($IsWindows) {
+            $chromePath = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe').'(default)'
+            $chromeVersion = (Get-Item -LiteralPath $chromePath).VersionInfo.ProductVersion
+          } else {
+            $chromePath = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+            $chromeVersion = & $chromePath --version
+          }
           Write-Host "Google Chrome $chromeVersion ($chromePath)"
           "WG_CHROME=$chromePath" >> $env:GITHUB_ENV
 
