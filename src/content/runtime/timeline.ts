@@ -293,7 +293,10 @@ export function createTimeline(options: TimelineOptions) {
                 options.request('scroll');
             }, OLDER_SETTLE_MS);
         }
-        olderShown = !olderExhausted && !top;
+        ensureMeasured(reads, root);
+        const first = entries[0];
+        const above = first && first.offset !== null ? first.offset - scrollRange(reads, root)[0] : 0;
+        olderShown = !olderExhausted && !top && above > reads.clientHeight(root) / 2;
     }
 
     function updateActive(reads: Reads) {

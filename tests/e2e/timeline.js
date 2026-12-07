@@ -28,7 +28,7 @@
     const ask = i => i === 3 ? 'Compare these two drafts\nand list what changed in the second one'
         : i === 5 ? '' : `Question ${i + 1}: ${['how wide should a reading column be', 'which colour pairs pass contrast', 'why does the line height matter'][i % 3]}`;
     const files = i => i === 2 ? ['notes.pdf', 'budget.xlsx'] : i === 5 ? ['diagram.png'] : [];
-    function page(count, { dark = false, answer = 520, font = 'sans-serif' } = {}) {
+    function page(count, { dark = false, answer = 520, font = 'sans-serif', unloaded = 0 } = {}) {
         const turns = Array.from({ length: count }, (_, i) => `
             <div data-role="user" data-turn-key="t${i}"><div class="bubble">${files(i).map(name => `<span class="file">${name}</span>`).join('')}<span class="ask">${ask(i)}</span></div></div>
             <div data-role="assistant"><div class="markdown"><p style="min-height:${answer}px">Answer ${i + 1}.</p></div></div>`).join('');
@@ -47,7 +47,7 @@
             .markdown p { margin: 0 0 16px; }
         </style><style>${style}</style></head><body>
             <main><div class="topbar"><button id="before">Before</button></div>
-            <div class="scroll"><div class="column" data-conversation>${turns}</div></div>
+            <div class="scroll"><div class="column" data-conversation>${unloaded ? `<div style="height:${unloaded}px"></div>` : ''}${turns}</div></div>
             <div class="composer-wrap"><div class="composer"><div contenteditable="true" aria-label="Message"></div></div></div></main>
             ${tag(`window.store = { referenceWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } };
                 window.chrome = { runtime: { id: 'timeline', onMessage: { addListener() {} } }, i18n: { getMessage: () => '' },
@@ -269,7 +269,7 @@
         });
 
         await check('Tab skips the earlier-messages button; ArrowUp from the first question reaches it', async () => {
-            const tall = await tab('tab-older', page(8));
+            const tall = await tab('tab-older', page(8, { unloaded: 1200 }));
             await tall.evaluate(`document.querySelector('.scroll').scrollTop = 2000`);
             await sleep(300);
             await tall.evaluate(`document.querySelector('[contenteditable]').focus()`);
@@ -287,6 +287,19 @@
             const down = await focus();
             assert.deepStrictEqual([up.on, down.on], ['older', '1'], 'ArrowUp from the first question, then ArrowDown');
             await tall.close();
+        });
+
+        await check('the earlier-messages button shows only when content sits above the first known question', async () => {
+            const shown = async (name, options) => {
+                const view = await tab(name, page(6, options));
+                await view.evaluate(`document.querySelector('.scroll').scrollTop = 1500`);
+                await sleep(300);
+                const older = await view.evaluate(`!document.querySelector('.wg-nav-older').hidden`);
+                await view.close();
+                return older;
+            };
+            assert.deepStrictEqual([await shown('older-loaded', {}), await shown('older-unloaded', { unloaded: 1200 })], [false, true],
+                'hidden when all six questions are loaded, shown when earlier content sits above them');
         });
 
         await check('reduced motion keeps only the fade', async () => {

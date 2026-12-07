@@ -610,7 +610,7 @@
         .bubble { margin:16px 0; }
         .answer { height:320px; }
     </style><style>${rail.css}</style></head><body>
-        <div id="pane">${Array.from({ length: 40 }, (_, i) => `<div class="turn"><div class="bubble" id="u${i + 1}">Question ${i + 1}</div><div class="answer"></div></div>`).join('')}</div>
+        <div id="pane"><div class="unloaded" style="height:600px"></div>${Array.from({ length: 40 }, (_, i) => `<div class="turn"><div class="bubble" id="u${i + 1}">Question ${i + 1}</div><div class="answer"></div></div>`).join('')}</div>
         ${script(`window.initialStore = {}; window.railInsets = { topInset:16, bottomInset:560 - 330, scrollInset:16 };` + harness)}${script(rail.js)}
         ${script(`
             window.addEventListener('load', async () => {
@@ -660,7 +660,7 @@
                 const early = document.createElement('div');
                 early.className = 'turn';
                 early.innerHTML = '<div class="bubble" id="u0">Earlier question</div><div class="answer"></div>';
-                pane.prepend(early);
+                q('.unloaded').after(early);
                 pane.scrollTop = 400;
                 pane.dispatchEvent(new Event('scroll'));
                 await wait(200);
