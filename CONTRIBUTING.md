@@ -76,7 +76,7 @@ The screenshot folder can be any folder. CI uses `local/popup-sites-check`, `loc
 
 ### What CI runs
 
-The Tests workflow (`.github/workflows/test.yml`) runs on every pull request and on every push to `main`. It has three jobs, and each job runs on Windows and on macOS. Every job runs `npm ci` and builds `dist/` first.
+The Tests workflow (`.github/workflows/test.yml`) runs on every pull request and on every push to `main` or `develop`. It has three jobs, and each job runs on Windows and on macOS. Every job runs `npm ci` and builds `dist/` first.
 
 | Job | Steps |
 | --- | --- |
