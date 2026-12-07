@@ -1,0 +1,151 @@
+name: Chrome Web Store
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag, such as v4.0.1
+        type: string
+        required: true
+      allow_manifest_change:
+        description: Upload even when the manifest changed in a way that affects store review
+        type: boolean
+        default: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, such as v4.0.1
+        type: string
+        required: true
+      allow_manifest_change:
+        description: Upload even when the manifest changed in a way that affects store review
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    environment: chrome-web-store
+    permissions:
+      contents: read
+    env:
+      CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
+      CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID }}
+      CWS_SERVICE_ACCOUNT_KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      ALLOW_MANIFEST_CHANGE: ${{ inputs.allow_manifest_change }}
+    steps:
+      - name: Checkout the tag
+        uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ inputs.tag }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Check the store settings
+        id: config
+        run: |
+          if [ -z "$CWS_SERVICE_ACCOUNT_KEY" ] || [ -z "$CWS_PUBLISHER_ID" ] || [ -z "$CWS_ITEM_ID" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "### Chrome Web Store upload skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "The secret CWS_SERVICE_ACCOUNT_KEY or the variables CWS_PUBLISHER_ID and CWS_ITEM_ID are not set in the chrome-web-store environment." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check the release
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          version="${TAG#v}"
+          gh release view "$TAG" --json isDraft,isPrerelease,assets > release.json
+          if [ "$(jq -r '.isDraft' release.json)" != "false" ]; then
+            echo "::error::The release $TAG is a draft."
+            exit 1
+          fi
+          if [ "$(jq -r '.isPrerelease' release.json)" != "false" ]; then
+            echo "::error::The release $TAG is a prerelease."
+            exit 1
+          fi
+          count="$(jq --arg name "roomy-$version.zip" '[.assets[] | select(.name == $name)] | length' release.json)"
+          if [ "$count" != "1" ] || [ "$(jq '.assets | length' release.json)" != "1" ]; then
+            echo "::error::The release $TAG must have exactly one asset, roomy-$version.zip."
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "DIGEST=$(jq -r --arg name "roomy-$version.zip" '.assets[] | select(.name == $name) | .digest' release.json)" >> "$GITHUB_ENV"
+
+      - name: Download the release ZIP and check its digest
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          gh release download "$TAG" --pattern "roomy-$VERSION.zip" --dir new
+          actual="sha256:$(sha256sum "new/roomy-$VERSION.zip" | cut -d ' ' -f 1)"
+          if [ "$actual" != "$DIGEST" ]; then
+            echo "::error::The downloaded ZIP has digest $actual, but the release records ${DIGEST:-none}."
+            exit 1
+          fi
+          echo "SHA256=${actual#sha256:}" >> "$GITHUB_ENV"
+
+      - name: Compare the manifest with the previous stable release
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          set -euo pipefail
+          previous="$({ gh release list --limit 100 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[].tagName' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | grep -vx "$TAG" || true; echo "$TAG"; } | sort -V | grep -x -B1 "$TAG" | head -n 1)"
+          if [ "$previous" = "$TAG" ]; then
+            echo "No earlier stable release. The manifest comparison is skipped."
+            echo "::notice::No earlier stable release to compare the manifest with."
+            exit 0
+          fi
+          gh release download "$previous" --pattern "roomy-${previous#v}.zip" --dir old
+          set +e
+          node scripts/store.ts manifest-diff "old/roomy-${previous#v}.zip" "new/roomy-$VERSION.zip" > manifest-diff.json
+          code=$?
+          set -e
+          cat manifest-diff.json
+          if [ "$code" = "3" ]; then
+            if [ "$ALLOW_MANIFEST_CHANGE" = "true" ]; then
+              echo "::warning::The manifest changed in a way that affects store review. The upload continues because allow_manifest_change is true."
+            else
+              echo "::error::The manifest changed in a way that affects store review. Review the differences above, then run this workflow again with allow_manifest_change."
+              exit 1
+            fi
+          elif [ "$code" != "0" ]; then
+            exit "$code"
+          fi
+
+      - name: Upload the ZIP to the store
+        if: steps.config.outputs.configured == 'true'
+        run: node scripts/store.ts upload "new/roomy-$VERSION.zip" --expect "$VERSION" --receipt store-upload.json
+
+      - name: Summarize the upload
+        if: steps.config.outputs.configured == 'true'
+        run: |
+          {
+            echo "### Uploaded to the Chrome Web Store"
+            echo ""
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Version | $VERSION |"
+            echo "| SHA-256 | $SHA256 |"
+            echo "| crxVersion | $(jq -r .crxVersion store-upload.json) |"
+            echo "| uploadState | $(jq -r .uploadState store-upload.json) |"
+            echo ""
+            echo "The upload is a draft. Submit it for review separately."
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the receipt
+        if: steps.config.outputs.configured == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: store-upload
+          path: store-upload.json
+          if-no-files-found: error

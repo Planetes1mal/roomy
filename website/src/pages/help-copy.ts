@@ -23,7 +23,7 @@ const en: HelpCopy = {
             'Changes save on their own and apply at once to every open tab of that site. Each site keeps its own settings. Whether they follow you to other computers depends on Chrome’s sync settings.'
         ] },
         { id: 'width', title: 'Conversation width', figure: 'width', body: [
-            'Drag the slider, type a number over the current width, or click one of the width shortcuts. Choose **px** for a fixed width on a large screen, or **%** for a share of the window that follows its size. Switching between px and % resets the width to that unit’s default, 1000 px or 70%.',
+            'Drag the slider, type a number over the current width, or click one of the width shortcuts. Choose **px** for a fixed width on a large screen, or **%** for a share of the window that follows its size. Switching between px and % brings back the width you last used in that unit on this site. A unit you haven’t used yet starts at 1000 px or 70%.',
             '**Original** gives the site its own width back. Your text size and spacing stay as you set them.',
             '**Edit shortcuts** opens the settings page, where you change the shortcut widths and the slider range.',
             'In Google AI Mode, Roomy widens the answer and the follow-up box together and leaves room for the source links. Only the width can be changed there. Ordinary Google Search and Chrome’s new tab page keep their own layout.'
@@ -31,7 +31,8 @@ const en: HelpCopy = {
         { id: 'text', title: 'Text size and spacing', figure: 'text', body: [
             'Under **Text size**, click 100%, 110%, 125% or 140%, or use the minus and plus buttons to move in steps of 5%. Message text can go from 75% to 200% of the site’s size. The site’s menus and message box keep their own size.',
             '**Line and paragraph spacing** has three steps. **Original** is the site’s own spacing, then come **Compact** and **Tighter**. **Custom** lets you set **Line height** and **Paragraph spacing** separately.',
-            'Text size and spacing work on Gemini, ChatGPT, Claude and DeepSeek.'
+            'Spacing changes ordinary text only. Code blocks, tables and formulas keep the site’s own spacing.',
+            'Text size and spacing work on Gemini, ChatGPT, Claude, DeepSeek and Grok.'
         ] },
         { id: 'timeline', title: 'Timeline', figure: 'timeline', body: [
             'On Gemini, ChatGPT, Claude, Grok and Gemini Notebook, the Timeline sits at the right edge of the page as a column of short marks, one for each question you asked. Point at it and it opens into a list with the first line of every question; the one you are reading is highlighted, and a paperclip marks questions with attachments. Click a question to jump there.',
@@ -42,8 +43,8 @@ const en: HelpCopy = {
             'Click **Settings** at the bottom of the popup. The settings page lists the seven sites, then **General** and **Diagnostics**. Each site has its own:',
             { list: [
                 '**Timeline**, on the sites that have one.',
-                '**My messages use the full width**: your own messages get as wide as the answers. On Gemini, ChatGPT, Claude and DeepSeek.',
-                '**Wrap long code lines**: long lines in code blocks wrap instead of scrolling sideways. Only on Gemini, because the other sites have their own wrap buttons.',
+                '**My messages use the full width**: your own messages get as wide as the answers. On Gemini, ChatGPT, Claude, DeepSeek and Grok.',
+                '**Wrap long code lines**: long lines in code blocks wrap instead of scrolling sideways. Only on Gemini. On ChatGPT, use the wrap button on each code block. DeepSeek wraps long lines by itself, and on Claude they scroll inside the block.',
                 '**Width shortcuts and slider range**: the five shortcut widths and the two ends of the slider, for pixels and for percent of the window. If you narrow the range, a width outside it moves inside.'
             ] },
             '**General** sets the **Language** of Roomy’s own menus. It starts as **Same as Chrome**.',
@@ -57,7 +58,11 @@ const en: HelpCopy = {
             { ordered: true, list: [
                 'Check that the tab is on one of the seven sites and that Roomy is on there. Web apps installed from Chrome use the same pages and work too. Desktop apps and the Gemini panel built into Chrome are not supported.',
                 'After you install or update Roomy, reload the page once. If the popup says the tab still runs an older Roomy, click **Reload tab**.',
-                'If the popup says Roomy doesn’t recognise the layout, the page keeps its original width. The site has probably changed its page, so click **Report a problem** and tell us.'
+                'If the popup says Roomy doesn’t recognise the layout, the page keeps its original width. The site has probably changed its page, so click **Report a problem** and tell us.',
+                'If the popup says Roomy doesn’t change this page, open a conversation. Pages without one, such as the site’s settings, keep their own layout.',
+                'In a narrow window, two large widths can look the same, because the conversation already fills the space it has. Widen the window or close the site’s sidebar to give it more room. A table wider than the conversation still scrolls sideways.',
+                'Roomy leaves side panels in the site’s own layout. These are Canvas and Deep Research reports on Gemini, Canvas on ChatGPT, and the Artifacts panel on Claude. While a panel is open, the conversation uses your width within the space beside it.',
+                'If another extension, theme or user style also changes the page layout, turn it off for a moment and check again. If the problem goes away, name that tool when you report it.'
             ] }
         ] },
         { id: 'report', title: 'Report a problem', figure: 'report', body: [
@@ -86,7 +91,7 @@ const zh: HelpCopy = {
             '改动会自动保存，并立即应用到这个网站已经打开的所有标签页。每个网站的设置互不影响。设置会不会同步到你的其他电脑，取决于 Chrome 的同步设置。'
         ] },
         { id: 'width', title: '对话宽度', figure: 'width', body: [
-            '拖动滑杆、直接改写宽度数字，或者点一个常用宽度都可以。大屏幕可以用 **px** 定一个固定宽度，窗口大小常变就用 **%**，宽度会跟着窗口走。在 px 和 % 之间切换时，宽度会回到该单位的默认值：1000 px 或 70%。',
+            '拖动滑杆、直接改写宽度数字，或者点一个常用宽度都可以。大屏幕可以用 **px** 定一个固定宽度，窗口大小常变就用 **%**，宽度会跟着窗口走。在 px 和 % 之间切换时，宽度会回到你在这个网站上最后一次用该单位时的数值。还没用过的单位从 1000 px 或 70% 开始。',
             '点 **原样** 就回到网站原来的宽度，字号和间距不受影响。',
             '点 **修改常用宽度** 会打开设置页，在那里改常用宽度的数值和滑杆的范围。',
             '在 Google AI Mode 里，Roomy 会把回答和追问框一起加宽，并给右侧的来源链接留出位置，但只能调宽度。普通的 Google 搜索和 Chrome 新标签页保持原样。'
@@ -94,7 +99,8 @@ const zh: HelpCopy = {
         { id: 'text', title: '字号与间距', figure: 'text', body: [
             '在 **字号** 里点 100%、110%、125% 或 140%，也可以用减号和加号按钮，每次调 5%。消息文字可以调到网站原字号的 75% 到 200%，网站的菜单和输入框保持原来的字号。',
             '**行距和段距** 有三档：**原样** 是网站自己的间距，往下是 **紧凑** 和 **更紧凑**。选 **自定义** 可以分别设置 **行高** 和 **段距**。',
-            '字号和间距可以在 Gemini、ChatGPT、Claude 和 DeepSeek 上调整。'
+            '间距只调整普通文字。代码块、表格和公式保持网站原来的间距。',
+            '字号和间距可以在 Gemini、ChatGPT、Claude、DeepSeek 和 Grok 上调整。'
         ] },
         { id: 'timeline', title: '时间线', figure: 'timeline', body: [
             '在 Gemini、ChatGPT、Claude、Grok 和 Gemini Notebook 上，页面右边有一列短横线，你问过的每个问题对应一条。鼠标移上去，它会展开成一个列表，每行是问题的第一行，正在看的问题会高亮，带附件的问题前面有回形针。点一下就跳过去。',
@@ -105,8 +111,8 @@ const zh: HelpCopy = {
             '点弹窗底部的 **设置** 就会打开设置页。左边列出 7 个网站，下面是 **通用** 和 **诊断**。每个网站各有：',
             { list: [
                 '**时间线**：只在有时间线的网站上。',
-                '**我的消息占满宽度**：你发的消息和回答一样宽。适用于 Gemini、ChatGPT、Claude 和 DeepSeek。',
-                '**长代码自动换行**：代码块里的长行自动换行，不用左右拖动。只在 Gemini 上有，其他网站的代码块有自己的换行按钮。',
+                '**我的消息占满宽度**：你发的消息和回答一样宽。适用于 Gemini、ChatGPT、Claude、DeepSeek 和 Grok。',
+                '**长代码自动换行**：代码块里的长行自动换行，不用左右拖动。只在 Gemini 上有。在 ChatGPT 上，用每个代码块自带的换行按钮。DeepSeek 会自己给长行换行，Claude 的长行则要在代码块里左右拖动。',
                 '**常用宽度和滑杆范围**：5 个常用宽度和滑杆两端的数值，像素和窗口百分比各一套。范围改小以后，超出范围的宽度会自动收进来。'
             ] },
             '在 **通用** 里可以设置 Roomy 自己的 **界面语言**，默认是 **跟随 Chrome**。',
@@ -120,7 +126,11 @@ const zh: HelpCopy = {
             { ordered: true, list: [
                 '确认当前标签页是这 7 个网站之一，并且 Roomy 在这个网站上是打开的。通过 Chrome 安装的网页应用用的是同样的网页，也能用。桌面客户端和 Chrome 内置的 Gemini 面板不支持。',
                 '安装或更新 Roomy 以后，把页面刷新一次。如果弹窗提示这个标签页还在运行旧版 Roomy，点 **刷新标签页**。',
-                '如果弹窗提示 Roomy 还不认识页面布局，页面会保持原来的宽度。这通常是网站改了页面，请点 **报告问题** 告诉我们。'
+                '如果弹窗提示 Roomy 还不认识页面布局，页面会保持原来的宽度。这通常是网站改了页面，请点 **报告问题** 告诉我们。',
+                '如果弹窗提示 Roomy 不调整这个页面，请打开一段对话。没有对话的页面，比如网站的设置页，会保持原来的排版。',
+                '窗口较窄时，两个较大的宽度看起来可能一样，因为对话已经占满了能用的空间。把窗口拉宽，或者收起网站的侧边栏，对话就有更多空间。比对话还宽的表格，仍然要左右滚动才能看全。',
+                'Roomy 不改动侧边面板，它们保持网站自己的排版。这包括 Gemini 的 Canvas 和 Deep Research 报告、ChatGPT 的 Canvas，以及 Claude 的 Artifacts 面板。面板打开时，对话在面板旁边剩下的空间里，尽量按你设的宽度显示。',
+                '如果另一个扩展、主题或用户样式也在改网页排版，先暂时关掉它再看一次。问题消失的话，反馈时请写上是哪一个。'
             ] }
         ] },
         { id: 'report', title: '反馈问题', figure: 'report', body: [
@@ -149,7 +159,7 @@ const zhTW: HelpCopy = {
             '變更會自動儲存，並立即套用到這個網站所有已開啟的分頁。每個網站的設定各自獨立。設定會不會同步到你的其他電腦，取決於 Chrome 的同步處理設定。'
         ] },
         { id: 'width', title: '對話寬度', figure: 'width', body: [
-            '拖曳滑桿、直接改寫寬度數字，或點選一個寬度快捷值都可以。大螢幕可以用 **px** 設定固定寬度，視窗大小常變就用 **%**，寬度會跟著視窗調整。在 px 和 % 之間切換時，寬度會回到該單位的預設值：1000 px 或 70%。',
+            '拖曳滑桿、直接改寫寬度數字，或點選一個寬度快捷值都可以。大螢幕可以用 **px** 設定固定寬度，視窗大小常變就用 **%**，寬度會跟著視窗調整。在 px 和 % 之間切換時，寬度會回到你在這個網站上最後一次使用該單位時的數值。尚未用過的單位會從 1000 px 或 70% 開始。',
             '點 **原樣** 就會恢復網站原始寬度，字型大小和間距仍維持你的設定。',
             '點 **編輯快捷值** 會開啟設定頁面，你可以在那裡修改寬度快捷值和滑桿範圍。',
             '在 Google AI Mode 中，Roomy 會把回答和追問框一起加寬，並為右側的來源連結保留空間，但只能調整寬度。一般的 Google 搜尋和 Chrome 新分頁則維持原本的版面。'
@@ -157,7 +167,8 @@ const zhTW: HelpCopy = {
         { id: 'text', title: '字型大小與間距', figure: 'text', body: [
             '在 **字型大小** 下點選 100%、110%、125% 或 140%，也可以用減號和加號按鈕，每次調整 5%。訊息文字可以設為網站原始大小的 75% 到 200%，網站的選單和輸入框則維持原本的大小。',
             '**行距與段距** 有三段：**原樣** 是網站本身的間距，接著是 **緊湊** 和 **更緊湊**。選擇 **自訂** 就能分別設定 **行高** 和 **段落間距**。',
-            '字型大小與間距適用於 Gemini、ChatGPT、Claude 和 DeepSeek。'
+            '間距只調整一般文字。程式碼區塊、表格和公式維持網站原本的間距。',
+            '字型大小與間距適用於 Gemini、ChatGPT、Claude、DeepSeek 和 Grok。'
         ] },
         { id: 'timeline', title: '時間軸', figure: 'timeline', body: [
             '在 Gemini、ChatGPT、Claude、Grok 和 Gemini Notebook 上，頁面右側有一列短橫線，你問過的每個問題對應一條。把滑鼠移上去，它會展開成一份清單，每行是問題的第一行，正在閱讀的問題會醒目標示，附有檔案的問題前面有迴紋針。點一下就會跳到那裡。',
@@ -168,8 +179,8 @@ const zhTW: HelpCopy = {
             '點選彈出視窗底部的 **設定** 就會開啟設定頁面。頁面左側列出七個網站，下方是 **一般** 和 **診斷**。每個網站各有：',
             { list: [
                 '**時間軸**：只在有時間軸的網站上。',
-                '**我的訊息使用完整寬度**：你送出的訊息和回答一樣寬。適用於 Gemini、ChatGPT、Claude 和 DeepSeek。',
-                '**程式碼長行自動換行**：程式碼區塊中的長行會自動換行，不必左右捲動。只有 Gemini 有這個選項，因為其他網站的程式碼區塊有自己的換行按鈕。',
+                '**我的訊息使用完整寬度**：你送出的訊息和回答一樣寬。適用於 Gemini、ChatGPT、Claude、DeepSeek 和 Grok。',
+                '**程式碼長行自動換行**：程式碼區塊中的長行會自動換行，不必左右捲動。只有 Gemini 有這個選項。在 ChatGPT 上，請使用每個程式碼區塊上的換行按鈕。DeepSeek 會自行替長行換行，Claude 的長行則會在程式碼區塊內左右捲動。',
                 '**寬度快捷值與滑桿範圍**：五個寬度快捷值和滑桿兩端的數值，像素和視窗百分比各一組。縮小範圍後，超出範圍的寬度會自動移到範圍內。'
             ] },
             '在 **一般** 中可以設定 Roomy 本身選單的 **介面語言**，預設為 **跟隨 Chrome**。',
@@ -183,7 +194,11 @@ const zhTW: HelpCopy = {
             { ordered: true, list: [
                 '確認目前分頁是這七個網站之一，而且 Roomy 在這個網站上是開啟的。從 Chrome 安裝的網頁應用程式使用同樣的網頁，也能使用。桌面版應用程式和 Chrome 內建的 Gemini 面板不支援。',
                 '安裝或更新 Roomy 後，請重新載入頁面一次。如果彈出視窗顯示這個分頁仍在執行舊版 Roomy，請點選 **重新載入分頁**。',
-                '如果彈出視窗顯示 Roomy 無法辨識頁面版面，頁面會維持原始寬度。這通常表示網站改版了，請點選 **回報問題** 告訴我們。'
+                '如果彈出視窗顯示 Roomy 無法辨識頁面版面，頁面會維持原始寬度。這通常表示網站改版了，請點選 **回報問題** 告訴我們。',
+                '如果彈出視窗顯示 Roomy 不會調整這個頁面，請開啟一段對話。沒有對話的頁面，例如網站的設定頁面，會維持原本的版面。',
+                '視窗較窄時，兩個較大的寬度看起來可能一樣，因為對話已經佔滿可用的空間。加寬視窗或收起網站的側邊欄，對話就有更多空間。比對話還寬的表格仍然需要左右捲動才能看完整。',
+                'Roomy 不會改動側邊面板，面板維持網站本身的版面。這包括 Gemini 的 Canvas 和 Deep Research 報告、ChatGPT 的 Canvas，以及 Claude 的 Artifacts 面板。面板開啟時，對話會在旁邊剩下的空間裡，盡量依照你設定的寬度顯示。',
+                '如果其他擴充功能、主題或使用者樣式也會改變網頁版面，請先暫時關閉它再檢查一次。如果問題消失了，回報時請寫明是哪一個。'
             ] }
         ] },
         { id: 'report', title: '回報問題', figure: 'report', body: [

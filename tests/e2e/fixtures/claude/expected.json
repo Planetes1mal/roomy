@@ -23,5 +23,16 @@
     },
     "widthOwners": [
         "chat-column"
-    ]
+    ],
+    "optionalSelectors": {
+        "scroll": "The adapter falls back to the nearest scrolling ancestor.",
+        "chatColumn": "Shared pages have no chat column; the transcript's parent becomes the width frame.",
+        "footer": "Only bounds the Timeline; the composer widens with the chat column.",
+        "turn": "Timeline keys only.",
+        "userMessage": "Reading and Timeline only.",
+        "assistantMessage": "Reading only, through assistantBody.",
+        "assistantBody": "Reading only.",
+        "messageActions": "Reading exclusions only.",
+        "editor": "Only the new-chat page uses it; a conversation is found through its transcript."
+    }
 }

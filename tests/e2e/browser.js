@@ -94,6 +94,11 @@ async function withChrome({ extension, args = [], screenshots }, check) {
                     await send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, modifiers }, sessionId);
                 }
             }
+            async function selectAll() {
+                const modifiers = process.platform === 'darwin' ? 4 : 2;
+                await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, modifiers, commands: ['selectAll'] }, sessionId);
+                await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', windowsVirtualKeyCode: 65, modifiers }, sessionId);
+            }
             async function type(text) {
                 await send('Input.insertText', { text }, sessionId);
             }
@@ -126,7 +131,7 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             async function close() {
                 await send('Target.closeTarget', { targetId }).catch(() => {});
             }
-            return { sessionId, evaluate, ready, click, key, type, drag, theme, capture, resize, close, get scheme() { return scheme; } };
+            return { sessionId, evaluate, ready, click, key, selectAll, type, drag, theme, capture, resize, close, get scheme() { return scheme; } };
         }
         await check({ id, send, open });
     } finally {

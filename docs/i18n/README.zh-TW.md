@@ -5,21 +5,18 @@
 Roomy 是一款 Chrome 擴充功能，可以加寬 AI 聊天網站的對話區，並調整字型大小和間距，每個網站的設定分開儲存。它的舊名是 Wider Gemini。
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-安裝-4285F4)](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=zh-tw)
-[![GitHub Release 4.0.0](https://img.shields.io/badge/release-v4.0.0-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.0)
+[![GitHub Release 4.0.1](https://img.shields.io/badge/release-v4.0.1-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.1)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
 ![Roomy 加寬前後的同一段 ChatGPT 對話](../images/hero.zh-TW.png)
 
 ## 功能
 
-- **對話寬度**：以像素或視窗百分比設定寬度。可以拖曳滑桿、直接輸入數值，或點選 5 個寬度快捷值之一。選擇 **原樣** 時，網站維持自己的寬度。
-- **字型大小和間距**：訊息字型大小可在 75% 到 200% 之間調整，標題、程式碼和表格會跟著一起縮放。間距可以選擇 **緊湊** 或 **更緊湊**，也可以選擇 **自訂**，分別設定行高和段距。
+- **對話寬度**：以像素或視窗百分比設定寬度。可以拖曳滑桿、直接輸入數值，或點選 5 個寬度快捷值之一。選擇 **原樣** 時，網站維持自己的寬度。在設定頁中，還可以讓自己傳送的訊息也使用完整的對話寬度。
+- **字型大小和間距**：訊息字型大小可在 75% 到 200% 之間調整，標題、程式碼和表格會跟著一起縮放。間距可以選擇 **緊湊** 或 **更緊湊**，也可以選擇 **自訂**，分別設定行高和段距。字型大小和間距維持預設值時，網站原本的文字版面不會改變。在 Gemini 上，設定頁還可以讓程式碼長行自動換行。
 - **時間軸**：頁面右側的時間軸會為你傳送的每則訊息放一個標記。滑鼠移到標記上可以預覽該則訊息，點一下就會跳過去。標記也支援鍵盤操作。
-- **每個網站各自設定**：寬度、寬度快捷值、滑桿範圍和閱讀設定，每個網站各存一份。彈出視窗頂端的開關（例如 **在 Gemini 啟用 Roomy**）可以只在單一網站關閉 Roomy，頁面會回到原本的版面。設定會保留，重新開啟後就會恢復。
-
-在設定頁中，你還可以讓自己傳送的訊息也使用完整的對話寬度、在 Gemini 上讓程式碼長行自動換行，以及把外觀設為淺色、深色或跟隨系統。彈出視窗和設定頁支援英文、簡體中文、繁體中文、日文、韓文和西班牙文。
-
-字型大小和間距維持預設值時，網站原本的文字版面不會改變。
+- **每個網站各自設定**：寬度、寬度快捷值、滑桿範圍和閱讀設定，每個網站各存一份。彈出視窗頂端的開關（例如 **在 Gemini 啟用 Roomy**）可以只在單一網站關閉 Roomy，頁面會回到原本的版面。設定會保留，重新啟用後就會恢復。
+- **外觀和語言**：在設定頁中可以把外觀設為淺色、深色或跟隨系統。彈出視窗和設定頁支援英文、簡體中文、繁體中文、日文、韓文和西班牙文。
 
 ## 支援的網站
 
@@ -41,14 +38,14 @@ Roomy 調整的是這些網站在 Chrome 分頁中的網頁，透過 Chrome 安�
 
 到 [Chrome 線上應用程式商店](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=zh-tw)安裝 Roomy。如果你已經安裝了 Wider Gemini，Chrome 會自動將它更新為 Roomy，並保留你的設定。
 
-GitHub 上的最新版本是 4.0.0。Chrome 線上應用程式商店的更新時間可能與 GitHub 不同。
+GitHub 上的最新版本是 4.0.1。Chrome 線上應用程式商店的更新時間可能與 GitHub 不同。
 
 <details>
 <summary>手動安裝 GitHub 發佈的 ZIP</summary>
 
 1. 到 [GitHub Releases](https://github.com/Planetes1mal/roomy/releases) 下載最新正式版的 `roomy-*.zip`。
 2. 解壓縮到一個會長期保留的資料夾，確認裡面有 `manifest.json`。
-3. 開啟 `chrome://extensions/`，開啟 **開發人員模式**。
+3. 開啟 `chrome://extensions/`，啟用 **開發人員模式**。
 4. 點選 **載入未封裝項目**，選取解壓縮後的資料夾。
 
 手動安裝的版本不會自動更新。要更新時，請用新版本的檔案取代舊檔案，再重新載入擴充功能。
@@ -79,18 +76,7 @@ Roomy 只會在你允許的網站上讀取和調整網頁。Gemini 的存取權�
 
 ## 從原始碼建置
 
-需要 Node.js 24 或以上版本。
-
-```sh
-git clone https://github.com/Planetes1mal/roomy.git
-cd roomy
-npm ci
-npm run build
-```
-
-建置結果位於 `dist/`。開啟 `chrome://extensions/`，開啟 **開發人員模式**，點選 **載入未封裝項目**，選取 `dist` 資料夾。
-
-執行 `npm run dev` 後，每次修改程式碼都會自動重新建置。接著重新載入擴充功能，再重新整理網站的分頁。
+建置 Roomy 並在 Chrome 中載入的步驟，請參閱 CONTRIBUTING.md 的 [Run the extension](../../CONTRIBUTING.md#run-the-extension)（英文）。
 
 ## 參與貢獻
 
@@ -108,5 +94,6 @@ Roomy 採用 [MIT 授權條款](../../LICENSE)。
 | --- | --- | --- |
 | Funnel Sans 和 Funnel Display | 彈出視窗和設定頁的文字 | [`fonts/OFL-Funnel.txt`](../../fonts/OFL-Funnel.txt) |
 | Noto Sans SC，只保留介面用到的漢字 | 彈出視窗和設定頁的簡體中文 | [`fonts/OFL-NotoSansSC.txt`](../../fonts/OFL-NotoSansSC.txt) |
+| Noto Sans TC，只保留介面用到的漢字 | 彈出視窗和設定頁的繁體中文 | [`fonts/OFL-NotoSansTC.txt`](../../fonts/OFL-NotoSansTC.txt) |
 
 `website/` 中的官網使用 MIT、ISC 和 Apache-2.0 授權的 npm 套件，其中包括 [Lucide](https://lucide.dev/) 圖示；也使用 Funnel、Noto Sans SC、Noto Sans TC、霞鶩文楷和霞鶩文楷 TC 字型，皆為 OFL 1.1。

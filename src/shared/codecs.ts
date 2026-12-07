@@ -37,7 +37,7 @@ export const CHATGPT_WIDTH_KEY = SITE_WIDTH_KEYS.chatgpt;
 export const CHATGPT_READING_KEY = SITE_READING_KEYS.chatgpt;
 export const CHATGPT_INTRO_KEY = SITE_INTRO_KEYS.chatgpt;
 export const SITE_MATCHES = Object.fromEntries(SITES.map(site => [site.id, [...site.matches]]));
-const GEMINI_WIDTH_KEYS = ['widthEnabled', 'chatWidth', 'chatWidthSetting', 'widthMin', 'widthMax',
+const GEMINI_WIDTH_KEYS = ['widthEnabled', 'chatWidth', 'chatWidthSetting', 'lastWidthByUnit', 'widthMin', 'widthMax',
     'widthPercentMin', 'widthPercentMax', 'presetsByUnit', 'presets'];
 const RANGE_KEYS = ['widthMin', 'widthMax', 'widthPercentMin', 'widthPercentMax'];
 

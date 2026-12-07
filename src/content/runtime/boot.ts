@@ -181,7 +181,8 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
             });
             const insets = insetsOf(surface);
             rail.read({ turns: turnsOf(adapter, rules, surface), scrollRoot: surface.scroll, bounds: railBounds(reads, surface, insets),
-                scrollInset: insets.scrollInset, container: surface.container, contentRight: contentRight(reads, rules, surface.column) },
+                scrollInset: insets.scrollInset, container: surface.container, contentRight: contentRight(reads, rules, surface.column),
+                lead: surface.lead, historyPage: surface.historyPage },
             reads);
             return { rail: { kind: 'paint' }, effects };
         },

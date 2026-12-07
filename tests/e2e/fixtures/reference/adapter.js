@@ -27,6 +27,8 @@ export default defineAdapter({
             root: column,
             scroll: column.closest(selectors.scroll) || column.parentElement,
             footer: composer ? composer.closest(selectors.footer) : null,
+            lead: column.querySelector(':scope > [data-lead]'),
+            historyPage: Number(column.dataset.historyPage) || null,
             width: owners(...(composer ? [column, composer] : [column]).map(element => ({ element, strategy: 'maxWidth' })))
         });
     },

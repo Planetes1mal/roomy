@@ -35,8 +35,8 @@
     --font-display: "Funnel Display", "Roomy Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
 }
 :lang(zh-TW) {
-    --font-body: "Funnel Sans", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif;
-    --font-display: "Funnel Display", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif;
+    --font-body: "Funnel Sans", "Roomy Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif;
+    --font-display: "Funnel Display", "Roomy Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif;
 }
 :lang(ja) {
     --font-body: "Funnel Sans", "Hiragino Sans", "Yu Gothic UI", "Meiryo UI", "Meiryo", sans-serif;

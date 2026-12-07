@@ -121,7 +121,7 @@ export function build(): string[] {
     return files.map(file => file.replaceAll('\\', '/')).sort();
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
     const started = performance.now();
     const files = build();
     console.log(`Built ${files.length} files into dist/ in ${Math.round(performance.now() - started)} ms`);

@@ -15,6 +15,15 @@ module.exports = {
         await reading({ messageFontSize:100, userFullWidth:false });
         await width({ widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } });
         out.wide = await layout();
+        const follow = document.createElement('div');
+        follow.className = 'grok-follow';
+        follow.innerHTML = '<div class="grok-follow-frame" data-probe="follow-frame"><div data-slot="follow-up-suggestions" role="toolbar">' +
+            '<div><button type="button" data-follow-up-index="0">Ask more</button></div></div></div>';
+        probe('dock').after(follow);
+        await wait();
+        out.follow = { left:rect('follow-frame').left - rect('composer').left, right:rect('follow-frame').right - rect('composer').right };
+        follow.remove();
+        await wait();
         q('#right-pane').hidden = false;
         out.pane = await layout();
         q('#right-pane').hidden = true;
@@ -62,6 +71,8 @@ module.exports = {
         assert.deepStrictEqual([out.wide.kind, out.wide.status, out.wide.rail], ['chat', 'active', 1]);
         near(out.wide.row, 1034, 'a turn row is the text width plus its 17 px side padding');
         near(out.wide.composer, out.wide.row, 'the composer keeps the width of the turn rows');
+        assert.ok(Math.abs(out.follow.left) <= 1 && Math.abs(out.follow.right) <= 1,
+            `follow-up suggestions that appear after an answer line up with the composer: ${JSON.stringify(out.follow)}`);
         near(out.pane.main, out.wide.main * 0.4, `the right pane takes 60% of the content area: ${JSON.stringify(out.pane)}`);
         assert.deepStrictEqual([out.pane.kind, out.pane.status, out.pane.rail], ['chat', 'active', 1], `the right pane keeps the conversation: ${JSON.stringify(out.pane)}`);
         assert.ok(out.pane.row <= out.pane.main - 48 + 0.5 && Math.abs(out.pane.rowLeft - out.pane.rowRight) <= 1,

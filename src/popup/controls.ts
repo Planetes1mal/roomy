@@ -1,5 +1,5 @@
 import type { SiteSettings } from '../shared/codecs.ts';
-import { DEFAULTS, FONT_SIZE_RANGE, getRangeForUnit, type Stored, type Unit } from '../shared/settings.ts';
+import { FONT_SIZE_RANGE, getRangeForUnit, switchWidthUnit, type Stored, type Unit } from '../shared/settings.ts';
 import { FONT_STEPS, SPACING_STEPS, spacingStep, widthChoice, type SpacingStep, type WidthChoice } from '../ui/model.ts';
 import { choiceGroup, h, icon, uid } from '../ui/dom.ts';
 import { fill, t } from '../ui/i18n.ts';
@@ -7,7 +7,6 @@ import { fill, t } from '../ui/i18n.ts';
 export type Edit = (edit: Stored) => void;
 export interface Control { el: HTMLElement; update(settings: SiteSettings): void }
 
-const PERCENT_DEFAULT = 70;
 const unitText = (unit: Unit) => unit === 'px' ? 'px' : '%';
 const widthText = (value: number, unit: Unit) => unit === 'px' ? `${value} px` : `${value}%`;
 
@@ -43,11 +42,7 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
     });
     const unitLabel = h('span', { class: 'figure__unit', 'aria-hidden': 'true' });
     const original = h('p', { class: 'figure figure__off' }, t('nativeWidth'));
-    const units = choiceGroup<Unit>('units', 'units__item', { 'aria-label': t('unit') }, unit => {
-        const current = settings!;
-        if (current.chatWidthSetting.unit === unit) edit({ widthEnabled: true });
-        else edit({ widthEnabled: true, chatWidthSetting: { unit, value: unit === 'px' ? DEFAULTS.chatWidthSetting.value : PERCENT_DEFAULT } });
-    });
+    const units = choiceGroup<Unit>('units', 'units__item', { 'aria-label': t('unit') }, unit => edit({ widthEnabled: true, ...switchWidthUnit(settings!, unit) }));
     units.update(null, [{ value: 'px', label: 'px' }, { value: 'percent', label: '%' }]);
     const error = h('p', { class: 'fielderror', id: errorId, role: 'alert', hidden: true });
     const range = slider(t('widthLabel'), value => edit({ chatWidthSetting: { value, unit: settings!.chatWidthSetting.unit } }));

@@ -4,6 +4,27 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## 4.0.1 (2026-12-07)
+
+### Timeline
+
+- The Timeline uses the system font on every site. On Gemini it showed a serif font.
+- The Timeline stays beside the conversation when Gemini slides the conversation into place, for example after you switch back to a chat with a Deep Research report. Before, it could stop in the middle of the page.
+- The first Tab now lands on the current question. To reach the earlier-messages button, press the Up arrow on the first question.
+- The earlier-messages button shows only when there may be earlier messages to load. Before, it also showed in short conversations, such as one with three questions.
+
+### Popup
+
+- Switching between px and % brings back the width you last used in that unit, on each site. Before, it went back to the default width.
+- Traditional Chinese in the popup and settings page uses a bundled Noto Sans TC, as Simplified Chinese uses Noto Sans SC. Medium-weight labels now show in medium weight.
+
+### Sites
+
+- Gemini Task mode: the thinking steps and the **Done** row widen with the answer and line up with its text and the buttons below it.
+- Gemini: tables in answers widen with the text and line up with both of its edges. Before, they kept their original width in the middle of the column.
+- Gemini Deep Research: the report panel keeps its own layout. Before, with the Timeline on, the report beside the conversation shrank to about half its width.
+- Grok: the follow-up suggestions that appear after an answer line up with the widened composer. Before, they stayed where the narrow composer ended.
+
 ## 4.0.0 (2026-12-05)
 
 ### Popup and settings page

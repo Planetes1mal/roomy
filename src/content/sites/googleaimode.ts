@@ -9,6 +9,7 @@ export const selectors = {
     turn: '[data-scope-id][data-mlbl]',
     answer: '.pWvJNd .mZJni',
     composer: '.t0ITR:has(textarea)',
+    editor: 'textarea',
     dock: '.y4VEUd',
     sources: '.oRipZb',
     shell: '.e9EfHf',
@@ -198,7 +199,8 @@ export default defineAdapter({
         const found = dock?.parentElement ?? findVisible(reads, selectors.grid, document, node => node.querySelector(content) !== null);
         if (!found) return NOT_APPLICABLE;
         const turn = found.querySelector(selectors.turn);
-        if (turn && !found.querySelector(content)) return UNKNOWN;
+        if (turn ? !found.querySelector(content) : found.querySelector(selectors.answer)) return UNKNOWN;
+        if (!composer && findVisible(reads, selectors.editor, found)) return UNKNOWN;
         const native = found.getAttribute('data-artifact-opened') !== 'false' || reads.computed(found, 'column-gap') !== '20px' ||
             !reads.computed(found, '--rhs-width').trim() || !reads.computed(found, '--rhs-margin').trim() ||
             reads.computed(found, 'grid-template-columns').split(' ').length !== TRACKS ||
@@ -209,7 +211,7 @@ export default defineAdapter({
     watch: {
         timing: 'beforePaint',
         markers: [selectors.grid, selectors.turn, '.mZJni', '.t0ITR', selectors.dock,
-            'textarea', selectors.question, '.xEFZqe', selectors.tabs, selectors.sidebar].join(', '),
+            selectors.editor, selectors.question, '.xEFZqe', selectors.tabs, selectors.sidebar].join(', '),
         attributes: ['data-artifact-opened', 'data-mlbl', 'aria-hidden']
     },
     effects: [motion]

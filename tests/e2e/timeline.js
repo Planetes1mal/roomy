@@ -28,13 +28,13 @@
     const ask = i => i === 3 ? 'Compare these two drafts\nand list what changed in the second one'
         : i === 5 ? '' : `Question ${i + 1}: ${['how wide should a reading column be', 'which colour pairs pass contrast', 'why does the line height matter'][i % 3]}`;
     const files = i => i === 2 ? ['notes.pdf', 'budget.xlsx'] : i === 5 ? ['diagram.png'] : [];
-    function page(count, { dark = false, answer = 520 } = {}) {
+    function page(count, { dark = false, answer = 520, font = 'sans-serif', unloaded = 0, lead = false, historyPage = 0 } = {}) {
         const turns = Array.from({ length: count }, (_, i) => `
             <div data-role="user" data-turn-key="t${i}"><div class="bubble">${files(i).map(name => `<span class="file">${name}</span>`).join('')}<span class="ask">${ask(i)}</span></div></div>
             <div data-role="assistant"><div class="markdown"><p style="min-height:${answer}px">Answer ${i + 1}.</p></div></div>`).join('');
         return `<!doctype html><html><head><meta charset="utf-8"><style>
             *, ::before, ::after { box-sizing: border-box; }
-            body { margin: 0; font: 16px/26px sans-serif; color: ${dark ? 'rgb(236, 236, 236)' : 'rgb(29, 32, 37)'}; background: ${dark ? 'rgb(24, 24, 27)' : '#ffffff'}; }
+            body { margin: 0; font: 16px/26px ${font}; color: ${dark ? 'rgb(236, 236, 236)' : 'rgb(29, 32, 37)'}; background: ${dark ? 'rgb(24, 24, 27)' : '#ffffff'}; }
             main { display: flex; flex-direction: column; height: 100vh; }
             .topbar { height: 56px; flex: none; }
             .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
@@ -47,7 +47,7 @@
             .markdown p { margin: 0 0 16px; }
         </style><style>${style}</style></head><body>
             <main><div class="topbar"><button id="before">Before</button></div>
-            <div class="scroll"><div class="column" data-conversation>${turns}</div></div>
+            <div class="scroll"><div class="column" data-conversation${historyPage ? ` data-history-page="${historyPage}"` : ''}>${unloaded ? `<div ${lead ? 'data-lead ' : ''}style="height:${unloaded}px"></div>` : ''}${turns}</div></div>
             <div class="composer-wrap"><div class="composer"><div contenteditable="true" aria-label="Message"></div></div></div></main>
             ${tag(`window.store = { referenceWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } };
                 window.chrome = { runtime: { id: 'timeline', onMessage: { addListener() {} } }, i18n: { getMessage: () => '' },
@@ -150,9 +150,8 @@
             await view.evaluate(`window.stateChanges = 0; new MutationObserver(r => { window.stateChanges += r.length; })
                 .observe(document.querySelector('.wg-nav'), { attributes: true, attributeFilter: ['data-state'] })`);
             const point = await view.tick(4);
-            await view.mouse('mouseMoved', point.x - 60, point.y);
-            await view.mouse('mouseMoved', point.x, point.y);
-            await view.mouse('mouseMoved', point.x + 40, point.y);
+            await Promise.all([view.mouse('mouseMoved', point.x - 60, point.y), view.mouse('mouseMoved', point.x, point.y),
+                view.mouse('mouseMoved', point.x + 40, point.y)]);
             await sleep(300);
             assert.deepStrictEqual([await view.state(), await view.evaluate('window.stateChanges')], ['closed', 0], 'a pointer crossing the rail leaves it closed');
             await view.mouse('mouseMoved', point.x, point.y);
@@ -269,6 +268,42 @@
             await view.evaluate(`document.activeElement.blur()`);
         });
 
+        await check('Tab skips the earlier-messages button; ArrowUp from the first question reaches it', async () => {
+            const tall = await tab('tab-older', page(8, { unloaded: 1200 }));
+            await tall.evaluate(`document.querySelector('.scroll').scrollTop = 2000`);
+            await sleep(300);
+            await tall.evaluate(`document.querySelector('[contenteditable]').focus()`);
+            await tall.key('Tab', 9);
+            await sleep(100);
+            const focus = () => tall.evaluate(`({ older: !document.querySelector('.wg-nav-older').hidden,
+                on: document.activeElement.classList.contains('wg-nav-older') ? 'older' : document.activeElement.closest('li')?.getAttribute('aria-posinset') ?? null })`);
+            const entered = await focus();
+            assert(entered.older, `fixture: the earlier-messages button shows away from the top: ${JSON.stringify(entered)}`);
+            assert(entered.on !== 'older' && entered.on !== null, `the first Tab lands on a question: ${JSON.stringify(entered)}`);
+            await tall.key('Home', 36);
+            await tall.key('ArrowUp', 38);
+            const up = await focus();
+            await tall.key('ArrowDown', 40);
+            const down = await focus();
+            assert.deepStrictEqual([up.on, down.on], ['older', '1'], 'ArrowUp from the first question, then ArrowDown');
+            await tall.close();
+        });
+
+        await check('the earlier-messages button shows only when content sits above the first known question', async () => {
+            const shown = async (name, options) => {
+                const view = await tab(name, page(6, options));
+                await view.evaluate(`document.querySelector('.scroll').scrollTop = 1500`);
+                await sleep(300);
+                const older = await view.evaluate(`!document.querySelector('.wg-nav-older').hidden`);
+                await view.close();
+                return older;
+            };
+            assert.deepStrictEqual([await shown('older-loaded', {}), await shown('older-unloaded', { unloaded: 1200 }),
+                await shown('older-lead', { unloaded: 1200, lead: true }), await shown('older-page', { historyPage: 6 })], [false, true, false, true],
+                'hidden when all six questions are loaded, shown when earlier content sits above them, hidden when that content is the page lead, ' +
+                'shown when a site that loads history in pages of six has six mounted');
+        });
+
         await check('reduced motion keeps only the fade', async () => {
             const transition = await view.evaluate(`getComputedStyle(document.querySelector('.wg-nav-surface')).transitionProperty`);
             assert.strictEqual(transition, 'opacity');
@@ -302,6 +337,29 @@
             }
             await dark.capture('timeline-open-dark', false);
             await dark.close();
+        });
+
+        await check('uses the system UI font when the host text is serif', async () => {
+            const serif = await tab('serif', page(8, { font: 'serif' }));
+            const out = await serif.evaluate(`[getComputedStyle(document.querySelector('.scroll')).fontFamily,
+                getComputedStyle(document.querySelector('.wg-nav-tick')).fontFamily]`);
+            assert.deepStrictEqual(out, ['serif', 'system-ui, sans-serif'], `host font, then Timeline font: ${JSON.stringify(out)}`);
+            await serif.close();
+        });
+
+        await check('ends at the pane edge after the page slides the conversation into place', async () => {
+            const slide = await tab('slide', page(8));
+            const out = await slide.evaluate(`new Promise(resolve => {
+                const edge = () => { const scroll = document.querySelector('.scroll');
+                    return scroll.getBoundingClientRect().left + scroll.clientLeft + scroll.clientWidth; };
+                const before = edge();
+                document.querySelector('main').animate([{ transform: 'translateX(-300px)' }, { transform: 'none' }], { duration: 600 });
+                document.querySelector('[data-role="assistant"]:last-of-type .markdown').append(document.createElement('p'));
+                setTimeout(() => resolve({ before, after: edge(), rail: document.querySelector('.wg-nav').getBoundingClientRect().right }), 900);
+            })`);
+            assert(Math.abs(out.before - out.after) <= 0.5, `fixture: the pane ends where it started: ${JSON.stringify(out)}`);
+            assert(Math.abs(out.rail - out.after) <= 1, `the rail's right edge meets the pane edge: ${JSON.stringify(out)}`);
+            await slide.close();
         });
 
         await check('500 questions: only visible rows render and nothing blocks the page', async () => {

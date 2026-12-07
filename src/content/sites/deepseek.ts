@@ -36,7 +36,7 @@ export default defineAdapter({
         if (column && list && scroll) {
             return chat({ root: column, scroll, pane: scroll, width: owners({ element: scroll, strategy: 'variable' }) });
         }
-        if (findVisible(reads, selectors.scroll)) return UNKNOWN;
+        if (column || findVisible(reads, selectors.scroll)) return UNKNOWN;
         const editor = findVisible(reads, selectors.editor);
         const owner = editor ? reads.native(() => widthOwner(reads, editor), null, 'width') : null;
         if (owner?.parentElement) {

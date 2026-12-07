@@ -53,6 +53,13 @@ export function checkRelease(root = repoRoot): { name: string; problems: string[
         expect(top === tops[0]?.top, `${file}: the first section "${top}" differs from CHANGELOG.md "${tops[0]?.top}"`);
     }
 
+    const checks = [...readText(root, 'docs/sites.md').matchAll(/^Latest live check: (\d{4}-\d{2}-\d{2})\.$/gm)].map(match => match[1] ?? '');
+    expect(checks.length === SITES.length, `docs/sites.md: ${checks.length} "Latest live check" lines for ${SITES.length} sites`);
+    if (tops[0]?.top !== 'Unreleased') {
+        const previous = [...readText(root, 'CHANGELOG.md').matchAll(/^## \S+ \((\d{4}-\d{2}-\d{2})\)$/gm)][1]?.[1];
+        for (const date of checks) expect(!previous || date >= previous, `docs/sites.md: a site was last checked live on ${date}, before the previous release (${previous})`);
+    }
+
     const hosts = [...manifest.host_permissions, ...manifest.optional_host_permissions].sort();
     const registryHosts = SITES.flatMap(site => site.matches).sort();
     expect(hosts.join(' ') === registryHosts.join(' '), `manifest.json hosts ${hosts.join(' ')} differ from the registry ${registryHosts.join(' ')}`);
@@ -80,12 +87,12 @@ export function checkRelease(root = repoRoot): { name: string; problems: string[
     return { name, problems };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
     const { name, problems } = checkRelease(resolve(process.argv[2] ?? repoRoot));
     if (problems.length) {
         console.log(`FAIL: ${problems.length} problem(s)\n- ${problems.join('\n- ')}`);
         process.exitCode = 1;
     } else {
-        console.log(`PASS: version ${name} and ${SITES.length} sites agree across manifest.json, ${READMES.length} READMEs, ${CHANGELOGS.length} changelogs, docs/PRIVACY.md and the issue template`);
+        console.log(`PASS: version ${name} and ${SITES.length} sites agree across manifest.json, ${READMES.length} READMEs, ${CHANGELOGS.length} changelogs, docs/PRIVACY.md, docs/sites.md and the issue template`);
     }
 }

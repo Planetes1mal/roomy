@@ -143,3 +143,5 @@ module.exports.check = function (out, expected, { assert, near }) {
 };
 
 module.exports.runMotion = require('./motion.cjs');
+
+module.exports.brokenSetup = `document.body.append(document.querySelector('template').content.cloneNode(true));`;

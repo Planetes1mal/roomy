@@ -12,15 +12,16 @@ export const selectors = {
     turnHeading: '[id^="turn-heading-"]',
     messageActions: '[data-testid="user-message-actions"], [data-testid="response-footer-actions"]',
     composer: 'form[data-composer-surface]',
+    suggestions: '[data-slot="follow-up-suggestions"]',
     markers: '[role="main"], [data-transcript-renderer], [id^="response-"], [data-testid="user-message"], ' +
-        '[data-testid="assistant-message"], form[data-composer-surface]'
+        '[data-testid="assistant-message"], form[data-composer-surface], [data-slot="follow-up-suggestions"]'
 };
 
 const NATIVE_PATHS = /^\/(automations|tasks)\/?$/;
 
-function limiters(reads: Reads, form: Element): Element[] {
+function limiters(reads: Reads, start: Element): Element[] {
     const found: Element[] = [];
-    for (let element = form.parentElement; element && !element.matches(selectors.main); element = element.parentElement) {
+    for (let element = start.parentElement; element && !element.matches(selectors.main); element = element.parentElement) {
         if (reads.computed(element, 'max-width').endsWith('px')) found.push(element);
     }
     return found;
@@ -35,17 +36,20 @@ export default defineAdapter({
         const transcript = findVisible(reads, selectors.transcript);
         const composer = form ? reads.native(() => limiters(reads, form), transcript, 'width') : [];
         if (transcript) {
+            const suggestions = form ? findVisible(reads, selectors.suggestions) : null;
+            const floating = suggestions ? reads.native(() => limiters(reads, suggestions), transcript, 'width')
+                .filter(element => !composer.includes(element)) : [];
             const row = transcript.querySelector(selectors.message)?.closest(selectors.response)?.parentElement;
             if (!row || !transcript.contains(row) || row === transcript) return UNKNOWN;
             return chat({
                 root: transcript, column: row, scroll: transcript, pane: transcript, footer: composer.at(-1) ?? null,
                 width: owners({ element: transcript, strategy: 'variable' },
-                    ...composer.map(element => ({ element, strategy: 'variable' as const })))
+                    ...[...composer, ...floating].map(element => ({ element, strategy: 'variable' as const })))
             });
         }
         if (!form) return NOT_APPLICABLE;
         const outer = composer.at(-1);
-        if (!outer?.parentElement) return UNKNOWN;
+        if (!outer?.parentElement || findVisible(reads, selectors.message)) return UNKNOWN;
         return home({ pane: outer.parentElement, width: owners(...composer.map(element => ({ element, strategy: 'width' as const }))) });
     },
     jump: 'instant',

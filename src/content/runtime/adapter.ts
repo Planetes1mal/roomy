@@ -8,7 +8,7 @@ export type WidthStrategy = 'maxWidth' | 'width' | 'variable' | 'googleGrid';
 export type WidthOwner = { readonly element: Element; readonly strategy: WidthStrategy; readonly available?: number | null };
 export type WidthSupport =
     | { readonly mode: 'owners'; readonly owners: readonly [WidthOwner, ...WidthOwner[]] }
-    | { readonly mode: 'inline'; readonly styles: StylePlan; readonly forced: number | null }
+    | { readonly mode: 'inline'; readonly styles: StylePlan }
     | { readonly mode: 'native' }
     | { readonly mode: 'none' };
 export type PaddingGutter = { readonly targets: readonly Element[]; readonly sides: 'both' | 'end'; readonly priority: Priority };
@@ -27,6 +27,8 @@ type Placement = {
     readonly turn: string | null;
     readonly padding: PaddingGutter | null;
     readonly timeline: boolean;
+    readonly lead: Element | null;
+    readonly historyPage: number | null;
 };
 export type ChatSurface = Placement & { readonly kind: 'chat'; readonly root: Element; readonly column: Element };
 export type HomeSurface = Placement & { readonly kind: 'home'; readonly root: Element | null; readonly column: Element | null };
@@ -48,7 +50,7 @@ function placement(input: PlacementInput): Placement {
     return { scroll: input.scroll ?? null, footer: input.footer ?? null, pane: input.pane ?? null, host: input.host ?? null,
         fullGutter: input.fullGutter ?? false, width: input.width, label: input.label ?? null, sealed: input.sealed ?? false,
         insets: input.insets ?? null, container: input.container ?? null, turn: input.turn ?? null, padding: input.padding ?? null,
-        timeline: input.timeline ?? true };
+        timeline: input.timeline ?? true, lead: input.lead ?? null, historyPage: input.historyPage ?? null };
 }
 
 export function chat(input: PlacementInput & { readonly root: Element; readonly column?: Element }): ChatSurface {

@@ -5,21 +5,18 @@
 Roomy 是一个 Chrome 扩展，能把 AI 聊天网站的对话区调宽，并调整字号和间距，每个网站的设置各自保存。它原名 Wider Gemini。
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-安装-4285F4)](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=zh-cn)
-[![GitHub Release 4.0.0](https://img.shields.io/badge/release-v4.0.0-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.0)
+[![GitHub Release 4.0.1](https://img.shields.io/badge/release-v4.0.1-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.1)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ![Roomy 调宽前后的同一段 ChatGPT 对话](./docs/images/hero.zh-CN.png)
 
 ## 功能
 
-- **对话宽度**：按像素或窗口百分比设置宽度。可以拖动滑杆、直接输入数值，或点 5 个常用宽度之一。选 **原样** 就用网站自己的宽度。
-- **字号和间距**：消息字号可在 75% 到 200% 之间调整，标题、代码和表格跟着一起缩放。间距可选 **紧凑** 或 **更紧凑**，也可以选 **自定义**，分别设置行高和段距。
+- **对话宽度**：按像素或窗口百分比设置宽度。可以拖动滑杆、直接输入数值，或点 5 个常用宽度之一。选 **原样** 就用网站自己的宽度。在设置页里，还可以让自己发的消息也占满对话宽度。
+- **字号和间距**：消息字号可在 75% 到 200% 之间调整，标题、代码和表格跟着一起缩放。间距可选 **紧凑** 或 **更紧凑**，也可以选 **自定义**，分别设置行高和段距。字号和间距保持默认值时，网站原来的文字排版不变。在 Gemini 上，设置页还能给长代码自动换行。
 - **时间线**：页面右侧的时间线为你发的每条消息放一个标记。鼠标指向标记可以预览这条消息，点一下就跳过去。标记也能用键盘操作。
 - **每个网站单独设置**：宽度、常用宽度、滑杆范围和阅读设置，每个网站各存一份。弹窗顶部的开关（例如 **在 Gemini 上启用**）可以只在一个网站关掉 Roomy，页面会回到原来的排版。设置不会丢，重新打开就恢复。
-
-在设置页里，你还可以让自己发的消息也占满对话宽度、在 Gemini 上给长代码自动换行，以及把外观设为浅色、深色或跟随系统。弹窗和设置页支持英文、简体中文、繁体中文、日语、韩语和西班牙语。
-
-字号和间距保持默认值时，网站原来的文字排版不变。
+- **外观和语言**：在设置页里可以把外观设为浅色、深色或跟随系统。弹窗和设置页支持英文、简体中文、繁体中文、日语、韩语和西班牙语。
 
 ## 支持的网站
 
@@ -41,7 +38,7 @@ Roomy 调整的是这些网站在 Chrome 标签页里的网页，用 Chrome 安�
 
 在 [Chrome 应用商店](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=zh-cn)安装 Roomy。如果你已经装了 Wider Gemini，Chrome 会自动把它更新为 Roomy，设置都会保留。
 
-GitHub 上的最新版本是 4.0.0。Chrome 应用商店的更新时间可能和 GitHub 不同。
+GitHub 上的最新版本是 4.0.1。Chrome 应用商店的更新时间可能和 GitHub 不同。
 
 <details>
 <summary>手动安装 GitHub 发布的 ZIP</summary>
@@ -79,18 +76,7 @@ Roomy 只在你允许的网站上读取和调整网页。Gemini 的访问权限�
 
 ## 从源码构建
 
-需要 Node.js 24 或更高版本。
-
-```sh
-git clone https://github.com/Planetes1mal/roomy.git
-cd roomy
-npm ci
-npm run build
-```
-
-构建结果在 `dist/`。打开 `chrome://extensions/`，开启 **开发者模式**，点 **加载已解压的扩展程序**，选择 `dist` 文件夹。
-
-运行 `npm run dev` 后，每次改代码都会自动重新构建。之后重新加载扩展，再刷新网站的标签页。
+构建 Roomy 并在 Chrome 中加载的步骤，见 CONTRIBUTING.md 的 [Run the extension](./CONTRIBUTING.md#run-the-extension)（英文）。
 
 ## 参与贡献
 
@@ -108,5 +94,6 @@ Roomy 采用 [MIT 许可证](./LICENSE)。
 | --- | --- | --- |
 | Funnel Sans 和 Funnel Display | 弹窗和设置页的文字 | [`fonts/OFL-Funnel.txt`](./fonts/OFL-Funnel.txt) |
 | Noto Sans SC，只保留界面用到的汉字 | 弹窗和设置页的简体中文 | [`fonts/OFL-NotoSansSC.txt`](./fonts/OFL-NotoSansSC.txt) |
+| Noto Sans TC，只保留界面用到的汉字 | 弹窗和设置页的繁体中文 | [`fonts/OFL-NotoSansTC.txt`](./fonts/OFL-NotoSansTC.txt) |
 
 `website/` 里的官网使用了 MIT、ISC 和 Apache-2.0 许可证的 npm 包，其中包括 [Lucide](https://lucide.dev/) 图标；还使用了 Funnel、Noto Sans SC、Noto Sans TC、霞鹜文楷和霞鹜文楷 TC 字体，均为 OFL 1.1。

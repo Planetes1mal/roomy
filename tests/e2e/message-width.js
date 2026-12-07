@@ -87,8 +87,15 @@
         [data-components] :is(message-actions, .response-container-header, thinking-overlay) { margin-inline:12px; }
         [data-components] thinking-overlay[data-capped] { display:flex; }
         [data-components] thinking-dots-animation { display:block; width:100%; }
+        [data-components] :is(spark-thinking-steps, remy-goal-status-footer) { margin-inline:auto; }
+        [data-components] spark-thinking-steps[data-capped] { display:flex; }
         [data-components] .horizontal-scroll-wrapper { margin-inline:-30px; padding-inline:10px; }
         [data-components] ::-webkit-scrollbar-track { margin-inline:20px; }
+        [data-components] .horizontal-scroll-wrapper:has(> table) { margin-inline:0; padding-inline:max(12px, calc(50% - 132px)); box-sizing:border-box; overflow-x:auto; }
+        [data-components] :is(.horizontal-scroll-wrapper, .table-content) > table { width:max-content; min-width:min(264px, 100%); max-width:max(100%, 264px); margin-inline:auto; }
+        immersive-panel, deep-research-immersive-panel { display:block; width:1100px; }
+        [data-panel] :is(response-container, .response-container, .presented-response-container, message-content, .markdown) { display:block; max-width:1010px; margin:0; }
+        [data-panel] p { max-width:994px; }
         [data-components] [data-control] { box-sizing:border-box; width:120px; max-width:60px; }
         [data-components] p { font-size:20px; line-height:32px; margin:16px 0 8px; }
         .hero-caption-row .caption { margin-left:24px; }
@@ -103,8 +110,18 @@
                     <p data-capped>First</p><p data-reading>Second</p>
                     ${['img','video','svg','canvas','iframe','button','input','select','textarea'].map(tag =>
                         ['img','input'].includes(tag) ? `<${tag} data-control>` : `<${tag} data-control></${tag}>`).join('')}
+                    <div class="horizontal-scroll-wrapper"><table data-compact><tr><td>A</td><td>B</td></tr></table></div>
+                    <div class="horizontal-scroll-wrapper"><div class="table-block-component"><response-element><table-block>
+                        <div class="table-block"><div class="table-content-wrapper"><div class="table-content">
+                            <table data-compact><tr><td>A</td><td>B</td></tr></table>
+                        </div></div></div>
+                    </table-block></response-element></div></div>
                 </div></response-element>
                 <div class="horizontal-scroll-wrapper"><table-block><div class="table-content"></div></table-block></div>
+                <div><div class="response-container-content has-thoughts">
+                    <div class="response-content"><spark-thinking-steps data-capped><div class="spark-thinking-container">Thinking</div></spark-thinking-steps></div>
+                    <remy-goal-status-footer data-capped><div class="status-container">Done</div></remy-goal-status-footer>
+                </div></div>
                 <message-actions data-capped>Copy</message-actions>
             </model-response>
             <pending-request><thinking-dots-animation data-capped>...</thinking-dots-animation></pending-request>
@@ -121,6 +138,11 @@
             <message-content class="overlay-body"><div class="markdown overlay-body">Drive picker</div></message-content>
         </div></div>
         <div class="mat-menu-panel protected">Page menu</div>
+        <immersive-panel data-panel><deep-research-immersive-panel><response-container><div class="response-container">
+            <div class="presented-response-container"><message-content class="message-content"><div class="markdown markdown-main-panel">
+                <p data-panel-text>Report</p>
+            </div></message-content></div>
+        </div></response-container></deep-research-immersive-panel></immersive-panel>
         ${script(`
             window.settings = { chatWidthSetting:{value:700,unit:'px'}, userFullWidth:false, codeWrap:false };
             window.chrome = {
@@ -206,6 +228,7 @@
                     children:[...components.querySelectorAll('[data-capped], .horizontal-scroll-wrapper, table-block')].map(bounds),
                     controls:[...components.querySelectorAll('[data-control]')].map(el => getComputedStyle(el).maxWidth),
                     dots:width(get('thinking-overlay > thinking-dots-animation')),
+                    compact:[...components.querySelectorAll('.markdown > .horizontal-scroll-wrapper, [data-compact]')].map(bounds),
                     scrollbar:getComputedStyle(get('.table-content'), '::-webkit-scrollbar-track').marginInline,
                     bubbleAlign:getComputedStyle(get('.user-query-bubble-container')).alignItems
                 };
@@ -221,7 +244,15 @@
                         messageParagraphSpacing:space, messageFontSize:125}});
                     reading['spacing' + space] = readingStyle();
                 }
+                const panel = document.querySelector('[data-panel]');
+                const panelBoxes = () => ['response-container', '.presented-response-container', '[data-panel-text]']
+                    .map(selector => bounds(panel.querySelector(selector)));
+                const panelReport = {open:panelBoxes()};
+                panel.querySelector('message-content').id = 'extended-response-message-content';
+                send({action:'updateWidthSetting',setting:{value:1200,unit:'px'}});
+                panelReport.chat = width(document.querySelector('[data-case="markdown"] .markdown'));
                 send({action:'updateWidthEnabled',enabled:false});
+                panelReport.native = panelBoxes();
                 const paused = {
                     conversation:width(conversation), max:conversation.style.getPropertyValue('max-width'),
                     priority:conversation.style.getPropertyPriority('max-width'), color:conversation.style.color,
@@ -273,7 +304,7 @@
                 measureImage('paused');
                 const output=document.createElement('pre');
                 output.id='results';
-                output.textContent=JSON.stringify({rows,pageProtected,pageOverlayContent,captions,layout,reading,paused,resumed,siteOwned,generated});
+                output.textContent=JSON.stringify({rows,pageProtected,pageOverlayContent,captions,layout,reading,panel:panelReport,paused,resumed,siteOwned,generated});
                 document.body.appendChild(output);
             });
         `)}</body></html>`;
@@ -326,7 +357,11 @@
     assert.deepStrictEqual(report.pageOverlayContent, [120,120], 'Page overlay content changed');
     const {layout, reading} = report;
     assert(layout.children.every(box => box.every((edge, i) => Math.abs(edge - layout.column[i]) <= 1)),
-        `Text, actions, thinking and table wrappers align with the column: ${JSON.stringify(layout)}`);
+        `Text, actions, thinking, task status and table wrappers align with the column: ${JSON.stringify(layout)}`);
+    assert(layout.compact.every(box => box.every((edge, i) => Math.abs(edge - layout.column[i]) <= 1)),
+        `tables and their scroll wrappers span the widened column: ${JSON.stringify(layout.compact)}`);
+    assert.deepStrictEqual(report.panel.open, report.panel.native, 'Roomy leaves the Deep Research report panel at its native layout');
+    assert.strictEqual(report.panel.chat, 1200, 'an open Deep Research report keeps the chosen chat width');
     assert(layout.dots > 0 && layout.dots < 60, 'dots inside a thinking overlay keep their content width');
     assert.deepStrictEqual(layout.controls, Array(9).fill('60px'), 'media and form controls keep their native cap');
     assert.strictEqual(layout.scrollbar, '0px', 'the table scrollbar track reaches both edges');

@@ -36,8 +36,6 @@ export type SiteContentScript = {
 };
 
 const SHARED_CSS = ['src/content/timeline.css'];
-export const CORE_JS = ['src/content/core/runtime.js', 'src/content/core/width.js', 'src/content/core/reading.js',
-    'src/content/core/navigation.js'];
 export const CORE_CSS = ['src/content/core/core.css'];
 export const CORE_LOADED_FLAG = 'widerCoreContentLoaded';
 export const CORE_TAKEOVER_EVENT = 'wider-core-takeover';

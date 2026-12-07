@@ -16,10 +16,10 @@ const PUBLIC = [
     /^src\//,
     /^tests\//,
     /^icons\/(icon(16|48|128)\.png|icon\.svg|icon16\.svg|render-icons\.cjs)$/,
-    /^scripts\/((build|package|release|check-release|check-test-numbers|fonts)\.ts|test\.js|package\.json)$/,
+    /^scripts\/((build|package|release|store|check-release|check-test-numbers|fonts)\.ts|test\.js|package\.json)$/,
     /^website\//,
-    /^fonts\/(fonts\.css|OFL-(Funnel|NotoSansSC)\.txt|funnel-(sans|display)-\d00\.woff2|noto-sans-sc\/\d+\.woff2)$/,
-    /^docs\/(PRIVACY\.md|engineering\.md|guides\/reading-layout(\.zh-TW)?\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
+    /^fonts\/(fonts\.css|OFL-(Funnel|NotoSans(SC|TC))\.txt|funnel-(sans|display)-\d00\.woff2|noto-sans-(sc|tc)\/\d+\.woff2)$/,
+    /^docs\/(PRIVACY\.md|engineering\.md|sites\.md|manual-checks\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
     /^docs\/images\/(conversation-(before|after)\.png|settings-injection\.svg)$/,
     /^docs\/images\/readme\/width-(700|1200)-(light|dark)\.png$/,
     /^docs\/images\/hero(\.zh-(CN|TW))?\.png$/

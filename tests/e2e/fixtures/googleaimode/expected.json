@@ -3,5 +3,13 @@
     "sidebarViewports": [1710, 2560],
     "nativeWidth": 652,
     "sourceWidth": 372,
-    "sourceGap": 76
+    "sourceGap": 76,
+    "optionalSelectors": {
+        "answer": "A turn whose answer has not rendered yet is still a conversation; an unrecognized answer looks the same.",
+        "sources": "Neither discovery nor the width rules use it.",
+        "shell": "The grid hosts the motion when no shell wraps it; only the search tabs keep their native alignment.",
+        "tabs": "Only aligns the search tabs; discovery does not read it.",
+        "question": "Only sets the question bubble's width; answers also identify the grid.",
+        "sidebar": "Only moves the centering beside the history panel."
+    }
 }

@@ -41,7 +41,7 @@ export function compareTestNumbers(): string[] {
     return problems;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
     const problems = compareTestNumbers();
     if (problems.length) {
         console.error(`Numeric literals under ${SCOPE} were changed or removed since ${BASE}. New cases may add numbers, ` +

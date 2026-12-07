@@ -113,7 +113,7 @@ export function packageExtension(options: { out?: string; tag?: string; notes?: 
     return { version: release.version, manifestVersion: release.manifestVersion, prerelease: release.prerelease, archivePath, files };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
     const { values } = parseArgs({ options: { out: { type: 'string' }, tag: { type: 'string' }, notes: { type: 'string' } } });
     const { files, ...result } = packageExtension({
         ...(values.out ? { out: values.out } : {}),

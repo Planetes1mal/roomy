@@ -2,7 +2,7 @@ name: Website
 
 on:
   push:
-    branches: [main, modernization]
+    branches: [main]
     paths:
       - 'website/**'
       - 'CHANGELOG.md'
@@ -10,6 +10,7 @@ on:
       - 'docs/PRIVACY.md'
       - 'src/**'
       - 'scripts/build.ts'
+      - 'manifest.json'
       - 'package.json'
       - 'package-lock.json'
       - '_locales/**'

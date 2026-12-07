@@ -37,6 +37,9 @@
     button { font: inherit; font-size: 13px; }
     .grok-dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 10; max-width: 764px; margin-inline: auto; }
     .grok-dock-stack { display: flex; flex-direction: column; align-items: center; }
+    .grok-follow { position: absolute; left: 0; right: 0; bottom: 96px; z-index: 10; }
+    .grok-follow-frame { max-width: 764px; margin-inline: auto; }
+    [data-slot="follow-up-suggestions"] { display: flex; justify-content: flex-end; }
     .grok-dock-frame { display: flex; flex-direction: column; flex-shrink: 0; width: min(100%, calc(100cqw - 48px)); max-width: 764px; margin-bottom: 16px; }
     form[data-composer-surface] { display: grid; grid-template-columns: 32px minmax(0, 1fr) 72px; align-items: center;
         margin: 0; padding: 12px; border-radius: 24px; background: #1f1f1f; }

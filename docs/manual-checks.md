@@ -1,0 +1,81 @@
+# Manual compatibility checks
+
+The browser suites run on stripped copies of each site, and the live sites can change their markup at any time. The maintainer runs these checks on the live sites before each release. If you change an adapter, run the checks for that site and report the results in your pull request. [Site adapters](sites.md) describes what each adapter recognizes.
+
+For each check, record the date, the extension version, the browser version, the OS, and the result. Use sample content without private data. If a live page does not match the expected result, record the page type and the steps that show the difference.
+
+Roomy changes the supported sites in Chrome tabs and in sites installed as Chrome apps. Desktop apps and the Gemini panel built into Chrome are out of scope.
+
+## All sites
+
+| Check | Expected result |
+| --- | --- |
+| The popup on each site, the site sections of the settings page, width units, slider ranges, and width shortcuts | Each site keeps its own values. Edits on the settings page reach open tabs. |
+| Turn the site switch off in the popup, then edit values on the settings page | The page keeps the site's layout, and the toolbar icon is grey on that site's tabs. The edits are saved. Turning the switch on applies the latest values. |
+| Change settings with the site open in several tabs | The changes apply without a reload. The values stay after a reload. |
+| Choose **Original** width on one site, then choose a width again | The native width returns while **Original** is selected. Saved values and shortcuts stay. The other sites and the text size and spacing do not change. |
+| An unrecognized layout, or a page that mounts late | An unrecognized layout keeps its native width. The popup reports the current page's status, and Roomy adds no banner to the page. |
+| Use the popup and the settings page with the keyboard | The arrow keys move the width, text size, and spacing choices. The unit tabs, the shortcut fields, and the language choice work with the keyboard. On ChatGPT and Gemini the popup needs no scrolling in the ready state. |
+| **Turn on for all sites** | One Chrome prompt lists every missing site. After **Allow**, the popup shows the width controls in place. If the popup closes during the prompt, opening it again shows the result. |
+| The Timeline's **Earlier messages** button in a long conversation | The button shows when more than half a screen of content sits above the first user message that the Timeline knows. It hides once a load at the top brings no new user message. |
+
+## Gemini
+
+| Check | Expected result |
+| --- | --- |
+| A regular chat, and editing a user message | The messages and the composer line up. The edited text stays visible. |
+| Long code, wide tables, and images | Code and tables widen. The wrapping and scrolling controls work. Generated images keep Gemini's display size and proportions and start at the left edge of the text. With **Original** width they return to Gemini's centering. |
+| Notebook **Sources** and a file attachment | **Sources** is reachable. The growing composer does not cover the landing content. |
+| **Add from Drive** | The picker content and its **Add** button stay visible. |
+| Drag and drop a local file | The width of the composer and the messages stays stable. |
+| The Deep Research report panel open | The report keeps Gemini's own layout with the Timeline on or off. The conversation keeps the chosen width. |
+| Canvas or a Deep Research side panel open | The Timeline stays visible beside the narrowed chat, and the conversation leaves room for it. |
+| The learning page and a share page | The composer on the learning page widens as on the new-chat page. A share page widens its conversation and its title. |
+| Gemini installed as a Chrome app, opened after quitting Chrome | The layout applies at the cold start without a manual refresh. |
+| The **Earlier messages** button in a conversation longer than one history page | The button shows once a full history page of 10 user messages is loaded and the conversation is not at the top. It hides once a load at the top brings no new user message. |
+
+## ChatGPT
+
+| Check | Expected result |
+| --- | --- |
+| A conversation, a new chat, and editing a message | The conversation and the composer change width within the available chat column. |
+| Attachments, several files, multiline input, and drag and drop | Attachments and controls stay reachable. The composer grows within ChatGPT's own layout. |
+| Upload sources, file and image previews, and the model and tool menus | Menus and previews keep their native size and scrolling. |
+| The sidebar and Canvas | The chat width fits the remaining column. The side panel does not widen. |
+| Code, tables, and tool cards | Native wrapping and scrolling stay. Embedded components keep their sizes. |
+| Text size, spacing, and **Custom** spacing | The text changes. Code lines and table rows change only with the text size and keep the proportions of their native line height. Formulas scale with the text around them. Message toolbars and the composer keep their native size. |
+
+## Claude
+
+| Check | Expected result |
+| --- | --- |
+| A conversation, a new chat, and the Artifacts panel | The transcript and the composer widen together and stay aligned. With the panel open, the width is capped beside it, and the panel keeps its size and content. |
+| Text size, spacing, and the Timeline | The text changes. Code lines and table rows change only with the text size and keep the proportions of their native line height. Formulas scale with the text around them. Toolbars keep their native size. A click on a Timeline row jumps to that user message with the Artifacts panel open or closed. |
+
+## DeepSeek
+
+| Check | Expected result |
+| --- | --- |
+| A conversation, a new chat, and a long conversation | The messages and the composer widen together and stay centered. DeepSeek's own navigation works across a long conversation. |
+| Text size and spacing | Answers and reasoning change. Code lines and table rows change only with the text size. Code banners and buttons keep their native size. |
+
+## Google AI Mode
+
+| Check | Expected result |
+| --- | --- |
+| Wide settings at laptop width and at 2560 px: choose 70%, then a capped pixel width, then open and close the sidebar | The tabs, the answer, and the outer follow-up box stay clear of the visible panel or sidebar. The sources fit on the right. A click on the left edge of the input reaches the input. |
+
+## Gemini Notebook
+
+| Check | Expected result |
+| --- | --- |
+| Panes and the Timeline: both side panels open, either panel collapsed, both collapsed, and the quiz viewer | The side panels keep their native bounds. The input is centered. A capped pixel width and a percentage of the window both apply. Timeline jumps work after earlier user messages load. |
+| The **Earlier messages** button in a conversation longer than one history page | The button shows once a full history page of 10 user messages is loaded and the conversation is not at the top. The notebook overview does not count as content above the first user message. The button hides once a load at the top brings no new user message. |
+
+## Grok
+
+| Check | Expected result |
+| --- | --- |
+| A conversation, a new chat, and the follow-up suggestions | The messages and the composer widen together and stay centered. The follow-up suggestions line up with the composer. On the new-chat page the composer widens. |
+| Text size, spacing, and the Timeline | Answers and user messages change. Turn headings and message actions keep their native size. A click on a Timeline row jumps straight to that user message. |
+| The automations and tasks pages | The page keeps Grok's layout. The popup says that Roomy does not change the page. |

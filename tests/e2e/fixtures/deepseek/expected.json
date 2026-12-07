@@ -22,5 +22,13 @@
     },
     "widthOwners": [
         "scroll"
-    ]
+    ],
+    "optionalSelectors": {
+        "message": "Reading only, through assistantBody and userBubble.",
+        "assistantBody": "Reading only.",
+        "userBubble": "Reading only.",
+        "codeBanner": "Reading exclusions only.",
+        "controls": "Reading exclusions only.",
+        "markers": "Renames every ds-* class at once, which leaves the new-chat page's structure: a textarea without a message list."
+    }
 }

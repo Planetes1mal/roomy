@@ -32,5 +32,12 @@
                 "value": "settings"
             }
         ]
+    },
+    "optionalSelectors": {
+        "scroll": "The adapter falls back to the column's parent as the scroller.",
+        "composer": "A conversation without a composer, such as a shared page, widens the column alone.",
+        "footer": "Only bounds the Timeline; the width owners do not use it.",
+        "userBubble": "Reading only.",
+        "assistantRoot": "Reading only."
     }
 }

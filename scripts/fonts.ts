@@ -13,8 +13,10 @@ const FUNNEL = [
     { family: 'Funnel Sans', package: '@fontsource/funnel-sans', file: 'funnel-sans', weights: [400, 500, 600] },
     { family: 'Funnel Display', package: '@fontsource/funnel-display', file: 'funnel-display', weights: [300, 400, 500] }
 ];
-const NOTO_PACKAGE = '@fontsource-variable/noto-sans-sc';
-export const NOTO_FAMILY = 'Roomy Noto Sans SC';
+export const NOTO = [
+    { family: 'Roomy Noto Sans SC', package: '@fontsource-variable/noto-sans-sc', file: 'noto-sans-sc', locale: 'zh_CN', licence: 'OFL-NotoSansSC.txt' },
+    { family: 'Roomy Noto Sans TC', package: '@fontsource-variable/noto-sans-tc', file: 'noto-sans-tc', locale: 'zh_TW', licence: 'OFL-NotoSansTC.txt' }
+];
 const NOTO_WEIGHTS = { min: 400, max: 600 };
 const CJK_PUNCTUATION = '，。、：；！？（）《》「」『』【】…—～·';
 const HAN = /\p{Script=Han}/u;
@@ -37,12 +39,16 @@ function sourceFiles(dir: string): string[] {
         .map(entry => join(entry.parentPath, entry.name));
 }
 
-export function chineseCharacters(): Set<number> {
-    const messages: Record<string, { message: string }> = JSON.parse(readFileSync(join(root, '_locales', 'zh_CN', 'messages.json'), 'utf8'));
-    const text = Object.values(messages).map(entry => entry.message).join('');
-    const literals = sourceFiles(join(root, 'src', 'ui')).concat(sourceFiles(join(root, 'src', 'popup')), sourceFiles(join(root, 'src', 'options')))
-        .flatMap(file => [...readFileSync(file, 'utf8')].filter(char => HAN.test(char)));
-    return new Set([...text, ...literals, ...CJK_PUNCTUATION].map(char => char.codePointAt(0)!).filter(code => !funnelCovers(code)));
+const codePoints = (chars: string[]) => new Set(chars.map(char => char.codePointAt(0)!).filter(code => !funnelCovers(code)));
+
+export function chineseCharacters(locale: string): Set<number> {
+    const messages: Record<string, { message: string }> = JSON.parse(readFileSync(join(root, '_locales', locale, 'messages.json'), 'utf8'));
+    return codePoints([...Object.values(messages).map(entry => entry.message).join(''), ...CJK_PUNCTUATION]);
+}
+
+export function sourceCharacters(): Set<number> {
+    return codePoints(sourceFiles(join(root, 'src', 'ui')).concat(sourceFiles(join(root, 'src', 'popup')), sourceFiles(join(root, 'src', 'options')))
+        .flatMap(file => [...readFileSync(file, 'utf8')].filter(char => HAN.test(char))));
 }
 
 function base128(data: Buffer, at: { offset: number }): number {
@@ -161,7 +167,7 @@ async function generate() {
     const subsetFont = createRequire(import.meta.url)('subset-font') as
         (font: Buffer, text: string, options: { targetFormat: 'woff2'; variationAxes: Record<string, { min: number; max: number }> }) => Promise<Buffer>;
     rmSync(fontsDir, { recursive: true, force: true });
-    mkdirSync(join(fontsDir, 'noto-sans-sc'), { recursive: true });
+    mkdirSync(fontsDir);
     const faces: string[] = [];
     for (const font of FUNNEL) {
         for (const weight of font.weights) {
@@ -172,35 +178,45 @@ async function generate() {
     }
     writeFileSync(join(fontsDir, 'OFL-Funnel.txt'), readFileSync(join(packages, FUNNEL[0]!.package, 'LICENSE'), 'utf8'));
 
-    const wanted = chineseCharacters();
-    const slices: Record<string, string> = JSON.parse(readFileSync(join(packages, NOTO_PACKAGE, 'unicode.json'), 'utf8'));
-    const remaining = new Set(wanted);
-    let notice = '';
-    for (const [key, range] of Object.entries(slices)) {
-        const ranges = parseRange(range);
-        const codes = [...remaining].filter(code => ranges.some(([from, to]) => code >= from && code <= to));
-        if (!codes.length) continue;
-        const slice = key.replace(/\D/g, '');
-        const source = readFileSync(join(packages, NOTO_PACKAGE, 'files', `noto-sans-sc-${slice}-wght-normal.woff2`));
-        notice ||= copyright(source);
-        const output = await subsetFont(source, String.fromCodePoint(...codes), { targetFormat: 'woff2', variationAxes: { wght: NOTO_WEIGHTS } });
-        const covered = cmapCodePoints(output);
-        const kept = codes.filter(code => covered.has(code));
-        for (const code of kept) remaining.delete(code);
-        const file = `noto-sans-sc/${slice}.woff2`;
-        writeFileSync(join(fontsDir, file), output);
-        faces.push(face(NOTO_FAMILY, file, `${NOTO_WEIGHTS.min} ${NOTO_WEIGHTS.max}`, rangeOf(kept)));
+    const counts: string[] = [];
+    const literals = sourceCharacters();
+    const text = (codes: Iterable<number>) => String.fromCodePoint(...codes);
+    for (const font of NOTO) {
+        mkdirSync(join(fontsDir, font.file));
+        const required = chineseCharacters(font.locale);
+        const wanted = new Set([...required, ...literals]);
+        const slices: Record<string, string> = JSON.parse(readFileSync(join(packages, font.package, 'unicode.json'), 'utf8'));
+        const remaining = new Set(wanted);
+        let notice = '';
+        for (const [key, range] of Object.entries(slices)) {
+            const ranges = parseRange(range);
+            const codes = [...remaining].filter(code => ranges.some(([from, to]) => code >= from && code <= to));
+            if (!codes.length) continue;
+            const slice = key.replace(/\D/g, '');
+            const source = readFileSync(join(packages, font.package, 'files', `${font.file}-${slice}-wght-normal.woff2`));
+            notice ||= copyright(source);
+            const output = await subsetFont(source, String.fromCodePoint(...codes), { targetFormat: 'woff2', variationAxes: { wght: NOTO_WEIGHTS } });
+            const covered = cmapCodePoints(output);
+            const kept = codes.filter(code => covered.has(code));
+            for (const code of kept) remaining.delete(code);
+            const file = `${font.file}/${slice}.woff2`;
+            writeFileSync(join(fontsDir, file), output);
+            faces.push(face(font.family, file, `${NOTO_WEIGHTS.min} ${NOTO_WEIGHTS.max}`, rangeOf(kept)));
+        }
+        const lacking = [...remaining].filter(code => required.has(code));
+        if (lacking.length) throw new Error(`${font.family} lacks ${text(lacking)}`);
+        writeFileSync(join(fontsDir, font.licence), `${notice}\n\n${oflBody(font.package)}`);
+        counts.push(`${wanted.size - remaining.size} for ${font.locale}` + (remaining.size ? ` (source text the font lacks: ${text(remaining)})` : ''));
     }
-    if (remaining.size) throw new Error(`Noto Sans SC lacks ${[...remaining].map(code => String.fromCodePoint(code)).join('')}`);
-    writeFileSync(join(fontsDir, 'OFL-NotoSansSC.txt'), `${notice}\n\n${oflBody(NOTO_PACKAGE)}`);
     writeFileSync(join(fontsDir, 'fonts.css'), faces.join('\n'));
-    return wanted.size;
+    return counts.join(', ');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) void generate().then(count => {
+if (import.meta.main) void generate().then(counts => {
     const files = readdirSync(fontsDir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile());
     const bytes = (filter: (name: string) => boolean) => files.filter(entry => filter(join(entry.parentPath, entry.name)))
         .reduce((sum, entry) => sum + readFileSync(join(entry.parentPath, entry.name)).length, 0);
-    console.log(`Wrote fonts/: ${count} Chinese characters; Funnel ${bytes(name => /funnel-.*\.woff2$/.test(name))} bytes, ` +
-        `Noto Sans SC ${bytes(name => /noto-sans-sc.*\.woff2$/.test(name))} bytes in ${files.filter(entry => entry.parentPath.endsWith('noto-sans-sc')).length} files`);
+    const noto = NOTO.map(font => `${font.family} ${bytes(name => name.includes(font.file) && name.endsWith('.woff2'))} bytes in ` +
+        `${files.filter(entry => entry.parentPath.endsWith(font.file)).length} files`);
+    console.log(`Wrote fonts/: Chinese characters ${counts}; Funnel ${bytes(name => /funnel-.*\.woff2$/.test(name))} bytes, ${noto.join(', ')}`);
 });
