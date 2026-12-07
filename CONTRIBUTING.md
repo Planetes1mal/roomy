@@ -144,9 +144,48 @@ The maintainer releases Roomy. Leave version numbers and release tags out of oth
 4. Run `npm run typecheck` and `node scripts/test.js`.
 5. Commit, then push the tag `v<version>`.
 6. Wait for the Release workflow (`.github/workflows/release.yml`). It runs the whole Tests workflow. On Ubuntu it then runs `npm run check:release` and `scripts/package.ts`, which checks the version, the tag, and the one dated changelog section, builds `dist/`, and writes `roomy-<version>.zip` and the release notes. On Windows it loads the extracted ZIP with `tests/e2e/package-load.js`. It then creates the GitHub Release with the ZIP. A version with `-alpha.N`, `-beta.N`, or `-rc.N` becomes a pre-release.
-7. Upload the ZIP to the Chrome Web Store.
+7. For a stable version, the Release workflow then runs the Chrome Web Store workflow. It uploads the ZIP from the GitHub Release to the store as a draft. See [Upload to the Chrome Web Store](#upload-to-the-chrome-web-store).
+8. Submit the uploaded draft for review. Submitting stays a separate step. Run `node scripts/store.ts publish` on your machine, or use the developer dashboard.
 
 To rehearse a release without publishing, run the Release workflow from the **Actions** tab. Without a tag, it stops after the check in Chrome.
+
+### Upload to the Chrome Web Store
+
+The Chrome Web Store workflow (`.github/workflows/store.yml`) runs after the GitHub Release exists. It uploads the exact ZIP that CI built. It does not rebuild anything. It skips pre-releases.
+
+It needs a GitHub environment named `chrome-web-store` with these settings:
+
+| Name | Kind | Value |
+| --- | --- | --- |
+| `CWS_SERVICE_ACCOUNT_KEY` | Secret | The JSON key of a service account that can publish the item |
+| `CWS_PUBLISHER_ID` | Variable | The publisher ID from the developer dashboard |
+| `CWS_ITEM_ID` | Variable | The item ID from the developer dashboard |
+
+When one of the three is empty, the job writes a notice to the run summary and skips the upload. A fork run therefore does not fail.
+
+The job stops with an error in these cases:
+
+- The release is a draft or a pre-release, or it does not have exactly one asset named `roomy-<version>.zip`.
+- The SHA-256 of the downloaded ZIP differs from the digest that GitHub records for the asset.
+- The store has a submission that waits for review.
+- The store reads a version from the ZIP that differs from the tag.
+- The manifest changed in a way that affects store review. The job compares the ZIP with the ZIP of the newest earlier stable release. It looks at `permissions`, `optional_permissions`, `host_permissions`, `optional_host_permissions`, the `matches` of the content scripts, `minimum_chrome_version`, `manifest_version`, and the set of `_locales` folders.
+
+After a manifest change, read the differences in the job log. If you accept them, open **Actions**, choose **Chrome Web Store**, and select **Run workflow**. Enter the tag, turn on `allow_manifest_change`, and run it. Update the privacy practices in the developer dashboard when the permissions changed.
+
+The job keeps `store-upload.json` as an artifact. It holds the item ID, the version, the ZIP name and SHA-256, the `crxVersion` that the store read, the upload state, and the time.
+
+The same script works on your machine. Set `CWS_PUBLISHER_ID`, `CWS_ITEM_ID`, and one of `CWS_ACCESS_TOKEN`, `CWS_SERVICE_ACCOUNT_KEY` or `CWS_KEY_FILE`. Then run one of these commands.
+
+```sh
+node scripts/store.ts status
+node scripts/store.ts upload roomy-<version>.zip --expect <version> --receipt store-upload.json
+node scripts/store.ts publish [--staged] [--block-on-warnings]
+node scripts/store.ts cancel
+node scripts/store.ts manifest-diff <old.zip> <new.zip>
+```
+
+`manifest-diff` makes no network request. It exits with 3 when something that affects review changed.
 
 These items stay manual:
 

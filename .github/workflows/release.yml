@@ -120,3 +120,13 @@ jobs:
           fail_on_unmatched_files: true
           prerelease: ${{ needs.package.outputs.prerelease == 'true' }}
           make_latest: ${{ needs.package.outputs.prerelease == 'true' && 'false' || 'legacy' }}
+
+  store:
+    needs: [package, release]
+    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.package.outputs.prerelease != 'true'
+    uses: ./.github/workflows/store.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit
+    permissions:
+      contents: read
