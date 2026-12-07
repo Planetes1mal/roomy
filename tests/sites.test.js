@@ -73,13 +73,12 @@ for (const site of sites) {
     assert.strictEqual(sources.adapter, site.adapter.ts, `${site.id}: the bundle entry is the adapter module`);
     assert.ok(modules.includes(site.adapter.ts) && modules.includes('src/content/runtime/boot.ts'), `${site.id}: the bundle boots the runtime with its adapter`);
     assert.deepStrictEqual(modules.filter(module => module.startsWith('src/content/sites/')), [site.adapter.ts], `${site.id}: one site module per bundle`);
-    assert.ok(!modules.some(module => module.startsWith('src/content/core/') || module === 'src/content/globals.ts' ||
-        module === 'src/content/timeline-bridge.ts'), `${site.id}: the bundle does not load the legacy core or its Timeline bridge`);
+    assert.ok(!modules.includes('src/content/globals.ts'), `${site.id}: the bundle does not load the page globals`);
     assert.ok(bundle.includes(`"${registry.CORE_LOADED_FLAG}"`) && bundle.includes(`"${registry.CORE_TAKEOVER_EVENT}"`) &&
         registry.LEGACY_TAKEOVER_EVENTS.every(event => bundle.includes(`"${event}"`)),
         `${site.id}: the runtime keeps the 3.4.2 core loaded flag and dispatches every 3.4.2 takeover event`);
 }
-for (const file of [...registry.CORE_JS, ...registry.CORE_CSS]) assert.ok(source(file), `core file ${file}`);
+for (const file of registry.CORE_CSS) assert.ok(source(file), `core file ${file}`);
 
 assert.deepStrictEqual(manifest.host_permissions, plain(registry.required().flatMap(site => site.matches)), 'required hosts');
 assert.deepStrictEqual(manifest.host_permissions, ['https://gemini.google.com/*'],

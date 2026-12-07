@@ -1,4 +1,4 @@
-(function () {
+(async function () {
     'use strict';
 
     const assert = require('assert');
@@ -11,8 +11,19 @@
     const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-navigation-surfaces-'));
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
-    const { bundleScript, bundleStyle } = require('../../scripts/build.ts');
-    const rail = { js: bundleScript(['src/content/timeline-bridge.ts']), css: bundleStyle(['src/content/timeline.css']) };
+    const { bundleScriptWith, bundleStyle } = require('../../scripts/build.ts');
+    const runtime = file => JSON.stringify(path.join(repo, 'src/content/runtime', file).split(path.sep).join('/'));
+    const rail = {
+        js: await bundleScriptWith({ contents: `import { boot } from ${runtime('boot.ts')};
+            import { chat, NATIVE, UNKNOWN } from ${runtime('adapter.ts')};
+            boot({ id:'timeline', selectors:{}, rail:window.railInsets,
+                discover() { const pane = document.querySelector('#pane'); return pane ? chat({ root:pane, scroll:pane, width:NATIVE }) : UNKNOWN; },
+                reading:{ assistantRoot:null, userBubble:'.bubble' },
+                turnKey:element => element.closest('[data-turn-key]')?.getAttribute('data-turn-key') ?? null,
+                watch:{ markers:'#pane', timing:'frame' } });` }, 'iife', { 'src/shared/sites.ts': read('src/shared/sites.ts').replace('export const SITES: Site[] = [',
+            "export const SITES: Site[] = [{ id:'timeline', matches:[], capabilities:['navigation'], tasks:[] },") }),
+        css: bundleStyle(['src/content/timeline.css'])
+    };
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const near = (actual, expected, label, tolerance = 1) => assert(Math.abs(actual - expected) <= tolerance,
         `${label}: ${actual}, expected ${expected}`);
@@ -600,17 +611,14 @@
         .answer { height:320px; }
     </style><style>${rail.css}</style></head><body>
         <div id="pane">${Array.from({ length: 40 }, (_, i) => `<div class="turn"><div class="bubble" id="u${i + 1}">Question ${i + 1}</div><div class="answer"></div></div>`).join('')}</div>
-        ${script(harness)}${script(rail.js)}
+        ${script(`window.initialStore = {}; window.railInsets = { topInset:16, bottomInset:560 - 330, scrollInset:16 };` + harness)}${script(rail.js)}
         ${script(`
             window.addEventListener('load', async () => {
                 const pane = q('#pane');
-                const turns = () => qa('.bubble').map(element => ({ element, key:null, text:element.textContent, attachments:[] }));
                 const r = pane.getBoundingClientRect();
                 const bounds = { left:r.left, right:r.left + pane.clientWidth, top:r.top + 16, bottom:r.top + 330 };
-                const nav = widerMessageNavigation.create({ onStale() {} });
-                const source = () => ({ turns:turns(), scrollRoot:pane, bounds, scrollInset:16, container:null, contentRight:0 });
                 pane.scrollTop = pane.scrollHeight;
-                nav.update(source());
+                pane.dispatchEvent(new Event('scroll'));
                 await wait(200);
                 const out = {};
                 const ticks = () => qa('.wg-nav-tick');
@@ -654,10 +662,10 @@
                 early.innerHTML = '<div class="bubble" id="u0">Earlier question</div><div class="answer"></div>';
                 pane.prepend(early);
                 pane.scrollTop = 400;
-                nav.update(source());
+                pane.dispatchEvent(new Event('scroll'));
                 await wait(200);
                 out.prepended = { size:+q('.wg-nav-row').getAttribute('aria-setsize'), older:!q('.wg-nav-older').hidden };
-                nav.destroy();
+                await save('timelineMessageNavigationEnabled', false);
                 out.destroyed = qa('.wg-nav').length;
                 report(out);
             });
@@ -689,33 +697,29 @@
         .item { height:400px; max-width:700px; margin:auto; }
     </style><style>${rail.css}</style></head><body>
         <div id="pane"><div id="spacer"><div id="win"></div></div></div>
-        ${script(harness)}${script(rail.js)}
+        ${script(`window.initialStore = {}; window.railInsets = { topInset:16, bottomInset:8, scrollInset:16 };` + harness)}${script(rail.js)}
         ${script(`
             window.addEventListener('load', async () => {
                 const pane = q('#pane');
-                const r = pane.getBoundingClientRect();
-                const bounds = { left:r.left, right:r.left + pane.clientWidth, top:r.top + 16, bottom:r.bottom - 8 };
-                let nav = null;
                 function render() {
                     const first = Math.max(0, Math.floor(pane.scrollTop / 400) - 1);
                     const last = Math.min(59, Math.floor((pane.scrollTop + 560) / 400) + 1);
                     q('#win').style.top = first * 400 + 'px';
                     q('#win').innerHTML = Array.from({ length:last - first + 1 }, (_, i) => first + i)
                         .map(i => '<div class="item" data-turn-key="k' + i + '"><div class="bubble">Question ' + i + '</div></div>').join('');
-                    nav.update({ turns:qa('.bubble').map(element => ({ element, text:element.textContent, attachments:[],
-                        key:element.closest('[data-turn-key]').getAttribute('data-turn-key') })), scrollRoot:pane, bounds, scrollInset:16, container:null, contentRight:0 });
                 }
-                nav = widerMessageNavigation.create({ onStale:() => render() });
+                pane.addEventListener('scroll', render);
+                const nativeScrollTo = pane.scrollTo.bind(pane);
+                pane.scrollTo = options => { nativeScrollTo(options); pane.dispatchEvent(new Event('scroll')); };
                 const ticks = () => qa('.wg-nav-tick');
                 const text = i => ticks()[i].querySelector('.wg-nav-line').textContent;
                 const out = {};
                 pane.scrollTop = pane.scrollHeight;
-                render();
+                pane.dispatchEvent(new Event('scroll'));
                 await wait(200);
                 out.initial = { mounted:qa('.bubble').length, ticks:ticks().length };
                 for (let i = 55; i >= 30; i -= 2) {
                     pane.scrollTop = i * 400 - 16;
-                    render();
                     pane.dispatchEvent(new Event('scroll'));
                     await wait(150);
                 }
@@ -732,7 +736,6 @@
                 out.relocated = { text:targetText, mounted:!!target,
                     top:target ? target.getBoundingClientRect().top - pane.getBoundingClientRect().top : null,
                     current:text(ticks().findIndex(b => b.hasAttribute('aria-current'))) };
-                nav.destroy();
                 report(out);
             });
         `)}</body></html>`;
