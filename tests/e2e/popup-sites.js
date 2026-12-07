@@ -225,14 +225,14 @@
             assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get(['widthEnabled', 'chatWidthSetting'])`),
                 { widthEnabled: true, chatWidthSetting: { value: 70, unit: 'percent' } }, 'picking a unit turns widening back on');
             await popup.click('.figure__input');
-            await popup.key('a', 65, 2);
+            await popup.selectAll();
             await popup.type('120');
             await popup.key('Enter', 13);
             assert.strictEqual(await popup.evaluate(`document.querySelector('[data-control="width"] .fielderror').textContent`),
                 en('outside').replace('{min}', '50').replace('{max}', '100'));
             await popup.key('Escape', 27);
             await popup.click('.figure__input');
-            await popup.key('a', 65, 2);
+            await popup.selectAll();
             await popup.type('85');
             await popup.key('Enter', 13);
             await popup.evaluate('flush()');
@@ -290,7 +290,7 @@
             assert.deepStrictEqual(await widthShown('gemini'), ['1200 px', 'px', '1200 px']);
             assert.deepStrictEqual(await pickUnit('gemini', 'percent'), ['70 %', 'percent', '70 percent'], 'a unit with no remembered width starts at its default');
             await popup.click('.figure__input');
-            await popup.key('a', 65, 2);
+            await popup.selectAll();
             await popup.type('85');
             await popup.key('Enter', 13);
             assert.deepStrictEqual(await widthShown('gemini'), ['85 %', 'percent', '85 percent']);
@@ -557,21 +557,21 @@
             await settings.ready(`document.querySelector('.navitem[data-section="chatgpt"] .navitem__status').dataset.status === 'on'`);
             const field = i => `[data-key="shortcut-px-${i}"]`;
             await settings.click(field(2));
-            await settings.key('a', 65, 2);
+            await settings.selectAll();
             await settings.type('1110');
             await settings.key('Tab', 9);
             assert.strictEqual(await settings.evaluate(`document.querySelector('${field(2)}').getAttribute('aria-invalid')`), 'true');
             assert.strictEqual(await settings.evaluate(`document.querySelector('.field .fielderror').textContent`),
                 en('rangeInvalid').replace('{step}', '50').replace('{min}', '700').replace('{max}', '2000'));
             await settings.click(field(2));
-            await settings.key('a', 65, 2);
+            await settings.selectAll();
             await settings.type('1100');
             await settings.key('Tab', 9);
             await settings.evaluate('flush()');
             assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('chatgptWidthSettings').then(s => s.chatgptWidthSettings.presetsByUnit.px[2].value)`), 1100);
             assert.strictEqual(await settings.evaluate(`document.querySelector('#widths .inline-status').textContent`), en('saved'));
             await settings.click('[data-key="to-px"]');
-            await settings.key('a', 65, 2);
+            await settings.selectAll();
             await settings.type('900');
             await settings.key('Enter', 13);
             await settings.evaluate('flush()');
