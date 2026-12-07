@@ -251,7 +251,11 @@ html:where(.wider-width-active) {
 :where(html.wider-width-active) model-response .response-footer,
 :where(html.wider-width-active) response-container .response-footer,
 :where(html.wider-width-active) model-response .response-container-footer,
-:where(html.wider-width-active) response-container .response-container-footer {
+:where(html.wider-width-active) response-container .response-container-footer,
+:where(html.wider-width-active) model-response spark-thinking-steps,
+:where(html.wider-width-active) response-container spark-thinking-steps,
+:where(html.wider-width-active) model-response remy-goal-status-footer,
+:where(html.wider-width-active) response-container remy-goal-status-footer {
     margin-left: 0 !important;
     margin-right: 0 !important;
     width: 100% !important;

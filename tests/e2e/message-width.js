@@ -87,6 +87,8 @@
         [data-components] :is(message-actions, .response-container-header, thinking-overlay) { margin-inline:12px; }
         [data-components] thinking-overlay[data-capped] { display:flex; }
         [data-components] thinking-dots-animation { display:block; width:100%; }
+        [data-components] :is(spark-thinking-steps, remy-goal-status-footer) { margin-inline:auto; }
+        [data-components] spark-thinking-steps[data-capped] { display:flex; }
         [data-components] .horizontal-scroll-wrapper { margin-inline:-30px; padding-inline:10px; }
         [data-components] ::-webkit-scrollbar-track { margin-inline:20px; }
         [data-components] [data-control] { box-sizing:border-box; width:120px; max-width:60px; }
@@ -105,6 +107,10 @@
                         ['img','input'].includes(tag) ? `<${tag} data-control>` : `<${tag} data-control></${tag}>`).join('')}
                 </div></response-element>
                 <div class="horizontal-scroll-wrapper"><table-block><div class="table-content"></div></table-block></div>
+                <div><div class="response-container-content has-thoughts">
+                    <div class="response-content"><spark-thinking-steps data-capped><div class="spark-thinking-container">Thinking</div></spark-thinking-steps></div>
+                    <remy-goal-status-footer data-capped><div class="status-container">Done</div></remy-goal-status-footer>
+                </div></div>
                 <message-actions data-capped>Copy</message-actions>
             </model-response>
             <pending-request><thinking-dots-animation data-capped>...</thinking-dots-animation></pending-request>
@@ -326,7 +332,7 @@
     assert.deepStrictEqual(report.pageOverlayContent, [120,120], 'Page overlay content changed');
     const {layout, reading} = report;
     assert(layout.children.every(box => box.every((edge, i) => Math.abs(edge - layout.column[i]) <= 1)),
-        `Text, actions, thinking and table wrappers align with the column: ${JSON.stringify(layout)}`);
+        `Text, actions, thinking, task status and table wrappers align with the column: ${JSON.stringify(layout)}`);
     assert(layout.dots > 0 && layout.dots < 60, 'dots inside a thinking overlay keep their content width');
     assert.deepStrictEqual(layout.controls, Array(9).fill('60px'), 'media and form controls keep their native cap');
     assert.strictEqual(layout.scrollbar, '0px', 'the table scrollbar track reaches both edges');
