@@ -342,4 +342,50 @@ for (const site of utils.SITE_IDS) {
     assert.deepStrictEqual(utils.getSiteDotsTimelinePatch('claude', true), {});
 }
 
+for (const site of utils.SITE_IDS) {
+    const at = record => utils.SITE_WIDTH_KEYS[site] ? { [utils.SITE_WIDTH_KEYS[site]]: record } : record;
+    const switched = (record, unit) => plain(utils.switchWidthUnit(utils.normalizeSiteSettings(at(record), site), unit).chatWidthSetting);
+    const label = text => `${site}: ${text}`;
+    assert.deepStrictEqual(switched({ chatWidthSetting: { value: 1200, unit: 'px' } }, 'percent'), { value: 70, unit: 'percent' },
+        label('settings saved before the field existed switch to the % default'));
+    assert.deepStrictEqual(switched({ chatWidthSetting: { value: 85, unit: 'percent' } }, 'px'), { value: 1000, unit: 'px' },
+        label('settings saved before the field existed switch to the px default'));
+    assert.deepStrictEqual(switched({ chatWidthSetting: { value: 85, unit: 'percent' } }, 'percent'), { value: 85, unit: 'percent' },
+        label('picking the current unit keeps the width'));
+    for (const lastWidthByUnit of ['wide', 1200, null, [1200, 85], { px: '1200', percent: null }, { px: {}, percent: [85] }]) {
+        assert.deepStrictEqual(switched({ chatWidthSetting: { value: 85, unit: 'percent' }, lastWidthByUnit }, 'px'), { value: 1000, unit: 'px' },
+            label(`a malformed field ${JSON.stringify(lastWidthByUnit)} falls back to the px default`));
+        assert.deepStrictEqual(switched({ chatWidthSetting: { value: 1200, unit: 'px' }, lastWidthByUnit }, 'percent'), { value: 70, unit: 'percent' },
+            label(`a malformed field ${JSON.stringify(lastWidthByUnit)} falls back to the % default`));
+    }
+    assert.deepStrictEqual(switched({ chatWidthSetting: { value: 85, unit: 'percent' }, lastWidthByUnit: { px: 9000 } }, 'px'), { value: 2000, unit: 'px' },
+        label('a remembered px width above the range is clamped'));
+    assert.deepStrictEqual(switched({ chatWidthSetting: { value: 1200, unit: 'px' }, lastWidthByUnit: { percent: 5 } }, 'percent'), { value: 50, unit: 'percent' },
+        label('a remembered % width below the range is clamped'));
+
+    const write = (stored, edit) => {
+        const settings = utils.normalizeSiteSettings(stored, site);
+        return { ...stored, ...utils.getSiteWidthStoragePayload({ ...settings, ...edit(settings) }, site) };
+    };
+    const width = stored => plain(utils.normalizeSiteSettings(stored, site).chatWidthSetting);
+    let stored = write({}, () => ({ chatWidthSetting: { value: 1200, unit: 'px' } }));
+    stored = write(stored, settings => utils.switchWidthUnit(settings, 'percent'));
+    assert.deepStrictEqual(width(stored), { value: 70, unit: 'percent' });
+    stored = write(stored, () => ({ chatWidthSetting: { value: 85, unit: 'percent' } }));
+    stored = write(stored, settings => utils.switchWidthUnit(settings, 'px'));
+    assert.deepStrictEqual(width(stored), { value: 1200, unit: 'px' }, label('px brings back 1200 px'));
+    stored = write(stored, settings => utils.switchWidthUnit(settings, 'percent'));
+    assert.deepStrictEqual(width(stored), { value: 85, unit: 'percent' }, label('% brings back 85%'));
+    const record = utils.SITE_WIDTH_KEYS[site] ? stored[utils.SITE_WIDTH_KEYS[site]] : stored;
+    assert.deepStrictEqual(plain(record.lastWidthByUnit), { px: 1200, percent: 85 }, label('the widths sync next to chatWidthSetting'));
+    stored = write(stored, () => ({ widthPercentMax: 80 }));
+    stored = write(stored, settings => utils.switchWidthUnit(settings, 'px'));
+    assert.deepStrictEqual(width(stored), { value: 1200, unit: 'px' }, label('a range edit keeps the remembered widths'));
+    stored = write(stored, settings => utils.switchWidthUnit(settings, 'percent'));
+    assert.deepStrictEqual(width(stored), { value: 80, unit: 'percent' }, label('a remembered width is clamped to the current range'));
+    for (const other of utils.SITE_IDS.filter(id => id !== site)) {
+        assert.deepStrictEqual(utils.normalizeSiteSettings(stored, other), utils.normalizeSiteSettings({}, other), `${site} widths stay out of ${other}`);
+    }
+}
+
 console.log('settings-utils tests passed');

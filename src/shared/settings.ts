@@ -7,8 +7,9 @@ export type Range = { min: number; max: number; step: number };
 export type WidthSetting = { value: number; unit: Unit };
 export type Preset = { id: string; nameKey: string; name?: string | undefined; value: number; unit: Unit };
 export type PresetsByUnit = Record<Unit, Preset[]>;
+export type WidthsByUnit = Partial<Record<Unit, number>>;
 export type Ranges = { widthMin: number; widthMax: number; widthPercentMin: number; widthPercentMax: number };
-export type WidthFields = Ranges & { widthEnabled: boolean; chatWidthSetting: WidthSetting; presetsByUnit: PresetsByUnit };
+export type WidthFields = Ranges & { widthEnabled: boolean; chatWidthSetting: WidthSetting; lastWidthByUnit: WidthsByUnit; presetsByUnit: PresetsByUnit };
 export type Density = {
     messageCompactness: number;
     messageLineHeight: number;
@@ -79,6 +80,7 @@ export const DEFAULTS = {
     uiLanguage: 'auto' as UiLanguage,
     uiTheme: 'auto' as UiTheme
 };
+const DEFAULT_WIDTH_BY_UNIT: Record<Unit, number> = { [UNIT_PX]: DEFAULTS.chatWidthSetting.value, [UNIT_PERCENT]: 70 };
 
 export function asRecord(value: unknown): Stored | null {
     return value && typeof value === 'object' ? value as Stored : null;
@@ -169,6 +171,20 @@ export function normalizeWidthSetting(input: unknown, ranges: Ranges): WidthSett
     return {
         value: clampNumber(roundForUnit(clamped, unit), range.min, range.max),
         unit
+    };
+}
+
+function normalizeLastWidths(input: unknown): WidthsByUnit {
+    const record = asRecord(input) ?? {};
+    return Object.fromEntries([UNIT_PX, UNIT_PERCENT].filter(unit => Number.isFinite(record[unit])).map(unit => [unit, record[unit]]));
+}
+
+export function switchWidthUnit(width: WidthFields, unit: Unit): Pick<WidthFields, 'chatWidthSetting' | 'lastWidthByUnit'> {
+    const current = width.chatWidthSetting;
+    if (current.unit === unit) return { chatWidthSetting: current, lastWidthByUnit: width.lastWidthByUnit };
+    return {
+        chatWidthSetting: normalizeWidthSetting({ unit, value: width.lastWidthByUnit[unit] ?? DEFAULT_WIDTH_BY_UNIT[unit] }, width),
+        lastWidthByUnit: { ...width.lastWidthByUnit, [current.unit]: current.value }
     };
 }
 
@@ -310,6 +326,7 @@ export function normalizeStorage(result: unknown): NormalizedStorage {
         ...ranges,
         widthEnabled: source.widthEnabled !== false,
         chatWidthSetting,
+        lastWidthByUnit: normalizeLastWidths(source.lastWidthByUnit),
         legacyChatWidth: getLegacyChatWidth(chatWidthSetting),
         presetsByUnit,
         presets,
@@ -327,6 +344,7 @@ export function normalizeWidthFields(source: unknown): WidthFields {
     return {
         widthEnabled: settings.widthEnabled,
         chatWidthSetting: settings.chatWidthSetting,
+        lastWidthByUnit: settings.lastWidthByUnit,
         widthMin: settings.widthMin,
         widthMax: settings.widthMax,
         widthPercentMin: settings.widthPercentMin,

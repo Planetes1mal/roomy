@@ -274,6 +274,42 @@
 
             popup = await open('popup/popup.html');
             await popup.ready('true');
+            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
+            await popup.evaluate(FAKE);
+            const widthKeys = { gemini: ['chatWidthSetting', 's => s.chatWidthSetting'], chatgpt: ['chatgptWidthSettings', 's => s.chatgptWidthSettings.chatWidthSetting'] };
+            const widthShown = site => popup.evaluate(`flush().then(() => chrome.storage.sync.get('${widthKeys[site][0]}')).then(${widthKeys[site][1]}).then(stored => [
+                document.querySelector('.figure__input').value + ' ' + document.querySelector('.figure__unit').textContent,
+                document.querySelector('[data-control="width"] .units__item[aria-checked="true"]').dataset.value,
+                stored.value + ' ' + stored.unit])`);
+            const pickUnit = async (site, unit) => {
+                await popup.click(`[data-control="width"] .units__item[data-value="${unit}"]`);
+                return widthShown(site);
+            };
+            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+            await popup.click('[data-control="width"] .chip[data-value="2"]');
+            assert.deepStrictEqual(await widthShown('gemini'), ['1200 px', 'px', '1200 px']);
+            assert.deepStrictEqual(await pickUnit('gemini', 'percent'), ['70 %', 'percent', '70 percent'], 'a unit with no remembered width starts at its default');
+            await popup.click('.figure__input');
+            await popup.key('a', 65, 2);
+            await popup.type('85');
+            await popup.key('Enter', 13);
+            assert.deepStrictEqual(await widthShown('gemini'), ['85 %', 'percent', '85 percent']);
+            assert.deepStrictEqual(await pickUnit('gemini', 'px'), ['1200 px', 'px', '1200 px'], 'switching back to px brings back the last px width');
+            await popup.capture('flow-unit-memory-px-en', false);
+            assert.deepStrictEqual(await pickUnit('gemini', 'percent'), ['85 %', 'percent', '85 percent'], 'switching back to % brings back the last % width');
+            await popup.capture('flow-unit-memory-percent-en', false);
+            console.log(`Gemini stored widths: ${JSON.stringify(await popup.evaluate(`chrome.storage.sync.get(['chatWidthSetting', 'lastWidthByUnit'])`))}`);
+            await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: ${healthy('chatgpt')} })`);
+            assert.deepStrictEqual(await pickUnit('chatgpt', 'percent'), ['70 %', 'percent', '70 percent'], 'ChatGPT does not reuse the Gemini % width');
+            assert.deepStrictEqual(await pickUnit('chatgpt', 'px'), ['1000 px', 'px', '1000 px'], 'ChatGPT brings back its own px width');
+            console.log(`ChatGPT stored widths: ${JSON.stringify(await popup.evaluate(`chrome.storage.sync.get('chatgptWidthSettings').then(s => s.chatgptWidthSettings.lastWidthByUnit)`))}`);
+            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+            assert.deepStrictEqual(await pickUnit('gemini', 'px'), ['1200 px', 'px', '1200 px'], 'Gemini keeps its own widths after ChatGPT edits');
+            await popup.close();
+            console.log('PASS: each unit brings back the width last used in it, per site');
+
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
             await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en', messageSpacingCustom: true, messageLineHeight: 1.2 }))`);
             await popup.evaluate(FAKE);
             await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
