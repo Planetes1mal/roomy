@@ -33,7 +33,7 @@ async function exercise() {
     async function sample(change, reverseAtMidpoint = false) {
         const frames = [{ ...geometry(), time:0 }];
         const start = performance.now();
-        const reverseWidth = frames[0].width - (frames[0].width - 652) / 4;
+        const reverseWidth = frames[0].width - (frames[0].width - 652) / 2;
         let reversed = false;
         change();
         do {
@@ -221,9 +221,12 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
     }
     for (const [name, target] of [['narrow',700], ['wide',entryWidth], ['reversed',wideTarget], ['pause',652], ['resume',wideTarget]]) {
         const frames = data[name];
-        const distinct = new Set(frames.map(f => Math.round(f.width)));
         assert(Math.abs(frames.at(-1).width - target) < 1, name + ': settles at the requested width');
-        assert(distinct.size > 3, name + ': partial widths appear in separate real frames');
+        // Count frames, not rounded widths: a slow runner draws half the frames, and the 1440 px reversal spans only 31 px.
+        // The frame farthest from the target is where the width turns: the start, or the reversal point.
+        const turn = frames.reduce((far, f) => Math.abs(f.width - target) > Math.abs(far.width - target) ? f : far);
+        const partial = frames.filter(f => f.time > turn.time && Math.abs(f.width - turn.width) >= 0.05 && Math.abs(f.width - target) >= 0.05);
+        assert(partial.length >= 2, name + ': partial widths appear in separate real frames: ' + partial.length);
         if (name === 'reversed') assert(frames.some(f => f.width < wideTarget - (wideTarget - 652) / 4), 'reverse a return that has already started');
         for (const f of frames) {
             assert.equal(f.overflow, 0, name + ': the page does not overflow horizontally');

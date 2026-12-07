@@ -52,8 +52,10 @@
             ${tag(`window.store = { referenceWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } };
                 window.chrome = { runtime: { id: 'timeline', onMessage: { addListener() {} } }, i18n: { getMessage: () => '' },
                     storage: { sync: { get(keys, cb) { cb(JSON.parse(JSON.stringify(window.store))); } }, onChanged: { addListener() {} } } };
-                window.longTasks = [];
-                new PerformanceObserver(list => window.longTasks.push(...list.getEntries().map(e => Math.round(e.duration)))).observe({ type: 'longtask', buffered: true });`)}
+                window.longFrames = [];
+                new PerformanceObserver(list => window.longFrames.push(...list.getEntries().map(frame => ({ frame: Math.round(frame.duration),
+                    roomy: Math.round(frame.scripts.filter(s => s.sourceURL === location.href).reduce((sum, s) => sum + s.duration, 0)) }))))
+                    .observe({ type: 'long-animation-frame', buffered: true });`)}
             ${tag(bundle)}
         </body></html>`;
     }
@@ -92,9 +94,10 @@
             window.save = (key, value) => { window.store[key] = value; window.deliverStorage({ [key]: { newValue: value } }, 'sync'); };`)}
         ${tag(read('dist/content/chatgpt.js'))}
     </body></html>`;
+    const served = new Map();
     const server = http.createServer((request, response) => {
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
-        response.end(dots);
+        response.end(served.get(request.url) ?? dots);
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -110,8 +113,9 @@
     }
 
     await withChrome({ screenshots }, async ({ open, send }) => {
-        async function tab(name, html, { reduced = true, width = 1280, height = 800 } = {}) {
-            const view = await open(write(name, html), { width, height });
+        async function tab(name, html, { reduced = true, width = 1280, height = 800, overHttp = false } = {}) {
+            if (overHttp) served.set(`/${name}`, html);
+            const view = await open(overHttp ? `${origin}/${name}` : write(name, html), { width, height });
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] }, view.sessionId);
             await view.ready(`document.querySelector('.wg-nav:not([hidden]) .wg-nav-tick')`, `${name}: the Timeline appears`);
             await sleep(200);
@@ -362,14 +366,14 @@
             await slide.close();
         });
 
-        await check('500 questions: only visible rows render and nothing blocks the page', async () => {
-            const big = await tab('five-hundred', page(500, { answer: 120 }));
+        await check('500 questions: only visible rows render and Roomy never blocks the page', async () => {
+            const big = await tab('five-hundred', page(500, { answer: 120 }), { overHttp: true });
             const out = await big.evaluate(`(async () => {
                 const frame = () => new Promise(r => requestAnimationFrame(r));
                 const scroll = document.querySelector('.scroll');
                 scroll.scrollTop = scroll.scrollHeight;
                 await frame();
-                window.longTasks.length = 0;
+                window.longFrames.length = 0;
                 const started = performance.now();
                 let worst = 0;
                 for (let i = 0; i < 60; i++) {
@@ -380,22 +384,25 @@
                 }
                 return { rows: document.querySelectorAll('.wg-nav-row').length, size: document.querySelector('.wg-nav-row').getAttribute('aria-setsize'),
                     current: document.querySelector('.wg-nav-tick[aria-current]')?.closest('li').getAttribute('aria-posinset'),
-                    longTasks: window.longTasks.slice(), worstFrame: Math.round(worst), ms: Math.round(performance.now() - started) };
+                    longFrames: window.longFrames.slice(), worstFrame: Math.round(worst), ms: Math.round(performance.now() - started) };
             })()`);
             const point = await big.tick(Number(out.current) - 1);
             await big.mouse('mouseMoved', point.x, point.y);
             await sleep(250);
             for (let i = 0; i < 20; i++) await big.mouse('mouseWheel', point.left, point.y, { deltaX: 0, deltaY: -120 });
             await sleep(100);
-            const panel = await big.evaluate(`({ rows: document.querySelectorAll('.wg-nav-row').length, longTasks: window.longTasks.slice(),
+            const panel = await big.evaluate(`({ rows: document.querySelectorAll('.wg-nav-row').length, longFrames: window.longFrames.slice(),
                 first: Math.min(...[...document.querySelectorAll('.wg-nav-row')].map(r => +r.getAttribute('aria-posinset'))) })`);
             fs.writeFileSync(path.join(temp, 'five-hundred.json'), JSON.stringify({ out, panel }, null, 4));
             console.log(`500 questions: ${out.rows} rows while closed, ${panel.rows} rows after 20 wheel steps in the panel; ` +
-                `page scroll 60 steps in ${out.ms} ms, worst step ${out.worstFrame} ms; long tasks ${JSON.stringify(panel.longTasks)}`);
+                `page scroll 60 steps in ${out.ms} ms, worst step ${out.worstFrame} ms; long frames ${JSON.stringify(panel.longFrames)}`);
             assert.strictEqual(out.size, '500');
             assert(out.rows <= 40 && panel.rows <= 40, `rendered rows: ${out.rows}, ${panel.rows}`);
             assert(Number(panel.first) < Number(out.current) - 30, `the wheel scrolls the panel list: ${JSON.stringify(panel)}`);
-            assert.deepStrictEqual(panel.longTasks, [], 'no long task during page scroll and panel scroll');
+            // A long frame on a slow CI runner can come from Chrome or the machine, so count only script time attributed to this
+            // page's URL: its inline scripts, of which only Roomy's bundle runs while scrolling. Chrome attributes scripts only on
+            // a page with a real origin, hence HTTP, and drops the attribution for a script with a //# sourceURL comment.
+            assert(panel.longFrames.every(f => f.roomy < 50), `Roomy runs no script for 50 ms or more in one frame: ${JSON.stringify(panel.longFrames)}`);
             await big.close();
         });
 
