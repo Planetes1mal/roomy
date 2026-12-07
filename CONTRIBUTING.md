@@ -42,7 +42,7 @@ These commands need only Node.js:
 | `node scripts/test.js --skip-packaging` | Runs the same steps without `tests/release-package.test.js`. |
 | `npm test` | Runs `node scripts/test.js`. |
 | `npm run typecheck` | Runs `tsc --noEmit` on `src/`, `scripts/`, and `tests/`. |
-| `npm run check:release` | Checks that the version and the site list agree across `manifest.json`, the three READMEs, the three changelogs, `docs/PRIVACY.md`, the issue template, and `website/src/popup/model.ts`. |
+| `npm run check:release` | Checks that the version and the site list agree across `manifest.json`, the three READMEs, the three changelogs, `docs/PRIVACY.md`, the issue template, and `website/src/popup/model.ts`. Every site in `docs/sites.md` needs a "Latest live check" date. For a dated release, no date may be earlier than the previous release. |
 | `npm run check:numbers` | Checks that every number in `tests/e2e/` at commit `455cc2a` is still there, so a refactor cannot loosen an existing check. It skips the suites that were rewritten since that commit. |
 
 The browser suites also need Chrome. They read the built files in `dist/`, so build first. They start Chrome from the path in `WG_CHROME`. Without `WG_CHROME` they use `C:/Program Files/Google/Chrome/Application/chrome.exe`, so on macOS and Linux you must set it.

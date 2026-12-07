@@ -24,6 +24,7 @@ Some files cannot import the registry, so they list the sites themselves. `npm r
 - the site options in `.github/ISSUE_TEMPLATE/bug-report.yml`
 - the host permissions in `manifest.json`
 - the `SiteId` type in `website/src/popup/model.ts`
+- one "Latest live check" line per site in `docs/sites.md`
 
 Gemini is the only `required` site. Every later site is `optional`, and its host is in `optional_host_permissions`. A new required host would add a permission warning, and Chrome disables an updated extension until the user accepts the new warning. An optional host adds no warning on update. `tests/sites.test.js` fails if `host_permissions` lists a host other than Gemini.
 

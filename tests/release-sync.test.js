@@ -7,7 +7,7 @@ const path = require('path');
 const repo = path.resolve(__dirname, '..');
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'roomy release sync '));
 const FILES = ['manifest.json', 'README.md', 'README.zh-CN.md', 'docs/i18n/README.zh-TW.md', 'CHANGELOG.md',
-    'docs/i18n/CHANGELOG.zh-CN.md', 'docs/i18n/CHANGELOG.zh-TW.md', 'docs/PRIVACY.md', '.github/ISSUE_TEMPLATE/bug-report.yml', 'website/src/popup/model.ts'];
+    'docs/i18n/CHANGELOG.zh-CN.md', 'docs/i18n/CHANGELOG.zh-TW.md', 'docs/PRIVACY.md', 'docs/sites.md', '.github/ISSUE_TEMPLATE/bug-report.yml', 'website/src/popup/model.ts'];
 
 const run = (script, ...args) => spawnSync(process.execPath, [path.join(repo, 'scripts', script), ...args], { encoding: 'utf8' });
 const read = (root, file) => fs.readFileSync(path.join(root, file), 'utf8');
@@ -81,6 +81,17 @@ try {
     const union = check(copy('SiteId loses a site', root => edit(root, 'website/src/popup/model.ts', " | 'grok'", '')));
     assert.ok(!union.ok, 'a SiteId type without a registry site fails check:release');
     assert.match(union.output, /website\/src\/popup\/model\.ts: the SiteId type differs from the registry \(missing grok;/);
+
+    const unchecked = check(copy('site without a live check', root => edit(root, 'docs/sites.md', /^Latest live check: .+$/m, '')));
+    assert.ok(!unchecked.ok, 'a site without a "Latest live check" line fails check:release');
+    assert.match(unchecked.output, /docs\/sites\.md: \d+ "Latest live check" lines for \d+ sites/);
+
+    const late = copy('live check before the previous release', withUnreleased);
+    assert.strictEqual(run('release.ts', '9.8.7', '--date', '2027-01-02', '--root', late).status, 0);
+    edit(late, 'docs/sites.md', /^Latest live check: .+$/m, 'Latest live check: 2020-01-01.');
+    const stale_check = check(late);
+    assert.ok(!stale_check.ok, 'a release whose live check predates the previous release fails check:release');
+    assert.match(stale_check.output, /docs\/sites\.md: a site was last checked live on 2020-01-01, before the previous release/);
 
     const stable = copy('stable release', withUnreleased);
     const before = snapshot(stable);
