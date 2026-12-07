@@ -28,13 +28,13 @@
     const ask = i => i === 3 ? 'Compare these two drafts\nand list what changed in the second one'
         : i === 5 ? '' : `Question ${i + 1}: ${['how wide should a reading column be', 'which colour pairs pass contrast', 'why does the line height matter'][i % 3]}`;
     const files = i => i === 2 ? ['notes.pdf', 'budget.xlsx'] : i === 5 ? ['diagram.png'] : [];
-    function page(count, { dark = false, answer = 520 } = {}) {
+    function page(count, { dark = false, answer = 520, font = 'sans-serif' } = {}) {
         const turns = Array.from({ length: count }, (_, i) => `
             <div data-role="user" data-turn-key="t${i}"><div class="bubble">${files(i).map(name => `<span class="file">${name}</span>`).join('')}<span class="ask">${ask(i)}</span></div></div>
             <div data-role="assistant"><div class="markdown"><p style="min-height:${answer}px">Answer ${i + 1}.</p></div></div>`).join('');
         return `<!doctype html><html><head><meta charset="utf-8"><style>
             *, ::before, ::after { box-sizing: border-box; }
-            body { margin: 0; font: 16px/26px sans-serif; color: ${dark ? 'rgb(236, 236, 236)' : 'rgb(29, 32, 37)'}; background: ${dark ? 'rgb(24, 24, 27)' : '#ffffff'}; }
+            body { margin: 0; font: 16px/26px ${font}; color: ${dark ? 'rgb(236, 236, 236)' : 'rgb(29, 32, 37)'}; background: ${dark ? 'rgb(24, 24, 27)' : '#ffffff'}; }
             main { display: flex; flex-direction: column; height: 100vh; }
             .topbar { height: 56px; flex: none; }
             .scroll { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable both-edges; }
@@ -269,6 +269,27 @@
             await view.evaluate(`document.activeElement.blur()`);
         });
 
+        await check('Tab skips the earlier-messages button; ArrowUp from the first question reaches it', async () => {
+            const tall = await tab('tab-older', page(8));
+            await tall.evaluate(`document.querySelector('.scroll').scrollTop = 2000`);
+            await sleep(300);
+            await tall.evaluate(`document.querySelector('[contenteditable]').focus()`);
+            await tall.key('Tab', 9);
+            await sleep(100);
+            const focus = () => tall.evaluate(`({ older: !document.querySelector('.wg-nav-older').hidden,
+                on: document.activeElement.classList.contains('wg-nav-older') ? 'older' : document.activeElement.closest('li')?.getAttribute('aria-posinset') ?? null })`);
+            const entered = await focus();
+            assert(entered.older, `fixture: the earlier-messages button shows away from the top: ${JSON.stringify(entered)}`);
+            assert(entered.on !== 'older' && entered.on !== null, `the first Tab lands on a question: ${JSON.stringify(entered)}`);
+            await tall.key('Home', 36);
+            await tall.key('ArrowUp', 38);
+            const up = await focus();
+            await tall.key('ArrowDown', 40);
+            const down = await focus();
+            assert.deepStrictEqual([up.on, down.on], ['older', '1'], 'ArrowUp from the first question, then ArrowDown');
+            await tall.close();
+        });
+
         await check('reduced motion keeps only the fade', async () => {
             const transition = await view.evaluate(`getComputedStyle(document.querySelector('.wg-nav-surface')).transitionProperty`);
             assert.strictEqual(transition, 'opacity');
@@ -302,6 +323,29 @@
             }
             await dark.capture('timeline-open-dark', false);
             await dark.close();
+        });
+
+        await check('uses the system UI font when the host text is serif', async () => {
+            const serif = await tab('serif', page(8, { font: 'serif' }));
+            const out = await serif.evaluate(`[getComputedStyle(document.querySelector('.scroll')).fontFamily,
+                getComputedStyle(document.querySelector('.wg-nav-tick')).fontFamily]`);
+            assert.deepStrictEqual(out, ['serif', 'system-ui, sans-serif'], `host font, then Timeline font: ${JSON.stringify(out)}`);
+            await serif.close();
+        });
+
+        await check('ends at the pane edge after the page slides the conversation into place', async () => {
+            const slide = await tab('slide', page(8));
+            const out = await slide.evaluate(`new Promise(resolve => {
+                const edge = () => { const scroll = document.querySelector('.scroll');
+                    return scroll.getBoundingClientRect().left + scroll.clientLeft + scroll.clientWidth; };
+                const before = edge();
+                document.querySelector('main').animate([{ transform: 'translateX(-300px)' }, { transform: 'none' }], { duration: 600 });
+                document.querySelector('[data-role="assistant"]:last-of-type .markdown').append(document.createElement('p'));
+                setTimeout(() => resolve({ before, after: edge(), rail: document.querySelector('.wg-nav').getBoundingClientRect().right }), 900);
+            })`);
+            assert(Math.abs(out.before - out.after) <= 0.5, `fixture: the pane ends where it started: ${JSON.stringify(out)}`);
+            assert(Math.abs(out.rail - out.after) <= 1, `the rail's right edge meets the pane edge: ${JSON.stringify(out)}`);
+            await slide.close();
         });
 
         await check('500 questions: only visible rows render and nothing blocks the page', async () => {

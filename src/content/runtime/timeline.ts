@@ -39,8 +39,18 @@ export type TimelineOptions = {
 };
 export type Timeline = ReturnType<typeof createTimeline>;
 
+const finite = (animation: Animation) => animation.playState === 'running' &&
+    animation.effect?.getComputedTiming().endTime !== Infinity;
+
+function moving(reads: Reads, root: Element): boolean {
+    for (let element: Element | null = root; element; element = element.parentElement) {
+        if (reads.animations(element).some(finite)) return true;
+    }
+    return false;
+}
+
 type Panel = 'closed' | 'open' | 'dismissed';
-type HostTheme = { readonly ink: string; readonly surface: string; readonly font: string; readonly tone: 'light' | 'dark' };
+type HostTheme = { readonly ink: string; readonly surface: string; readonly tone: 'light' | 'dark' };
 type Entry = {
     readonly id: unknown;
     readonly key: string | null;
@@ -129,6 +139,7 @@ export function createTimeline(options: TimelineOptions) {
     surface.setAttribute('aria-hidden', 'true');
     const older = node('button', 'wg-nav-older');
     older.type = 'button';
+    older.tabIndex = -1;
     older.setAttribute('aria-label', labels.older);
     older.append(node('span', ''), node('span', ''), node('span', ''));
     older.hidden = true;
@@ -149,6 +160,7 @@ export function createTimeline(options: TimelineOptions) {
     let themeSource: Element | null = null;
     let geometry: Geometry | null = null;
     let shown = false;
+    let following = false;
     let olderShown = false;
     let olderExhausted = false;
     let olderTimer: ReturnType<typeof setTimeout> | null = null;
@@ -560,7 +572,7 @@ export function createTimeline(options: TimelineOptions) {
         const row = rowOf.get((event.target as Element).closest('.wg-nav-tick')!);
         setHover(row?.entry ?? null);
     });
-    list.addEventListener('keydown', event => {
+    nav.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             if (panel === 'open') {
                 event.preventDefault();
@@ -568,14 +580,16 @@ export function createTimeline(options: TimelineOptions) {
             }
             return;
         }
-        const current = focused ? entries.indexOf(focused) : active;
+        const current = event.target === older ? -1 : focused ? entries.indexOf(focused) : active;
         const page = Math.max(1, Math.floor(viewHeight() / ROW) - 1);
         const moves: Record<string, number> = { ArrowUp: current - 1, ArrowDown: current + 1, Home: 0, End: entries.length - 1,
             PageUp: current - page, PageDown: current + page };
         if (!Object.hasOwn(moves, event.key)) return;
         event.preventDefault();
         if (panel !== 'open') setPanel('open');
-        focusRow(moves[event.key]!);
+        const next = moves[event.key]!;
+        if (next < 0 && !older.hidden) older.focus({ preventScroll: true });
+        else focusRow(next);
     });
     viewport.addEventListener('wheel', event => {
         const view = viewHeight();
@@ -630,8 +644,7 @@ export function createTimeline(options: TimelineOptions) {
         const ink = reads.computed(root, 'color');
         const tone = lightInk(ink) ? 'dark' : 'light';
         const fallback = tone === 'dark' ? 'rgb(32, 33, 36)' : 'rgb(255, 255, 255)';
-        return { ink, tone, font: reads.computed(root, 'font-family'),
-            surface: themeSource ? reads.computed(themeSource, 'background-color') : fallback };
+        return { ink, tone, surface: themeSource ? reads.computed(themeSource, 'background-color') : fallback };
     }
 
     function origin(reads: Reads): { left: number; top: number } {
@@ -677,6 +690,7 @@ export function createTimeline(options: TimelineOptions) {
         read(source: TimelineSource | null, reads: Reads) {
             if (destroyed) return;
             scrolls = [];
+            following = false;
             if (!source || source.bounds.right - source.contentRight < RAIL_WIDTH - 1) {
                 shown = false;
                 return;
@@ -703,6 +717,7 @@ export function createTimeline(options: TimelineOptions) {
             frame = { left: source.bounds.left - at.left, right: source.bounds.right - at.left,
                 top: source.bounds.top - at.top, bottom: source.bounds.bottom - at.top };
             geometry = place(frame);
+            following = moving(reads, source.scrollRoot);
             resolvePending(reads);
             realign(reads);
         },
@@ -732,7 +747,6 @@ export function createTimeline(options: TimelineOptions) {
             if (nav.classList.contains('wg-nav--hosted') !== hosted) nav.classList.toggle('wg-nav--hosted', hosted);
             put(nav, '--wg-nav-ink', theme!.ink);
             put(nav, '--wg-nav-surface', theme!.surface);
-            put(nav, '--wg-nav-font', theme!.font);
             mark(nav, 'data-tone', theme!.tone);
             if (nav.hidden) nav.hidden = false;
             if (older.hidden === olderShown) older.hidden = !olderShown;
@@ -745,6 +759,7 @@ export function createTimeline(options: TimelineOptions) {
             const root = scrollRoot;
             for (const command of scrolls) root?.scrollTo(command);
             scrolls = [];
+            if (following) options.request('effect');
         },
         destroy() {
             destroyed = true;
