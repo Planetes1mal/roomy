@@ -11,6 +11,7 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 - The Timeline uses the system font on every site. On Gemini it showed a serif font.
 - The Timeline stays beside the conversation when Gemini slides the conversation into place, for example after you switch back to a chat with a Deep Research report. Before, it could stop in the middle of the page.
 - The first Tab now lands on the current question. To reach the earlier-messages button, press the Up arrow on the first question.
+- The earlier-messages button shows only when there may be earlier messages to load. Before, it also showed in short conversations, such as one with three questions.
 
 ### Popup
 
@@ -20,6 +21,9 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 ### Sites
 
 - Gemini Task mode: the thinking steps and the **Done** row widen with the answer and line up with its text and the buttons below it.
+- Gemini: tables in answers widen with the text and line up with both of its edges. Before, they kept their original width in the middle of the column.
+- Gemini Deep Research: the report panel keeps its own layout. Before, with the Timeline on, the report beside the conversation shrank to about half its width.
+- Grok: the follow-up suggestions that appear after an answer line up with the widened composer. Before, they stayed where the narrow composer ended.
 
 ## 4.0.0 (2026-12-05)
 
