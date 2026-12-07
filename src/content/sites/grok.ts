@@ -45,7 +45,7 @@ export default defineAdapter({
         }
         if (!form) return NOT_APPLICABLE;
         const outer = composer.at(-1);
-        if (!outer?.parentElement) return UNKNOWN;
+        if (!outer?.parentElement || findVisible(reads, selectors.message)) return UNKNOWN;
         return home({ pane: outer.parentElement, width: owners(...composer.map(element => ({ element, strategy: 'width' as const }))) });
     },
     jump: 'instant',

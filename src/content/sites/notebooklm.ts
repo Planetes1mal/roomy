@@ -23,7 +23,7 @@ export default defineAdapter({
         if (!scroll || !footer) return UNKNOWN;
         const pair = findVisible(reads, selectors.pair, scroll);
         const column = pair ?? findVisible(reads, selectors.overview, scroll);
-        if (!column) return UNKNOWN;
+        if (!column || (!pair && findVisible(reads, selectors.userText, scroll))) return UNKNOWN;
         const surface = { root: scroll, column, scroll, footer, pane, width: owners({ element: pane, strategy: 'variable' }) };
         return pair ? chat(surface) : home(surface);
     },
