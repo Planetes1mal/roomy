@@ -108,7 +108,10 @@ export function announce(text: string) {
     setTimeout(() => { region.textContent = text; }, 50);
 }
 
-const FAMILIES: Record<string, string[]> = { 'zh-CN': ['Funnel Sans', 'Funnel Display', 'Roomy Noto Sans SC'] };
+const FAMILIES: Record<string, string[]> = {
+    'zh-CN': ['Funnel Sans', 'Funnel Display', 'Roomy Noto Sans SC'],
+    'zh-TW': ['Funnel Sans', 'Funnel Display', 'Roomy Noto Sans TC']
+};
 
 export async function loadFonts(): Promise<void> {
     const families = FAMILIES[document.documentElement.lang] ?? ['Funnel Sans', 'Funnel Display'];

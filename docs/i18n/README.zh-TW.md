@@ -108,5 +108,6 @@ Roomy 採用 [MIT 授權條款](../../LICENSE)。
 | --- | --- | --- |
 | Funnel Sans 和 Funnel Display | 彈出視窗和設定頁的文字 | [`fonts/OFL-Funnel.txt`](../../fonts/OFL-Funnel.txt) |
 | Noto Sans SC，只保留介面用到的漢字 | 彈出視窗和設定頁的簡體中文 | [`fonts/OFL-NotoSansSC.txt`](../../fonts/OFL-NotoSansSC.txt) |
+| Noto Sans TC，只保留介面用到的漢字 | 彈出視窗和設定頁的繁體中文 | [`fonts/OFL-NotoSansTC.txt`](../../fonts/OFL-NotoSansTC.txt) |
 
 `website/` 中的官網使用 MIT、ISC 和 Apache-2.0 授權的 npm 套件，其中包括 [Lucide](https://lucide.dev/) 圖示；也使用 Funnel、Noto Sans SC、Noto Sans TC、霞鶩文楷和霞鶩文楷 TC 字型，皆為 OFL 1.1。

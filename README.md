@@ -108,5 +108,6 @@ The extension includes these fonts under the [SIL Open Font License 1.1](https:/
 | --- | --- | --- |
 | Funnel Sans and Funnel Display | Text in the popup and settings page | [`fonts/OFL-Funnel.txt`](./fonts/OFL-Funnel.txt) |
 | Noto Sans SC, reduced to the characters that Roomy's interface uses | Simplified Chinese text in the popup and settings page | [`fonts/OFL-NotoSansSC.txt`](./fonts/OFL-NotoSansSC.txt) |
+| Noto Sans TC, reduced to the characters that Roomy's interface uses | Traditional Chinese text in the popup and settings page | [`fonts/OFL-NotoSansTC.txt`](./fonts/OFL-NotoSansTC.txt) |
 
 The website in `website/` uses npm packages under the MIT, ISC and Apache-2.0 licenses, including [Lucide](https://lucide.dev/) icons. It also uses the Funnel, Noto Sans SC, Noto Sans TC, LXGW WenKai and LXGW WenKai TC fonts under the SIL Open Font License 1.1.
