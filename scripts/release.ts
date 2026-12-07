@@ -1,7 +1,6 @@
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { fileURLToPath } from 'node:url';
 import { BADGE, CHANGELOGS, FIRST_HEADING, LATEST, READMES, checkRelease, readText, repoRoot } from './check-release.ts';
 
 const PART = '(?:0|[1-9][0-9]{0,4})';
@@ -45,7 +44,7 @@ export function release(name: string, date: string, root = repoRoot): Record<str
     return files;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
     const { values, positionals } = parseArgs({ allowPositionals: true, options: { date: { type: 'string' }, root: { type: 'string' } } });
     const [name] = positionals;
     if (!name || positionals.length > 1) throw new Error('Usage: npm run release -- <version> [--date YYYY-MM-DD]');

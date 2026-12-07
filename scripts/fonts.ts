@@ -212,7 +212,7 @@ async function generate() {
     return counts.join(', ');
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) void generate().then(counts => {
+if (import.meta.main) void generate().then(counts => {
     const files = readdirSync(fontsDir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile());
     const bytes = (filter: (name: string) => boolean) => files.filter(entry => filter(join(entry.parentPath, entry.name)))
         .reduce((sum, entry) => sum + readFileSync(join(entry.parentPath, entry.name)).length, 0);

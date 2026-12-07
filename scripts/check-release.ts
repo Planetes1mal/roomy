@@ -80,7 +80,7 @@ export function checkRelease(root = repoRoot): { name: string; problems: string[
     return { name, problems };
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (import.meta.main) {
     const { name, problems } = checkRelease(resolve(process.argv[2] ?? repoRoot));
     if (problems.length) {
         console.log(`FAIL: ${problems.length} problem(s)\n- ${problems.join('\n- ')}`);
