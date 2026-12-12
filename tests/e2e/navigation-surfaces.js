@@ -293,9 +293,32 @@
                 await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } });
 
                 show('ordinary');
+                const root = q('[data-app-action-timeline-scroll]');
+                const transcript = q('#transcript');
+                const later = [...transcript.children].slice(2);
+                later.forEach(el => el.remove());
+                const visibleTicks = () => qa('.wg-nav:not([hidden]) .wg-nav-tick').length;
+                out.secondTurn = [];
+                for (const width of [900, 1200]) {
+                    root.style.width = width + 'px';
+                    status();
+                    await wait();
+                    const first = rect('#transcript').width;
+                    const ticks = [visibleTicks()];
+                    const second = later.slice(0, 2).map(el => el.cloneNode(true));
+                    transcript.append(...second);
+                    await wait();
+                    ticks.push(visibleTicks());
+                    const fits = q('.wg-nav:not([hidden])') && rect('.wg-nav').left >= rect('#transcript [data-user-message-bubble]').right;
+                    second.forEach(el => el.remove());
+                    await wait();
+                    ticks.push(visibleTicks());
+                    out.secondTurn.push({ width, ticks, fits, first, restored:rect('#transcript').width });
+                }
+                root.style.width = '';
+                transcript.append(...later);
                 s = status();
                 await wait();
-                const root = q('[data-app-action-timeline-scroll]');
                 out.ordinary = { surface:s.surface.kind, owners:qa('[data-wgx-width]').map(el => el.id || el.getAttribute('data-pip-obstacle')),
                     dotsMarked:qa('#dots [data-wgx-font]').length, font:px('#transcript [data-markdown-text-style] p','fontSize'),
                     userFont:px('#transcript .whitespace-pre-wrap','fontSize'), nav:qa('.wg-nav-tick').length };
@@ -439,6 +462,11 @@
     assert.strictEqual(c.reply.width, 'active');
     assert.strictEqual(c.navOff.gutter, '', 'navigation off releases the gutter');
     assert.strictEqual(c.navOff.rail, 0);
+    for (const sample of c.secondTurn) {
+        assert.deepStrictEqual(sample.ticks, [0, 2, 0], `Timeline follows the second question at ${sample.width}px`);
+        assert(sample.fits, `Timeline stays beside the messages at ${sample.width}px`);
+        near(sample.restored, sample.first, `removing the second question returns the space at ${sample.width}px`);
+    }
     assert.strictEqual(c.ordinary.surface, 'chat');
     assert.deepStrictEqual(c.ordinary.owners.sort(), ['thread-footer', 'transcript'], 'width markers move to the visible chat');
     assert.strictEqual(c.ordinary.dotsMarked, 0, 'Dots markers are removed after the route switch');

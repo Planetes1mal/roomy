@@ -2,6 +2,7 @@ import type { Capability } from './sites.ts';
 import type { WidthSetting } from './settings.ts';
 
 export const PROTOCOL_VERSION = 2;
+export const LAYOUT_PORT = 'layoutStatus';
 
 export type SiteMessage =
     | { action: 'updateSiteEnabled' }

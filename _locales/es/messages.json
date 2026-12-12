@@ -177,7 +177,7 @@
     "message": "Roomy aún no reconoce los mensajes de esta página, así que el tamaño del texto y el espaciado no cambian. El ancho sí se aplica."
   },
   "layoutLoading": {
-    "message": "La página aún se está cargando. Vuelve a abrir Roomy cuando esté lista."
+    "message": "La página aún se está cargando."
   },
   "layoutNotApplicable": {
     "message": "Roomy no cambia esta página. Abre una conversación para ajustarla."

@@ -4,6 +4,24 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## 4.0.2 (2026-12-11)
+
+### Conversations
+
+- Gemini applies your text size even if the conversation loads in stages. The loading notice clears automatically when the conversation appears. You can leave the popup open.
+- When you start a new Gemini chat at 100% width, the message box and its rightmost button now fit on screen.
+- In narrow ChatGPT windows, the Timeline now appears as soon as you ask a second question.
+- On DeepSeek, the new chat box keeps the percentage width you chose as you resize the window.
+
+### Settings
+
+- Four-digit shortcuts fit in narrow settings windows. After editing a shortcut, you can switch units or sites with one click.
+
+### Website
+
+- The width ruler follows the slider as you drag. The ripples pause when you scroll past them and respect your system's reduced motion setting.
+- The demo remembers your last width in each unit and the follow-up questions you picked. You can try all six extension languages in the popup and settings demo.
+
 ## 4.0.1 (2026-12-07)
 
 ### Timeline

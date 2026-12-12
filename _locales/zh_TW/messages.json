@@ -177,7 +177,7 @@
     "message": "Roomy 還無法辨識這個頁面的訊息結構，字型大小與間距暫時不變；寬度照常套用。"
   },
   "layoutLoading": {
-    "message": "頁面仍在載入，載入完成後再開啟 Roomy。"
+    "message": "頁面仍在載入。"
   },
   "layoutNotApplicable": {
     "message": "Roomy 不會調整這個頁面。開啟一段對話即可調整。"

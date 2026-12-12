@@ -12,6 +12,13 @@
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-message-width-'));
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
+    const loadGemini = settings => script(`
+            window.settings = ${JSON.stringify(settings)};
+            window.chrome = {
+                runtime:{id:'width-regression',onMessage:{addListener(fn){window.deliver=fn;}}},
+                storage:{sync:{get(keys,cb){cb(window.settings);}},onChanged:{addListener(fn){window.deliverStorage=fn;}}}
+            };
+        `) + script(read('dist/content/gemini.js'));
     const cases = ['baseline', 'response-content', 'anonymous', 'message-content', 'markdown',
         'tag-only', 'limited-parent', 'padded-body'];
     const fixture = name => {
@@ -143,13 +150,7 @@
                 <p data-panel-text>Report</p>
             </div></message-content></div>
         </div></response-container></deep-research-immersive-panel></immersive-panel>
-        ${script(`
-            window.settings = { chatWidthSetting:{value:700,unit:'px'}, userFullWidth:false, codeWrap:false };
-            window.chrome = {
-                runtime:{id:'width-regression',onMessage:{addListener(fn){window.deliver=fn;}}},
-                storage:{sync:{get(keys,cb){cb(window.settings);}},onChanged:{addListener(fn){window.deliverStorage=fn;}}}
-            };
-        `)}${script(read('dist/content/gemini.js'))}
+        ${loadGemini({ chatWidthSetting:{value:700,unit:'px'}, userFullWidth:false, codeWrap:false })}
         ${script(`
             window.addEventListener('load', async () => {
                 const width = node => node.getBoundingClientRect().width;
@@ -309,11 +310,63 @@
             });
         `)}</body></html>`;
     const file = path.join(temp, 'fixture.html');
-    fs.writeFileSync(file, html);
     const runChrome = (profile, size = '2000,1200') => spawnSync(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check',
         '--disable-extensions', `--window-size=${size}`, `--user-data-dir=${path.join(temp, profile)}`,
         '--dump-dom', '--virtual-time-budget=1000', pathToFileURL(file).href],
     { encoding:'utf8', windowsHide:true, timeout:90000, maxBuffer:4 * 1024 * 1024 });
+    fs.writeFileSync(file, `<!doctype html><style>
+        input-container, input-area-v2, share-viewer, share-turn-viewer { display:block; }
+        input-container { position:relative; }
+        .input-area-container { position:absolute; inset-inline:28px; }
+        input-area-v2, .input-area-container, .share-turn-viewer { max-width:660px; }
+        p { font-size:20px; }
+    </style><style>${read('dist/content/gemini.css')}</style><body>
+        <input-container></input-container><share-viewer></share-viewer>
+        ${loadGemini({ chatWidthSetting:{value:1200,unit:'px'}, messageFontSize:140 })}
+        <model-response><div class="markdown"><p>First reply</p></div></model-response>
+        ${script(`
+            window.addEventListener('load', async () => {
+                const settle = () => new Promise(resolve => setTimeout(resolve, 40));
+                const measure = async (selector, markup) => {
+                    const host = document.querySelector(selector);
+                    host.innerHTML = markup;
+                    await settle();
+                    const width = host.querySelector('input-area-v2, .share-turn-viewer').getBoundingClientRect().width;
+                    host.replaceChildren();
+                    await settle();
+                    return width;
+                };
+                const input = '<input-area-v2>Composer</input-area-v2>';
+                const wrapped = '<div class="input-area-container">' + input + '</div>';
+                const output = document.createElement('pre');
+                output.id = 'results';
+                const result = {
+                    font: parseFloat(getComputedStyle(document.querySelector('p')).fontSize),
+                    composer: await measure('input-container', input),
+                    wrapped: await measure('input-container', wrapped),
+                    shared: await measure('share-viewer', '<share-turn-viewer><div class="share-turn-viewer">Shared reply</div></share-turn-viewer>')
+                };
+                window.deliver({action:'updateWidthSetting',setting:{value:100,unit:'percent'}}, {}, () => {});
+                const host = document.querySelector('input-container');
+                host.innerHTML = wrapped;
+                await settle();
+                const container = host.getBoundingClientRect();
+                const composer = host.querySelector('input-area-v2').getBoundingClientRect();
+                result.insets = [composer.left - container.left, container.right - composer.right];
+                output.textContent = JSON.stringify(result);
+                document.body.append(output);
+            });
+        `)}`);
+    const startup = runChrome('startup');
+    if (startup.error) throw startup.error;
+    const startupReport = startup.stdout.match(/<pre id="results">([^<]+)<\/pre>/);
+    assert(startupReport, `No Gemini startup report (${startup.status})`);
+    const {insets, ...startupSizes} = JSON.parse(startupReport[1]);
+    assert.deepStrictEqual(insets, [28, 28], 'the 100% new-chat composer stays inside both Gemini insets');
+    assert.deepStrictEqual(startupSizes, {font:28, composer:1200, wrapped:1200, shared:1200},
+        'Gemini scales the initial reply and widens late composers and shared turns without opening the popup');
+
+    fs.writeFileSync(file, html);
     let result = runChrome('profile');
     if (result.error && result.error.code === 'ETIMEDOUT') {
         console.error('Chrome timed out; retrying once with a fresh profile.');

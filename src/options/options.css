@@ -42,7 +42,7 @@ html, body { block-size: 100%; }
 .widths__set { display: grid; gap: var(--space-xs); padding: 0; border: 0; min-inline-size: 0; }
 .widths__set legend { padding: 0; margin-block-end: var(--space-xs); color: var(--color-ink); font-weight: 500; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: var(--space-md); }
-.fields--five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fields--five { grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
 .field { display: grid; gap: var(--space-2xs); align-content: start; color: var(--color-ink-2); font-size: var(--text-xs); }
 .field input { inline-size: 100%; block-size: 40px; padding: 0 var(--space-sm); border: 1px solid var(--color-muted); border-radius: var(--radius-inner); background: var(--color-light); color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); }
 .field input[aria-invalid="true"] { border-color: var(--color-error); }
@@ -63,6 +63,5 @@ html, body { block-size: 100%; }
     .settings__nav ul { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
     .settings__panel { padding: var(--space-lg) var(--space-md) var(--space-xl); overflow: visible; }
     .group { padding-inline: var(--space-md); }
-    .fields--five { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
     .panel__head { flex-wrap: wrap; }
 }

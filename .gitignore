@@ -19,6 +19,7 @@ AGENTS.override.md
 CLAUDE.md
 CLAUDE.local.md
 .codex/
+.agents/
 /artifacts/
 .hallmark/
 CONTEXT.md

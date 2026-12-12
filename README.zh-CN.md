@@ -5,7 +5,7 @@
 Roomy 是一个 Chrome 扩展，能把 AI 聊天网站的对话区调宽，并调整字号和间距，每个网站的设置各自保存。它原名 Wider Gemini。
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-安装-4285F4)](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=zh-cn)
-[![GitHub Release 4.0.1](https://img.shields.io/badge/release-v4.0.1-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.1)
+[![GitHub Release 4.0.2](https://img.shields.io/badge/release-v4.0.2-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.2)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ![Roomy 调宽前后的同一段 ChatGPT 对话](./docs/images/hero.zh-CN.png)
@@ -38,7 +38,7 @@ Roomy 调整的是这些网站在 Chrome 标签页里的网页，用 Chrome 安�
 
 在 [Chrome 应用商店](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=zh-cn)安装 Roomy。如果你已经装了 Wider Gemini，Chrome 会自动把它更新为 Roomy，设置都会保留。
 
-GitHub 上的最新版本是 4.0.1。Chrome 应用商店的更新时间可能和 GitHub 不同。
+GitHub 上的最新版本是 4.0.2。Chrome 应用商店的更新时间可能和 GitHub 不同。
 
 <details>
 <summary>手动安装 GitHub 发布的 ZIP</summary>

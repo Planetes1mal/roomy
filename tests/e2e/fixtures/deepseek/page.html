@@ -45,9 +45,11 @@
         padding-left: calc((100% - var(--message-list-max-width)) / 2); padding-right: calc((100% - var(--message-list-max-width)) / 2); }
     .composer-card { position: relative; display: flex; width: 100%; flex-direction: column; padding: 12px; border-radius: 24px; background: #404045; }
     .composer-card textarea { width: 100%; min-height: 48px; border: 0; padding: 0; background: transparent; color: inherit; font: 16px/24px sans-serif; resize: none; }
-    .home { position: relative; display: flex; flex: 1; flex-direction: column; overflow: hidden; }
+    .home { position: relative; display: flex; flex: 1; max-width: 100%; flex-direction: column; overflow: hidden; }
     .home-wrap { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; }
     .home-dock { width: 100%; max-width: var(--message-list-max-width); padding: 0 32px; }
+    .home-dock .composer-card { padding: 0; border: 1px solid #555; }
+    .home-dock button { align-self: flex-end; }
 </style>
 </head>
 <body class="dark">
@@ -118,7 +120,7 @@
         <div class="home" id="home" hidden>
             <div class="chat-header"></div>
             <div class="home-wrap"><div class="home-dock" data-probe="home-composer">
-                <div class="composer-card"><textarea rows="2"></textarea></div>
+                <div class="composer-card"><textarea rows="2"></textarea><button class="ds-button">Send</button></div>
             </div></div>
         </div>
     </div>

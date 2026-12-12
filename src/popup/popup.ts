@@ -1,5 +1,6 @@
 import { candidateForUrl, forUrl, get as getSite, optional } from '../shared/sites.ts';
 import { SITE_INTRO_KEYS } from '../shared/codecs.ts';
+import { LAYOUT_PORT, type LayoutStatus } from '../shared/protocol.ts';
 import type { Stored } from '../shared/settings.ts';
 import { pageCondition, popupView, type PageCondition, type Panel, type PopupView } from '../ui/model.ts';
 import { announce, h, icon, loadFonts, toggle } from '../ui/dom.ts';
@@ -33,6 +34,9 @@ const GROUPS: Record<PopupView['kind'], string> = {
     unsupportedPage: 'unsupportedPage', needsAccess: 'needsAccess', off: 'off', ready: 'panel', pageOutdated: 'panel', layoutUnknown: 'panel'
 };
 let controls: Control[] = [];
+let pendingSave: Promise<boolean> | undefined;
+let layoutPort: chrome.runtime.Port | undefined;
+let pageRevision = 0;
 
 const siteName = (site: string) => getSite(site)!.name;
 const siteHost = (site: string) => new URL(getSite(site)!.url).hostname;
@@ -53,11 +57,16 @@ async function openSettings(hash: string) {
 }
 
 function save() {
-    void saveSoon().then(ok => {
-        if (ok && state.failed) {
+    const batch = saveSoon();
+    if (batch === pendingSave) return;
+    pendingSave = batch;
+    void batch.then(ok => {
+        if (!ok) return;
+        if (state.failed) {
             state.failed = false;
             render();
         }
+        recheckLayout();
     });
 }
 
@@ -202,14 +211,19 @@ export function render() {
     const view = popupView({ ...state, settings: store.settings, granted: store.granted });
     const site = view.kind === 'unsupportedPage' ? '' : view.kind === 'needsAccess' || view.kind === 'off' ? view.site : view.panel.site;
     const head = view.kind === 'unsupportedPage' || view.kind === 'needsAccess' ? view.kind : 'switch';
-    const shape = `${view.kind}:${site}:${state.denied}:${state.failed}:${view.kind === 'ready' && view.fresh.join()}`;
+    const shape = `${view.kind}:${site}:${state.page}:${state.denied}:${state.failed}:${view.kind === 'ready' && view.fresh.join()}`;
+    const sameHeader = built.startsWith(`${head}:${site}|`);
     root.dataset.view = view.kind;
-    if (!built.startsWith(`${head}:${site}|`)) {
+    if (!sameHeader) {
         bar.replaceChildren(h('h1', { class: 'visually-hidden' }, t('brandName')), ...header(view));
         footer(view);
     }
     let content: HTMLElement[] | null = null;
-    if (!built.endsWith(`|${shape}`)) {
+    const changed = !built.endsWith(`|${shape}`);
+    if (changed && sameHeader && group === 'panel' && GROUPS[view.kind] === 'panel') {
+        body.querySelectorAll(':scope > .notice').forEach(node => node.remove());
+        body.prepend(...notices(view));
+    } else if (changed) {
         controls = [];
         content = [...notices(view), ...(view.kind === 'unsupportedPage' ? unsupported(view)
             : view.kind === 'needsAccess' ? [grantCard(fill(t('accessTitle'), { site: siteName(view.site) }), t('accessBody'), view.site)]
@@ -230,6 +244,8 @@ export function render() {
         (width?.querySelector<HTMLElement>('.range:not([hidden]) .slider') ?? width?.querySelector<HTMLElement>('.chip[aria-checked="true"]'))?.focus();
     }
     root.removeAttribute('aria-busy');
+    if (view.kind === 'layoutUnknown' && view.reason !== 'reading') watchLayout(view.panel.site);
+    else stopWatching();
 }
 
 async function reload() {
@@ -262,15 +278,45 @@ async function tabSiteOf(tab: chrome.tabs.Tab | undefined): Promise<string | nul
     return status?.site === candidate.id && ['chat', 'home'].includes(status.surface?.kind ?? '') ? candidate.id : null;
 }
 
-export async function refreshPage() {
+function recheckLayout() {
+    if (root.dataset.view === 'layoutUnknown') void refreshPage(false).then(render);
+}
+
+function stopWatching() {
+    layoutPort?.disconnect();
+    layoutPort = undefined;
+}
+
+function watchLayout(site: string) {
+    const tabId = state.tab?.id;
+    if (layoutPort || tabId === undefined) return;
+    const port = chrome.tabs.connect(tabId, { name: LAYOUT_PORT, frameId: 0 });
+    layoutPort = port;
+    port.onMessage.addListener((status: LayoutStatus) => {
+        if (layoutPort !== port || status.site !== site) return;
+        ++pageRevision;
+        const page = pageCondition(site, status, store.settings[site]!);
+        if (state.page === page) return;
+        state.page = page;
+        render();
+    });
+    port.onDisconnect.addListener(() => {
+        void chrome.runtime.lastError;
+        if (layoutPort === port) layoutPort = undefined;
+    });
+}
+
+export async function refreshPage(flushDrafts = true) {
+    const revision = ++pageRevision;
     const site = state.tabSite;
     const tabId = state.tab?.id;
     if (!site || tabId === undefined || !store.granted[site] || !store.settings[site]!.siteEnabled) {
         state.page = 'ok';
         return;
     }
-    await flush();
+    if (flushDrafts) await flush();
     const status = await readLayoutStatus(site, tabId).catch(() => 'failed' as const);
+    if (revision !== pageRevision) return;
     state.page = pageCondition(site, status, store.settings[site]!);
 }
 
@@ -306,10 +352,21 @@ onOutdatedTab(tabId => {
     state.page = 'outdated';
     render();
 });
+chrome.tabs.onUpdated.addListener((tabId, change) => {
+    if (tabId !== state.tab?.id) return;
+    if (change.status === 'loading') {
+        ++pageRevision;
+        stopWatching();
+    }
+    if (change.status === 'complete') recheckLayout();
+});
 const onAccessChange = () => refreshAccess().then(render);
 chrome.permissions.onAdded.addListener(onAccessChange);
 chrome.permissions.onRemoved.addListener(onAccessChange);
-window.addEventListener('pagehide', () => void flush());
+window.addEventListener('pagehide', () => {
+    stopWatching();
+    void flush();
+});
 
 function holdLoad(until: Promise<unknown>, limit: number) {
     const frame = h('iframe', { hidden: true });

@@ -213,6 +213,7 @@
     let busy = false;
     let run = 0;
     const asked = {};
+    const askedIn = thread => asked[thread.id] ??= new Set();
 
     const threadById = id => content.threads.find(thread => thread.id === id) ?? content.threads[0];
 
@@ -237,8 +238,8 @@
     }
 
     function turnsOf(thread) {
-        const followCount = mode === 'full' ? thread.followUps.length : (asked[thread.id] ?? 0);
-        return [...thread.opening, ...thread.followUps.slice(0, followCount)];
+        const turns = mode === 'full' ? thread.followUps : Array.from(askedIn(thread), index => thread.followUps[index]);
+        return [...thread.opening, ...turns];
     }
 
     function renderTabs() {
@@ -258,13 +259,15 @@
         followups.innerHTML = '';
         if (mode === 'full') return;
         const thread = threadById(current);
-        const next = thread.followUps.slice(asked[thread.id] ?? 0);
+        const selected = askedIn(thread);
         const label = document.createElement('span');
         label.className = 'followups__label';
         followups.append(label);
-        if (next.length) {
+        if (selected.size < thread.followUps.length) {
             label.textContent = content.chrome.followUps;
-            for (const turn of next) followups.append(chip(turn.ask, () => ask(thread, turn)));
+            thread.followUps.forEach((turn, index) => {
+                if (!selected.has(index)) followups.append(chip(turn.ask, () => ask(thread, index)));
+            });
         } else {
             label.textContent = content.chrome.tryAnother;
             for (const other of content.threads) if (other.id !== thread.id) followups.append(chip(other.title, () => open(other.id, true)));
@@ -318,12 +321,14 @@
         }, () => {});
     }
 
-    async function ask(thread, turn) {
+    async function ask(thread, choice) {
         if (busy) return;
         busy = true;
         const token = run;
-        const index = thread.opening.length + (asked[thread.id] ?? 0);
-        asked[thread.id] = (asked[thread.id] ?? 0) + 1;
+        const turn = thread.followUps[choice];
+        const selected = askedIn(thread);
+        const index = thread.opening.length + selected.size;
+        selected.add(choice);
         followups.setAttribute('data-busy', '');
         column.querySelectorAll('[data-role="assistant"]').forEach(element => { element.style.minHeight = ''; });
         const { user, assistant, markdown } = appendTurn(thread, turn, index);

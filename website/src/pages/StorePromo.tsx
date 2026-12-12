@@ -96,7 +96,7 @@ function DarkFeature({ lang, state }: { lang: StoreLang; state: PopupState }) {
             <Head lang={lang} n={4} />
             <div className="promo__scene">
                 <Ripples />
-                <div className="promo__settings"><Settings lang={lang} state={settings} dispatch={dispatch} section="general" onSection={() => {}} onLang={() => {}} onTheme={() => {}} /></div>
+                <div className="promo__settings"><Settings lang={lang} state={settings} dispatch={dispatch} section="general" onSection={() => {}} onTheme={() => {}} /></div>
                 <div className="promo__popup promo__popup--dark"><Popup lang={lang} initial={state} /></div>
             </div>
         </div>

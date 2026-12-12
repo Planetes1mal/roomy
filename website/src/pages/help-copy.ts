@@ -19,7 +19,7 @@ const en: HelpCopy = {
     sections: [
         { id: 'start', title: 'Getting started', figure: 'start', body: [
             'Open Gemini, ChatGPT, Claude, DeepSeek, Grok, Google AI Mode or Gemini Notebook, then click the Roomy icon in the Chrome toolbar. The popup shows the settings for that site. On any other page it lists the seven sites, and clicking a name opens that site.',
-            'Roomy works on Gemini as soon as it is installed. To turn on the other five sites, click **Turn on for all sites** once, then **Allow** when Chrome asks. The popup then shows the width controls. To turn on only the site you are on, click **Only this site** instead. Chrome can also show **Allow** for Roomy in its extensions menu on a supported site.',
+            'Roomy works on Gemini as soon as it is installed. To turn on the other six sites, click **Turn on for all sites** once, then **Allow** when Chrome asks. The popup then shows the width controls. To turn on only the site you are on, click **Only this site** instead. Chrome can also show **Allow** for Roomy in its extensions menu on a supported site.',
             'Changes save on their own and apply at once to every open tab of that site. Each site keeps its own settings. Whether they follow you to other computers depends on Chrome’s sync settings.'
         ] },
         { id: 'width', title: 'Conversation width', figure: 'width', body: [
@@ -87,7 +87,7 @@ const zh: HelpCopy = {
     sections: [
         { id: 'start', title: '开始使用', figure: 'start', body: [
             '打开 Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 或 Gemini Notebook，点 Chrome 工具栏里的 Roomy 图标，弹窗会显示当前网站的设置。在其他页面上，弹窗会列出全部 7 个网站，点名字就能打开。',
-            'Gemini 装好 Roomy 就能用。其余 5 个网站，点一次 **在全部网站启用**，再在 Chrome 弹出的提示里点 **允许**，弹窗就会显示宽度设置。只想开启当前网站的话，改点 **只在这个网站启用**。在支持的网站上，Chrome 的扩展程序菜单里也可能出现 Roomy 的 **允许** 按钮。',
+            'Gemini 装好 Roomy 就能用。其余 6 个网站，点一次 **在全部网站启用**，再在 Chrome 弹出的提示里点 **允许**，弹窗就会显示宽度设置。只想开启当前网站的话，改点 **只在这个网站启用**。在支持的网站上，Chrome 的扩展程序菜单里也可能出现 Roomy 的 **允许** 按钮。',
             '改动会自动保存，并立即应用到这个网站已经打开的所有标签页。每个网站的设置互不影响。设置会不会同步到你的其他电脑，取决于 Chrome 的同步设置。'
         ] },
         { id: 'width', title: '对话宽度', figure: 'width', body: [
@@ -155,7 +155,7 @@ const zhTW: HelpCopy = {
     sections: [
         { id: 'start', title: '開始使用', figure: 'start', body: [
             '開啟 Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 或 Gemini Notebook，再點選 Chrome 工具列上的 Roomy 圖示，彈出視窗就會顯示這個網站的設定。在其他頁面上，彈出視窗會列出全部七個網站，點選名稱就能開啟。',
-            'Roomy 安裝後就能在 Gemini 上使用。其餘五個網站，請點一次 **在所有網站啟用**，等 Chrome 詢問時再點 **允許**，彈出視窗就會顯示寬度設定。如果只想開啟目前的網站，請改點 **只在這個網站啟用**。在支援的網站上，Chrome 的擴充功能選單裡也可能出現 Roomy 的 **允許** 按鈕。',
+            'Roomy 安裝後就能在 Gemini 上使用。其餘六個網站，請點一次 **在所有網站啟用**，等 Chrome 詢問時再點 **允許**，彈出視窗就會顯示寬度設定。如果只想開啟目前的網站，請改點 **只在這個網站啟用**。在支援的網站上，Chrome 的擴充功能選單裡也可能出現 Roomy 的 **允許** 按鈕。',
             '變更會自動儲存，並立即套用到這個網站所有已開啟的分頁。每個網站的設定各自獨立。設定會不會同步到你的其他電腦，取決於 Chrome 的同步處理設定。'
         ] },
         { id: 'width', title: '對話寬度', figure: 'width', body: [

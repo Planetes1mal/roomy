@@ -3,6 +3,7 @@
 
     const assert = require('assert');
     const fs = require('fs');
+    const http = require('http');
     const os = require('os');
     const path = require('path');
     const { withChrome } = require('./browser.js');
@@ -28,6 +29,7 @@
     const manifestPath = path.join(extension, 'manifest.json');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     delete manifest.background;
+    manifest.content_scripts.find(script => script.js.includes('content/gemini.js')).matches.push('http://127.0.0.1/*');
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 4));
     const module = file => JSON.stringify(path.join(repo, 'src', file).replaceAll('\\', '/'));
     const hooks = (page, file) => {
@@ -42,8 +44,8 @@
     };
     const builds = Promise.all([hooks('popup', 'popup/popup.ts'), hooks('options', 'options/options.ts')]);
 
-    const FAKE = `window.fake = async ({ url = null, granted = [], reply = () => ({}), reload } = {}) => {
-        const tab = url ? { id: 5, url } : { id: 4, url: location.href };
+    const FAKE = `window.fake = async ({ url = null, granted = [], reply = () => ({}), reload, tabId = 5 } = {}) => {
+        const tab = url ? { id: tabId, url } : { id: 4, url: location.href };
         window.sent = [];
         window.reloads = [];
         window.requests = [];
@@ -385,6 +387,56 @@
 
             popup = await open('popup/popup.html');
             await popup.ready('true');
+            const loadingTab = await open('about:blank');
+            const loadingTabId = await popup.evaluate('chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => tab.id)');
+            await popup.evaluate(FAKE);
+            await popup.evaluate(`(async () => {
+                window.layout = 'loading';
+                await fake({ tabId: ${loadingTabId}, url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL},
+                    reply: () => ({ ...(${healthy('gemini')})(), status: window.layout }) });
+            })()`);
+            assert.deepStrictEqual((await popup.evaluate(VIEW)).notices, [en('layoutLoading')]);
+            await popup.evaluate("window.layout = 'notApplicable'");
+            await send('Page.navigate', { url: 'data:text/html,<p>Ready</p>' }, loadingTab.sessionId);
+            await popup.ready(`document.querySelector('#body .notice')?.innerText === ${JSON.stringify(en('layoutNotApplicable'))}`,
+                'a completed non-chat page replaces the loading message');
+            await popup.evaluate(`window.layout = 'active'; document.querySelector('[data-control="width"] .slider').focus()`);
+            await popup.key('ArrowRight', 39);
+            await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`, 'saving rechecks a late conversation');
+            assert.deepStrictEqual((await popup.evaluate(VIEW)).notices, []);
+            assert(await popup.evaluate(`document.activeElement.matches('[data-control="width"] .slider')`),
+                'a layout update keeps the width slider focused');
+            await loadingTab.close();
+            await popup.close();
+            console.log('PASS: loading, native page, and late conversation update the open popup');
+
+            const fixture = http.createServer((request, response) => {
+                response.setHeader('Content-Type', 'text/html');
+                response.end('<!doctype html><body><main>Library</main>');
+            });
+            await new Promise(resolve => fixture.listen(0, '127.0.0.1', resolve));
+            try {
+                popup = await open('popup/popup.html');
+                await popup.ready('true');
+                const page = await open(`http://127.0.0.1:${fixture.address().port}/`);
+                const tabId = await popup.evaluate('chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => tab.id)');
+                await popup.ready(`chrome.tabs.get(${tabId}).then(tab => tab.status === 'complete')`);
+                await popup.evaluate(`chrome.tabs.query = async () => [{ id: ${tabId}, url: 'https://gemini.google.com/app' }]; initialize()`);
+                assert.deepStrictEqual((await popup.evaluate(VIEW)).notices, [en('layoutNotApplicable')]);
+                await popup.evaluate(`document.querySelector('[data-control="width"] .slider').focus()`);
+                await page.evaluate(`document.body.innerHTML = '<chat-window><input-container><input-area-v2>Message</input-area-v2></input-container></chat-window>'`);
+                await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`, 'a composer appearing after load clears the notice without a save');
+                assert.deepStrictEqual((await popup.evaluate(VIEW)).notices, []);
+                assert(await popup.evaluate(`document.activeElement.matches('[data-control="width"] .slider')`), 'the slider keeps focus');
+                await page.close();
+                await popup.close();
+            } finally {
+                fixture.close();
+            }
+            console.log('PASS: Gemini content appearing after load clears the notice without a save or reopening the popup');
+
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
             await popup.evaluate(FAKE);
             const drag = await popup.evaluate(`(async () => {
                 await fake({ url: 'https://www.google.com/search?udm=50', granted: ${GRANTED_ALL}, reply: ${healthy('googleaimode')} });
@@ -556,6 +608,20 @@
             await settings.click('.switchrow input[data-control="siteEnabled"]');
             await settings.ready(`document.querySelector('.navitem[data-section="chatgpt"] .navitem__status').dataset.status === 'on'`);
             const field = i => `[data-key="shortcut-px-${i}"]`;
+            await settings.resize(740, 780);
+            await settings.capture('settings-shortcuts-narrow', false);
+            assert(await settings.evaluate(`[...document.querySelectorAll('.fields--five input')].every(input =>
+                input.scrollWidth <= input.clientWidth)`), 'the whole width fits in each shortcut at 740 px');
+            await settings.resize(1280, 800);
+            await settings.click(field(2));
+            await settings.selectAll();
+            await settings.type('1150');
+            await settings.click('#tab-percent');
+            await settings.evaluate('flush()');
+            assert.strictEqual(await settings.evaluate(`document.querySelector('[role="tab"][aria-selected="true"]').id`),
+                'tab-percent', 'a click on the unit tab also commits the edited shortcut');
+            await settings.click('#tab-px');
+            assert.strictEqual(await settings.evaluate(`document.querySelector('${field(2)}').value`), '1150');
             await settings.click(field(2));
             await settings.selectAll();
             await settings.type('1110');

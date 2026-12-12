@@ -68,7 +68,7 @@ export function SiteNav({ lang, onLang, current }: { lang: SiteLang; onLang: (la
         <header className="navbar" data-scrolled={scrolled || undefined}>
             <div className="nav container">
                 <SkipLink label={c.skip} />
-                <a className="wordmark" href="#/" aria-current={current === 'home' ? 'page' : undefined}><RoomyIcon size={28} />Roomy</a>
+                <a className="wordmark" href="#" aria-current={current === 'home' ? 'page' : undefined}><RoomyIcon size={28} />Roomy</a>
                 <div className="nav__end">
                     <a className="nav__link" href="#/help" aria-current={current === 'help' ? 'page' : undefined}>{c.help}</a>
                     <LangSwitch lang={lang} onLang={onLang} label={c.language} />
@@ -83,7 +83,7 @@ export function SiteFooter({ lang }: { lang: SiteLang }) {
     const c = SITE_COPY[lang];
     return (
         <footer className="footer container">
-            <a className="wordmark wordmark--small" href="#/"><RoomyIcon size={20} />Roomy</a>
+            <a className="wordmark wordmark--small" href="#"><RoomyIcon size={20} />Roomy</a>
             <nav className="footer__links" aria-label="Roomy">
                 <a href="#/help">{c.help}</a>
                 <a href={ISSUE_URL}>{c.report}</a>

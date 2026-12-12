@@ -165,7 +165,6 @@ html:where(.wider-width-active) {
     input-container .input-area-container,
     input-container input-area-v2 {
         max-width: var(--wgx-fit) !important;
-        width: min(100%, var(--wgx-fit)) !important;
         margin-left: auto !important;
         margin-right: auto !important;
         margin-bottom: 10px !important;

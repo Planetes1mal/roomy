@@ -1,4 +1,4 @@
-import { useEffect, useId, useReducer, useState } from 'react';
+import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { M, transition } from '@/motion';
 import { Fold } from '@/motion/Fold';
@@ -30,7 +30,12 @@ export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, 
     const t = STRINGS[lang];
     const view = pageStateOf(state);
     const id = state.current ?? state.site;
-    const answer = (allow: boolean) => { dispatch({ type: 'answer', allow }); if (allow) setFocusWidth(true); };
+    const body = useRef<HTMLDivElement>(null);
+    const answer = (allow: boolean) => {
+        dispatch({ type: 'answer', allow });
+        if (allow) setFocusWidth(true);
+        else body.current?.querySelector<HTMLButtonElement>('[data-walk="grant"]')?.focus();
+    };
     const morph = useId();
     const props: Body = { state, id, t, dispatch, view, lang, onSettings, focusWidth, morph };
     const group = view === 'pageOutdated' || view === 'layoutUnknown' ? 'ready' : view;
@@ -47,7 +52,7 @@ export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, 
     return (
         <div className="popup" data-view={view} data-asking={state.asking ? true : undefined}>
             <Header state={state} id={id} t={t} view={view} showSwitch={view !== 'needsAccess' && view !== 'unsupportedPage'} dispatch={dispatch} />
-            <div className="popup__body">
+            <div className="popup__body" ref={body}>
                 <Fold group={group}>
                     {group === 'needsAccess' && <Grant {...props} only={id} title={fill(t.accessTitle, { site: siteInfo(id).name })} />}
                     {group === 'unsupportedPage' && <Unsupported {...props} />}
@@ -171,7 +176,7 @@ export function Notices({ state, id, t, dispatch, view, lang }: Pick<Body, 'stat
             {view === 'ready' && state.reloaded && <div className="notice" data-kind="done" role="status"><span>{t.reloaded}</span></div>}
             {view === 'layoutUnknown' && (
                 <div className="notice" data-kind="info" role="status">
-                    <span>{fill(t.layoutUnknown, { site: siteInfo(id).name })} <a className="textbtn" href={helpUrl(lang)} target="_blank" rel="noreferrer">{t.reportProblem}<span className="visually-hidden"> {t.newTab}</span></a></span>
+                    <span>{fill(t.layoutUnknown, { site: siteInfo(id).name })} <a className="textbtn" href={helpUrl(lang, 'report')} target="_blank" rel="noreferrer">{t.reportProblem}<span className="visually-hidden"> {t.newTab}</span></a></span>
                 </div>
             )}
         </>

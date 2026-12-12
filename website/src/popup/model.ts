@@ -1,12 +1,10 @@
-export type Unit = 'px' | 'percent';
 import manifest from '../../../manifest.json';
+import { DEFAULTS, UI_THEMES, normalizeWidthFields, switchWidthUnit, type UiLanguage, type UiTheme, type Unit, type WidthFields, type WidthSetting } from '../../../src/shared/settings.ts';
 import { SITES as REGISTRY, type Capability } from '../../../src/shared/sites.ts';
 
+export { UI_THEMES, type UiLanguage, type UiTheme, type Unit };
 export type SiteId = 'gemini' | 'chatgpt' | 'claude' | 'deepseek' | 'googleaimode' | 'notebooklm' | 'grok';
 export type SpacingStep = 'original' | 'compact' | 'tighter';
-export type UiLanguage = 'auto' | 'en' | 'zh_CN' | 'zh_TW' | 'ja' | 'ko' | 'es';
-export const UI_THEMES = ['auto', 'light', 'dark'] as const;
-export type UiTheme = typeof UI_THEMES[number];
 export type PageCondition = 'ok' | 'outdated' | 'layoutUnknown';
 export type PageState = 'ready' | 'needsAccess' | 'off' | 'unsupportedPage' | 'pageOutdated' | 'layoutUnknown';
 export type StateId = PageState | 'gemini' | 'readyFresh';
@@ -34,8 +32,6 @@ export const FONT_STEPS = [100, 110, 125, 140];
 export const FONT_RANGE = { min: 75, max: 200, step: 5 };
 export const LINE_HEIGHT_RANGE = { min: 1.15, max: 1.8, step: 0.01 };
 export const PARAGRAPH_RANGE = { min: 0, max: 24, step: 1 };
-export const HARD_RANGES: Ranges = { px: [300, 5000], percent: [10, 100] };
-export const UNIT_STEP: Record<Unit, number> = { px: 50, percent: 1 };
 export const SPACING_STEPS: Record<SpacingStep, number> = { original: 0, compact: 50, tighter: 100 };
 export const UI_LANGUAGES: { id: UiLanguage; name: string }[] = [
     { id: 'auto', name: '' }, { id: 'en', name: 'English' }, { id: 'zh_CN', name: '简体中文' }, { id: 'zh_TW', name: '繁體中文' },
@@ -44,16 +40,16 @@ export const UI_LANGUAGES: { id: UiLanguage; name: string }[] = [
 export const WINDOW_PX = 1440;
 export const VERSION = manifest.version;
 
-export interface Ranges { px: [number, number]; percent: [number, number] }
-export interface Shortcuts { px: number[]; percent: number[] }
-export const DEFAULT_RANGES: Ranges = { px: [700, 2000], percent: [50, 100] };
-export const UNIT_DEFAULTS: Record<Unit, number> = { px: 1000, percent: 70 };
-export const DEFAULT_SHORTCUTS: Shortcuts = { px: [800, 1000, 1200, 1350, 2000], percent: [50, 70, 80, 90, 100] };
+function siteWidths({ widthEnabled, chatWidthSetting, ...fields }: WidthFields) {
+    return { ...fields, width: { ...chatWidthSetting, on: widthEnabled } };
+}
 
-export interface SiteState {
+const DEFAULT_WIDTHS = siteWidths(normalizeWidthFields(DEFAULTS));
+
+export interface SiteState extends Omit<WidthFields, 'widthEnabled' | 'chatWidthSetting'> {
     granted: boolean;
     paused: boolean;
-    width: { on: boolean; unit: Unit; value: number };
+    width: WidthSetting & { on: boolean };
     fontSize: number;
     compactness: number;
     spacingCustom: boolean;
@@ -63,8 +59,6 @@ export interface SiteState {
     navigation: boolean;
     dotsTimeline: boolean;
     userFullWidth: boolean;
-    ranges: Ranges;
-    shortcuts: Shortcuts;
 }
 
 export interface PopupState {
@@ -87,10 +81,10 @@ export function density(compactness: number): { lineHeight: number; paragraphSpa
 }
 
 const fresh = (granted: boolean, patch: Partial<SiteState> = {}): SiteState => ({
-    granted, paused: false, width: { on: true, unit: 'px', value: 1000 }, fontSize: 100,
+    granted, paused: false, ...DEFAULT_WIDTHS, fontSize: 100,
     compactness: 0, spacingCustom: false, ...density(0),
     codeWrap: false, navigation: true, dotsTimeline: false, userFullWidth: false,
-    ranges: DEFAULT_RANGES, shortcuts: DEFAULT_SHORTCUTS, ...patch
+    ...patch
 });
 
 const base = (current: SiteId | null, sites: Record<SiteId, SiteState>): PopupState => ({
@@ -141,7 +135,6 @@ export function pageStateOf(state: PopupState): PageState {
 
 export const siteInfo = (id: SiteId) => SITES.find(site => site.id === id)!;
 export const has = (id: SiteId, capability: Capability) => siteInfo(id).capabilities.includes(capability);
-export const widthValue = (s: SiteState) => s.width.value;
 export const clamp = (value: number, [min, max]: [number, number]) => Math.min(max, Math.max(min, value));
 export const missingAccess = (state: PopupState) => SITES.filter(site => !state.sites[site.id].granted);
 export const freshSites = (state: PopupState) => state.fresh.filter(id => !state.sites[id].granted).map(siteInfo);
@@ -159,16 +152,13 @@ export function columnShare(s: SiteState): number | null {
 
 export type Action =
     | { type: 'site'; id?: SiteId; patch: Partial<SiteState> }
-    | { type: 'width'; id?: SiteId; patch: Partial<SiteState['width']> }
-    | { type: 'unit'; id?: SiteId; unit: Unit }
+    | { type: 'width'; id: SiteId; value: number | 'original' }
+    | { type: 'unit'; id: SiteId; unit: Unit }
+    | { type: 'widthSettings'; id: SiteId; patch: Partial<WidthFields> }
     | { type: 'spacing'; id?: SiteId; step: SpacingStep | 'custom' }
     | { type: 'ask'; only?: SiteId }
     | { type: 'answer'; allow: boolean }
     | { type: 'reload' }
-    | { type: 'range'; id: SiteId; unit: Unit; index: 0 | 1; value: number }
-    | { type: 'shortcut'; id: SiteId; unit: Unit; index: number; value: number }
-    | { type: 'resetWidths'; id: SiteId; unit: Unit }
-    | { type: 'restoreWidths'; id: SiteId; unit: Unit; range: [number, number]; shortcuts: number[] }
     | { type: 'language'; value: UiLanguage }
     | { type: 'theme'; value: UiTheme };
 
@@ -179,13 +169,15 @@ export function reduce(state: PopupState, action: Action): PopupState {
         case 'site':
             return put(action.id ?? state.site, action.patch);
         case 'width': {
-            const id = action.id ?? state.site;
-            return put(id, { width: { ...state.sites[id].width, ...action.patch } });
+            const { width } = state.sites[action.id];
+            return put(action.id, { width: action.value === 'original' ? { ...width, on: false } : { ...width, on: true, value: action.value } });
         }
-        case 'unit': {
-            const id = action.id ?? state.site;
-            const width = state.sites[id].width;
-            return put(id, { width: width.unit === action.unit ? { ...width, on: true } : { on: true, unit: action.unit, value: UNIT_DEFAULTS[action.unit] } });
+        case 'unit':
+        case 'widthSettings': {
+            const site = state.sites[action.id];
+            const fields = { ...site, widthEnabled: site.width.on, chatWidthSetting: site.width };
+            const patch = action.type === 'unit' ? { widthEnabled: true, ...switchWidthUnit(fields, action.unit) } : action.patch;
+            return put(action.id, siteWidths(normalizeWidthFields({ ...fields, ...patch })));
         }
         case 'spacing': {
             const id = action.id ?? state.site;
@@ -204,22 +196,6 @@ export function reduce(state: PopupState, action: Action): PopupState {
         }
         case 'reload':
             return { ...state, page: 'ok', reloaded: true };
-        case 'range': {
-            const s = state.sites[action.id];
-            const range = [...s.ranges[action.unit]] as [number, number];
-            range[action.index] = action.value;
-            return put(action.id, { ranges: { ...s.ranges, [action.unit]: range } });
-        }
-        case 'shortcut': {
-            const s = state.sites[action.id];
-            const list = [...s.shortcuts[action.unit]];
-            list[action.index] = action.value;
-            return put(action.id, { shortcuts: { ...s.shortcuts, [action.unit]: list } });
-        }
-        case 'resetWidths':
-            return put(action.id, { ranges: { ...state.sites[action.id].ranges, [action.unit]: DEFAULT_RANGES[action.unit] }, shortcuts: { ...state.sites[action.id].shortcuts, [action.unit]: DEFAULT_SHORTCUTS[action.unit] } });
-        case 'restoreWidths':
-            return put(action.id, { ranges: { ...state.sites[action.id].ranges, [action.unit]: action.range }, shortcuts: { ...state.sites[action.id].shortcuts, [action.unit]: action.shortcuts } });
         case 'language':
             return { ...state, uiLanguage: action.value };
         case 'theme':
@@ -242,11 +218,11 @@ function siteReport(id: SiteId, s: SiteState) {
         navigationEnabled: has(id, 'navigation') ? s.navigation : undefined,
         width: {
             widthEnabled: s.width.on,
-            chatWidthSetting: { value: widthValue(s), unit: s.width.unit },
-            widthMin: s.ranges.px[0],
-            widthMax: s.ranges.px[1],
-            widthPercentMin: s.ranges.percent[0],
-            widthPercentMax: s.ranges.percent[1]
+            chatWidthSetting: { value: s.width.value, unit: s.width.unit },
+            widthMin: s.widthMin,
+            widthMax: s.widthMax,
+            widthPercentMin: s.widthPercentMin,
+            widthPercentMax: s.widthPercentMax
         },
         reading
     };

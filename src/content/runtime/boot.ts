@@ -1,7 +1,7 @@
 import { getContentMessagePatch, getSiteKeys, getStorageChangePatch, getSiteStorageKeys, getSiteWidthStoragePayload, normalizeSiteSettings,
     normalizeSiteWidthSettings, type SiteSettings } from '../../shared/codecs.ts';
 import { ATTRIBUTES, CLASSES, LEGACY, type LegacyMarkers } from '../../shared/markers.ts';
-import { PROTOCOL_VERSION } from '../../shared/protocol.ts';
+import { LAYOUT_PORT, PROTOCOL_VERSION } from '../../shared/protocol.ts';
 import { CORE_LOADED_FLAG, CORE_TAKEOVER_EVENT, LEGACY_TAKEOVER_EVENTS, get as siteById, hasCapability } from '../../shared/sites.ts';
 import { isPlaced, widthOwners, widthSupported, type ChatSurface, type LayoutStatus, type SiteAdapter, type SiteContext, type Surface,
     type Turn } from './adapter.ts';
@@ -56,6 +56,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     const reading = adapter.engine?.() ?? createReading(rules);
     const legacy: LegacyMarkers = (LEGACY as Record<string, LegacyMarkers>)[adapter.id] ?? LEGACY.core;
     const listeners = new AbortController();
+    const layoutPorts = new Map<chrome.runtime.Port, string>();
     const sweepPending = document.readyState !== 'loading';
     let swept = false;
     let stored: Stored = {};
@@ -69,6 +70,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     let width: WidthPlan | null = null;
     let held: Held | null = null;
     let rail: Timeline | null = null;
+    let railTurns: readonly Turn[] = [];
     let retired = false;
     let started = false;
 
@@ -122,11 +124,13 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
             const light = discovered && [...batch.reasons].every(reason => LIGHT.has(reason));
             const siteState = light ? null : discover(reads);
             let nextWidth: WidthPlan | null = null;
-            if (!light) {
-                const turns = railWanted() && chatScroll(surface) ? turnsOf(adapter, rules, surface).length : 0;
-                nextWidth = planWidth(reads, {
-                    surface, settings, siteActive, railWanted: railWanted() && turns >= MIN_TURNS, held, free
-                });
+            const hadEnoughTurns = railTurns.length >= MIN_TURNS;
+            if (!light || batch.reasons.has('content')) {
+                railTurns = railWanted() && chatScroll(surface) ? turnsOf(adapter, rules, surface) : [];
+            }
+            const enoughTurns = railTurns.length >= MIN_TURNS;
+            if (!light || enoughTurns !== hadEnoughTurns) {
+                nextWidth = planWidth(reads, { surface, settings, siteActive, railWanted: enoughTurns, held, free });
                 width = nextWidth;
             }
             const readingPlan = loaded ? reading.read({ settings, siteActive, widthActive: width?.active ?? false, surface }, reads)
@@ -163,6 +167,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
             (adapter.effects ?? []).forEach((effect, index) => {
                 if (index < plan.effects.length) effect.write(plan.effects[index], writes, ctx);
             });
+            if (plan.site && layoutPorts.size) publishLayout();
         }
     };
 
@@ -180,7 +185,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
                 jump: adapter.jump ?? 'smooth'
             });
             const insets = insetsOf(surface);
-            rail.read({ turns: turnsOf(adapter, rules, surface), scrollRoot: surface.scroll, bounds: railBounds(reads, surface, insets),
+            rail.read({ turns: railTurns, scrollRoot: surface.scroll, bounds: railBounds(reads, surface, insets),
                 scrollInset: insets.scrollInset, container: surface.container, contentRight: contentRight(reads, rules, surface.column),
                 lead: surface.lead, historyPage: surface.historyPage },
             reads);
@@ -244,6 +249,11 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         if (retired) return;
         retired = true;
         listeners.abort();
+        if (contextValid()) {
+            chrome.runtime.onConnect?.removeListener(watchLayout);
+            for (const port of layoutPorts.keys()) port.disconnect();
+        }
+        layoutPorts.clear();
         scheduler.retire(writes => {
             for (const effect of adapter.effects ?? []) effect.retire?.(writes);
             if (held) writes.release('gutter');
@@ -270,15 +280,19 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         });
     }
 
-    function status(): LayoutStatus {
-        scheduler.flush('status');
+    function widthState() {
         const widthEnabled = settings.widthEnabled !== false;
         const pauseReason = !settings.siteEnabled ? 'site' : !widthEnabled ? 'width' : null;
-        const chatSurface = surface.kind === 'chat';
         const nativeOnly = surface.kind === 'notApplicable' || (isPlaced(surface) && surface.width.mode === 'native');
         const supported = widthSupported(surface);
         const state = !loaded ? 'loading' : pauseReason === 'site' ? 'sitePaused' : pauseReason === 'width' ? 'paused'
-            : supported ? 'active' : nativeOnly ? 'notApplicable' : document.readyState === 'loading' ? 'loading' : 'unsupported';
+            : supported ? 'active' : document.readyState === 'loading' ? 'loading' : nativeOnly ? 'notApplicable' : 'unsupported';
+        return { widthEnabled, pauseReason, nativeOnly, supported, state } as const;
+    }
+
+    function status(layout = widthState()) {
+        const { widthEnabled, pauseReason, nativeOnly, supported, state } = layout;
+        const chatSurface = surface.kind === 'chat';
         const messages = reading.hasMessages();
         const supportsReading = hasCapability(adapter.id, 'reading');
         const conversation = Boolean(supportsReading && surface.kind === 'chat' && !messages && surface.root.textContent.trim());
@@ -287,7 +301,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         const paused = !settings.siteEnabled ? 'paused' : null;
         const turns = surface.kind === 'chat' && settings.navigationEnabled ? turnsOf(adapter, rules, surface).length : 0;
         const widthActive = width?.active ?? false;
-        return {
+        const full: LayoutStatus = {
             site: adapter.id, protocolVersion: PROTOCOL_VERSION,
             siteEnabled: settings.siteEnabled, widthEnabled, enabled: widthEnabled, supported, status: state, pauseReason,
             surface: { kind: isPlaced(surface) ? surface.label ?? surface.kind : surface.kind },
@@ -303,6 +317,23 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
             },
             navigation: { turns, visible: Boolean(rail?.visible) }
         };
+        return adapter.status ? adapter.status(full, ctx) : full;
+    }
+
+    function publishLayout() {
+        const layout = widthState();
+        for (const [port, previous] of layoutPorts) {
+            if (layout.state === previous) continue;
+            layoutPorts.set(port, layout.state);
+            port.postMessage(status(layout));
+        }
+    }
+
+    function watchLayout(port: chrome.runtime.Port) {
+        if (port.name !== LAYOUT_PORT || retired) return;
+        layoutPorts.set(port, '');
+        port.onDisconnect.addListener(() => layoutPorts.delete(port));
+        publishLayout();
     }
 
     function onStorage(changes: Record<string, chrome.storage.StorageChange>, area: string) {
@@ -326,8 +357,8 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         const message = request as { action?: unknown; enabled?: unknown; ranges?: unknown; setting?: unknown; values?: unknown };
         const patch = getContentMessagePatch(adapter.id, message);
         if (message.action === 'getLayoutStatus') {
-            const full = status();
-            sendResponse(adapter.status ? adapter.status(full, ctx) : full);
+            scheduler.flush('status');
+            sendResponse(status());
         } else if (patch) {
             if (loaded) {
                 Object.assign(stored, patch);
@@ -400,6 +431,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
 
     chrome.storage.onChanged.addListener(onStorage);
     chrome.runtime.onMessage.addListener(onMessage);
+    chrome.runtime.onConnect?.addListener(watchLayout);
     if (document.readyState === 'loading') {
         if (adapter.watch.timing === 'beforePaint') start();
         document.addEventListener('DOMContentLoaded', () => {

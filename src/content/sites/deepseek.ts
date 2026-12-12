@@ -14,14 +14,10 @@ export const selectors = {
     markers: '.ds-virtual-list, .ds-virtual-list-items, .ds-virtual-list-visible-items, .ds-message, textarea'
 };
 
-function widthOwner(reads: Reads, start: Element): Element | null {
-    for (let element: Element | null = start; element; element = element.parentElement) {
-        const parent = element.parentElement;
-        if (!parent) break;
-        const max = parseFloat(reads.computed(element, 'max-width'));
-        const available = reads.clientWidth(parent) - parseFloat(reads.computed(parent, 'padding-left')) -
-            parseFloat(reads.computed(parent, 'padding-right'));
-        if (Number.isFinite(max) && max > 0 && available > max + 1) return element;
+function widthOwner(reads: Reads, editor: Element): Element | null {
+    for (let element = editor.parentElement; element; element = element.parentElement) {
+        const max = reads.computed(element, 'max-width');
+        if (max.endsWith('px') && parseFloat(max) > 0) return element;
     }
     return null;
 }
