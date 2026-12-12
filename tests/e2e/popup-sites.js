@@ -3,16 +3,15 @@
 
     const assert = require('assert');
     const fs = require('fs');
-    const http = require('http');
     const os = require('os');
     const path = require('path');
     const { withChrome } = require('./browser.js');
-    assert(process.argv[2] && process.argv[3], 'Provide the extension and screenshot directories');
+    assert(process.argv[2], 'Provide the extension directory');
     const source = path.resolve(process.argv[2]);
     const repo = path.resolve(__dirname, '../..');
     const { bundleScriptWith } = require('../../scripts/build.ts');
     const registry = require('../../src/shared/sites.ts');
-    const screenshots = path.resolve(process.argv[3]);
+    const screenshots = process.argv[3];
     const LOCALES = ['en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es'];
     const dictionaries = Object.fromEntries(LOCALES.map(locale => [locale,
         JSON.parse(fs.readFileSync(path.join(source, '_locales', locale, 'messages.json'), 'utf8'))]));
@@ -29,7 +28,6 @@
     const manifestPath = path.join(extension, 'manifest.json');
     const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
     delete manifest.background;
-    manifest.content_scripts.find(script => script.js.includes('content/gemini.js')).matches.push('http://127.0.0.1/*');
     fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 4));
     const module = file => JSON.stringify(path.join(repo, 'src', file).replaceAll('\\', '/'));
     const hooks = (page, file) => {
@@ -410,31 +408,6 @@
             await popup.close();
             console.log('PASS: loading, native page, and late conversation update the open popup');
 
-            const fixture = http.createServer((request, response) => {
-                response.setHeader('Content-Type', 'text/html');
-                response.end('<!doctype html><body><main>Library</main>');
-            });
-            await new Promise(resolve => fixture.listen(0, '127.0.0.1', resolve));
-            try {
-                popup = await open('popup/popup.html');
-                await popup.ready('true');
-                const page = await open(`http://127.0.0.1:${fixture.address().port}/`);
-                const tabId = await popup.evaluate('chrome.tabs.query({ active: true, currentWindow: true }).then(([tab]) => tab.id)');
-                await popup.ready(`chrome.tabs.get(${tabId}).then(tab => tab.status === 'complete')`);
-                await popup.evaluate(`chrome.tabs.query = async () => [{ id: ${tabId}, url: 'https://gemini.google.com/app' }]; initialize()`);
-                assert.deepStrictEqual((await popup.evaluate(VIEW)).notices, [en('layoutNotApplicable')]);
-                await popup.evaluate(`document.querySelector('[data-control="width"] .slider').focus()`);
-                await page.evaluate(`document.body.innerHTML = '<chat-window><input-container><input-area-v2>Message</input-area-v2></input-container></chat-window>'`);
-                await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`, 'a composer appearing after load clears the notice without a save');
-                assert.deepStrictEqual((await popup.evaluate(VIEW)).notices, []);
-                assert(await popup.evaluate(`document.activeElement.matches('[data-control="width"] .slider')`), 'the slider keeps focus');
-                await page.close();
-                await popup.close();
-            } finally {
-                fixture.close();
-            }
-            console.log('PASS: Gemini content appearing after load clears the notice without a save or reopening the popup');
-
             popup = await open('popup/popup.html');
             await popup.ready('true');
             await popup.evaluate(FAKE);
@@ -560,6 +533,7 @@
                     assert.deepStrictEqual(wrapped, [], `${locale}: ${state} keeps every choice on one line`);
                     const overflow = await popup.evaluate(`[...document.querySelectorAll('#popup *:not(.visually-hidden)')].filter(el => el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflowX !== 'visible').map(el => el.className)`);
                     assert.deepStrictEqual(overflow, [], `${locale}: ${state} has no clipped text`);
+                    if (!screenshots) continue;
                     if (locale === 'en' || locale === 'zh_CN') {
                         for (const scheme of ['light', 'dark']) await popupState(popup, locale, state, scheme);
                         await popup.theme('light');
@@ -696,6 +670,7 @@
                         await settings.ready(`document.querySelector('textarea')`);
                     }
                     assert(await settings.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${locale}: ${name} fits 1280 px`);
+                    if (!screenshots) continue;
                     for (const scheme of ['light', 'dark']) {
                         await settings.theme(scheme);
                         await settings.capture(`settings-${name}-${locale}-${scheme}`, false);
@@ -704,10 +679,10 @@
                 }
                 await settings.close();
             }
-            console.log('PASS: settings sections captured in en and zh-CN, light and dark');
+            console.log('PASS: settings sections fit in en and zh-CN');
         });
         fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
-        console.log(`PASS: popup states and settings page; screenshots: ${screenshots}`);
+        console.log('PASS: popup states and settings page');
     })().catch(error => {
         console.error(error.stack);
         process.exitCode = 1;

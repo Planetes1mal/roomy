@@ -5,9 +5,9 @@
     const fs = require('fs');
     const path = require('path');
     const { withChrome } = require('./browser.js');
-    assert(process.argv[2] && process.argv[3], 'Provide the extension and screenshot directories');
+    assert(process.argv[2], 'Provide the extension directory');
     const extension = path.resolve(process.argv[2]);
-    const screenshots = path.resolve(process.argv[3]);
+    const screenshots = process.argv[3];
     const dictionaries = Object.fromEntries(['en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es'].map(locale => [locale,
         JSON.parse(fs.readFileSync(path.join(extension, '_locales', locale, 'messages.json'), 'utf8'))]));
 
@@ -74,7 +74,7 @@
             await expectLanguage('auto', 'en');
             console.log('PASS: an unsupported French browser falls back to English, including the document language');
         });
-        console.log(`PASS: language choice and browser detection; screenshots: ${screenshots}`);
+        console.log('PASS: language choice and browser detection');
     })().catch(error => {
         console.error(error.stack);
         process.exitCode = 1;

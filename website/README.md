@@ -1,6 +1,6 @@
 # Roomy website
 
-The product website for Roomy: a home page with a live demo, a help page, a gallery of the popup and settings page, and the store images. It is a static Vite + React site deployed to GitHub Pages by `.github/workflows/pages.yml`.
+The Roomy website includes a live demo, help, a gallery of the popup and settings page, and store images. [CI](../.github/workflows/test.yml) calls the [Website workflow](../.github/workflows/pages.yml) after the required checks pass. Pull requests build the site for verification. Only `main` deploys to GitHub Pages.
 
 ## Run it locally
 

@@ -2,15 +2,21 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const skipPackaging = process.argv.includes('--skip-packaging');
+const { values } = parseArgs({ options: {
+    quick: { type: 'boolean' }, extension: { type: 'boolean' }, 'skip-packaging': { type: 'boolean' }
+} });
+if (values.quick && values.extension) throw new Error('Choose either --quick or --extension, or omit both to run all tests.');
+const quick = ['repository-files.test.js', 'release-metadata.test.js', 'wording.test.js'];
 const tests = readdirSync(join(root, 'tests'))
-    .filter(name => name.endsWith('.test.js') && (!skipPackaging || name !== 'release-package.test.js'))
+    .filter(name => name.endsWith('.test.js') && !quick.includes(name) && (!values['skip-packaging'] || name !== 'release-package.test.js'))
     .sort();
+const runTest = name => [`Running ${name}`, `tests/${name}`];
 const steps = [
-    ['Building dist/', 'scripts/build.ts'],
-    ...tests.map(test => [`Running ${test}`, `tests/${test}`])
+    ...values.extension ? [] : [['Checking release metadata', 'scripts/check-release.ts'], ...quick.map(runTest)],
+    ...values.quick ? [] : [['Building dist/', 'scripts/build.ts'], ...tests.map(runTest)]
 ];
 
 for (const [label, file] of steps) {
