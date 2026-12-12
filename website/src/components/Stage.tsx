@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { DemoChat, demoStateOf, type ColumnSize, type DemoState } from '@/components/DemoChat';
 import { Ripples, RipplesToggle } from '@/components/Ripples';
@@ -14,26 +14,23 @@ function capped(size: ColumnSize | null, width: DemoState['width']): boolean {
     return size.column < wanted - 1;
 }
 
-function Ruler({ size, c, atEdge }: { size: ColumnSize | null; c: SiteCopy; atEdge: boolean }) {
+function Ruler({ size, c, atEdge, dragging }: { size: ColumnSize | null; c: SiteCopy; atEdge: boolean; dragging: boolean }) {
     const share = size && size.page > 0 ? Math.min(1, size.column / size.page) : 0;
-    const track = useRef<HTMLSpanElement>(null);
-    const [room, setRoom] = useState(0);
-    useLayoutEffect(() => {
-        const measure = () => setRoom(track.current?.clientWidth ?? 0);
-        const observer = new ResizeObserver(measure);
-        measure();
-        if (track.current) observer.observe(track.current);
-        return () => observer.disconnect();
-    }, []);
-    const ready = size !== null && room > 0;
-    const [wasReady, setWasReady] = useState(ready);
-    if (wasReady !== ready) setWasReady(ready);
-    const move = wasReady && ready ? transition(M.ruler) : { duration: 0 };
-    const x = (room * (1 + share)) / 2;
+    const move = dragging ? { duration: 0 } : transition(M.ruler);
+    const x = `${50 * (1 + share)}%`;
     return (
         <div className="ruler" aria-live="polite">
-            <motion.span className="ruler__anchor" initial={false} animate={{ x }} transition={move}><span className="ruler__value num" data-waiting={size ? undefined : ""}>{c.column} {size ? `${size.column} px` : '…'}{atEdge && <span className="ruler__edge"> · {c.widest}</span>}</span></motion.span>
-            <span ref={track} className="ruler__track" aria-hidden><motion.span className="ruler__span" initial={false} animate={{ scaleX: share }} transition={move} /></span>
+            {size ? (
+                <motion.span className="ruler__anchor" initial={false} animate={{ x }} transition={move}>
+                    <span className="ruler__value num">
+                        {c.column} {size.column} px
+                        {atEdge && <span className="ruler__edge"><span> · </span>{c.widest}</span>}
+                    </span>
+                </motion.span>
+            ) : <span className="ruler__value" data-waiting="">…</span>}
+            <span className="ruler__track" aria-hidden>
+                {size && <motion.span className="ruler__span" initial={false} animate={{ scaleX: share }} transition={move} />}
+            </span>
         </div>
     );
 }
@@ -41,6 +38,7 @@ function Ruler({ size, c, atEdge }: { size: ColumnSize | null; c: SiteCopy; atEd
 export function HeroStage({ lang, c, text }: { lang: SiteLang; c: SiteCopy; text: ReactNode }) {
     const [popup, setPopup] = useState<PopupState | null>(null);
     const [size, setSize] = useState<ColumnSize | null>(null);
+    const [dragging, setDragging] = useState(false);
     const initial = useMemo(() => initialState('chatgpt'), []);
     const demo = useMemo(() => demoStateOf(popup ?? initial), [popup, initial]);
     const onState = useCallback((state: PopupState) => setPopup(state), []);
@@ -53,7 +51,8 @@ export function HeroStage({ lang, c, text }: { lang: SiteLang; c: SiteCopy; text
         <div className="lede container">
             <section className="hero" ref={hero}>
                 {text}
-                <div className="hero__popup pool" data-theme="light" data-ui="" role="group" aria-label={c.popupLabel}>
+                <div className="hero__popup pool" data-theme="light" data-ui="" role="group" aria-label={c.popupLabel}
+                    onGotPointerCapture={() => setDragging(true)} onLostPointerCapture={() => setDragging(false)}>
                     <Ripples />
                     {control}
                 </div>
@@ -65,7 +64,7 @@ export function HeroStage({ lang, c, text }: { lang: SiteLang; c: SiteCopy; text
                 </div>
                 <div className="stage pool">
                     <Ripples />
-                    <Ruler size={size} c={c} atEdge={capped(size, demo.width)} />
+                    <Ruler size={size} c={c} atEdge={capped(size, demo.width)} dragging={dragging} />
                     {chat}
                 </div>
             </section>

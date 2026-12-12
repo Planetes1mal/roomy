@@ -34,13 +34,12 @@
 .settings__panel > .notice { margin-block-end: var(--space-md); }
 .settings .group { display: grid; gap: var(--space-sm); margin: 0; padding: var(--space-sm) var(--space-lg); border: 0; border-radius: var(--radius-panel); background: var(--color-panel); box-shadow: var(--panel-shadow); min-inline-size: 0; }
 .settings .group > h2 { padding-block-start: var(--space-xs); }
-.group__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding-block-start: var(--space-xs); }
-.group__head .textbtn { white-space: nowrap; }
+.group__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-md); padding-block-start: var(--space-xs); }
 .widths { display: grid; gap: var(--space-lg); padding-block: var(--space-xs); }
 .widths__set { display: grid; gap: var(--space-xs); margin: 0; padding: 0; border: 0; min-inline-size: 0; }
 .widths__set legend { padding: 0; margin-block-end: var(--space-xs); color: var(--color-ink); font-weight: 500; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 160px)); gap: var(--space-md); }
-.fields--five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fields--five { grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); }
 .field { display: grid; gap: var(--space-2xs); align-content: start; color: var(--color-ink-2); font-size: var(--text-xs); }
 .field input { inline-size: 100%; block-size: 40px; padding: 0 var(--space-sm); border: 1px solid var(--color-muted); border-radius: var(--radius-inner); background: var(--color-light); color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); }
 .field input[aria-invalid="true"] { border-color: var(--color-error); }
@@ -61,6 +60,7 @@
   .settings__nav ul { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
   .settings__panel { padding: var(--space-lg) var(--space-md) var(--space-xl); overflow: visible; }
   .settings .group { padding-inline: var(--space-md); }
-  .fields--five { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
-  .panel__head { flex-wrap: wrap; }
+  .panel__head, .settings__meta { flex-wrap: wrap; }
+  .settings .tabs .tabs__tab { flex-shrink: 1; white-space: normal; }
+  .settings .btn { white-space: normal; }
 }

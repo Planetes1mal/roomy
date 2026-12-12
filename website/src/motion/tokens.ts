@@ -19,13 +19,14 @@ export interface MotionTokens {
 
 const OUT: Bezier = [0.16, 1, 0.3, 1];
 const IN: Bezier = [0.7, 0, 0.84, 0];
+const SETTLE: Bezier = [0.22, 0.74, 0.28, 1];
 
 export const TOKENS: MotionTokens = {
     hero: { line: { ms: 440, bounce: 0.2 }, tile: { ms: 560, bounce: 0.2 }, stagger: 60, rise: 16, tileFrom: 0.95, tileRise: 20 },
-    ruler: { ms: 480, bounce: 0.25 },
-    indicator: { ms: 300, bounce: 0.25 },
-    fold: { open: { ms: 360, bounce: 0 }, close: { ms: 240, bounce: 0 }, fadeIn: { ms: 220, ease: OUT, delay: 60 }, fadeOut: { ms: 120, ease: IN } },
-    morph: { ms: 420, bounce: 0.2 },
+    ruler: { ms: 160, ease: [0.25, 0.82, 0.26, 1] },
+    indicator: { ms: 180, ease: SETTLE },
+    fold: { open: { ms: 260, ease: SETTLE }, close: { ms: 260, ease: SETTLE }, fadeIn: { ms: 220, ease: OUT, delay: 60 }, fadeOut: { ms: 120, ease: IN } },
+    morph: { ms: 260, ease: SETTLE },
     dialog: { in: { ms: 160, ease: OUT }, out: { ms: 100, ease: IN } },
     menu: { in: { ms: 240, bounce: 0.15 }, out: { ms: 110, ease: IN }, from: 0.96, rise: 6 },
     demo: { threadOut: { ms: 120, ease: IN }, threadIn: { ms: 320, bounce: 0.15 }, threadRise: 8, chips: { ms: 360, bounce: 0.25 }, chipsStagger: 60, chipsRise: 10, busyOut: { ms: 120, ease: IN } },

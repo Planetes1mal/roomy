@@ -1,14 +1,15 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useReducer, useRef, useState } from 'react';
+import { DEFAULTS, PERCENT_RANGE, PX_RANGE, getDefaultPresetsForUnit, getRangeForUnit, type Preset, type Range, type WidthFields, type WidthSetting } from '../../../src/shared/settings.ts';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RoomyIcon } from '@/components/RoomyIcon';
 import { Icon } from '@/components/Icon';
-import { ChromeDialog, NumberField, SiteToggles, SwitchRow, fits, type Control } from '@/popup/controls';
+import { ChromeDialog, NumberField, SiteToggles, SwitchRow, fits, type Control, type ControlProps } from '@/popup/controls';
 import {
-    HARD_RANGES, SITES, UI_LANGUAGES, UI_THEMES, UNIT_STEP, VERSION, formatWidth, missingAccess, settingsReport, siteInfo, spacingStepOf,
-    type Action, type PopupState, type SiteId, type Unit, type UiLanguage, type UiTheme
+    SITES, UI_LANGUAGES, UI_THEMES, VERSION, formatWidth, missingAccess, settingsReport, siteInfo, spacingStepOf,
+    type Action, type PopupState, type SiteId, type Unit, type UiTheme
 } from '@/popup/model';
-import type { SiteLang, Theme } from '@/lib/route';
-import { STRINGS, fill, helpUrl, names, type Lang, type Strings } from '@/popup/strings';
+import type { Theme } from '@/lib/route';
+import { STRINGS, fill, helpUrl, localeOf, names, type Lang, type Strings } from '@/popup/strings';
 import '@/styles/settings.css';
 
 export interface SettingsProps {
@@ -18,7 +19,6 @@ export interface SettingsProps {
     section: string;
     anchor?: string | undefined;
     onSection: (section: string) => void;
-    onLang: (lang: SiteLang) => void;
     onTheme: (theme: Theme) => void;
 }
 
@@ -26,17 +26,18 @@ const ISSUE_URL = 'https://github.com/Planetes1mal/roomy/issues/new/choose';
 const isSite = (section: string): section is SiteId => SITES.some(site => site.id === section);
 const SITE_TOGGLES: Control[] = ['timeline', 'dotsTimeline', 'userFullWidth', 'codeWrap'];
 
-export function Settings({ lang, state, dispatch, section, anchor, onSection, onLang, onTheme }: SettingsProps) {
+export function Settings({ lang, state, dispatch, section, anchor, onSection, onTheme }: SettingsProps) {
     const t = STRINGS[lang];
     const missing = missingAccess(state);
     const [granted, setGranted] = useState(false);
+    const editor = useWidthEditor();
     const answer = (allow: boolean) => { dispatch({ type: 'answer', allow }); setGranted(allow); };
     const current: string = isSite(section) || section === 'general' || section === 'diagnostics' ? section : 'chatgpt';
     const status = (id: SiteId) => !state.sites[id].granted ? 'access' : state.sites[id].paused ? 'off' : 'on';
     const statusText = { on: t.statusOn, off: t.statusOff, access: t.statusNeedsAccess };
     const bannerText = useId();
     return (
-        <div className="settings">
+        <div className="settings" lang={lang}>
             <header className="settings__bar">
                 <span className="settings__brand"><RoomyIcon size={28} padded />{t.settingsTitle}</span>
                 <span className="settings__meta">
@@ -70,8 +71,8 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
                     </ul>
                 </nav>
                 <main className="settings__panel" key={current}>
-                    {isSite(current) && <SitePanel state={state} id={current} t={t} dispatch={dispatch} anchor={anchor} />}
-                    {current === 'general' && <General state={state} t={t} dispatch={dispatch} onLang={onLang} onTheme={onTheme} />}
+                    {isSite(current) && <SitePanel state={state} id={current} t={t} dispatch={dispatch} focus={anchor === 'widths'} editor={editor} />}
+                    {current === 'general' && <General state={state} t={t} dispatch={dispatch} onTheme={onTheme} />}
                     {current === 'diagnostics' && <Diagnostics state={state} t={t} />}
                 </main>
             </div>
@@ -80,7 +81,10 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
     );
 }
 
-function SitePanel({ state, id, t, dispatch, anchor }: { state: PopupState; id: SiteId; t: Strings; dispatch: (action: Action) => void; anchor?: string | undefined }) {
+type SitePanelProps = ControlProps & { focus: boolean; editor: ReturnType<typeof useWidthEditor> };
+
+function SitePanel(props: SitePanelProps) {
+    const { state, id, t, dispatch } = props;
     const info = siteInfo(id);
     const s = state.sites[id];
     const popupValues = [
@@ -102,17 +106,31 @@ function SitePanel({ state, id, t, dispatch, anchor }: { state: PopupState; id: 
                         onChange={on => dispatch({ type: 'site', id, patch: { paused: !on } })} />
                     <SiteToggles state={state} id={id} t={t} dispatch={dispatch} controls={SITE_TOGGLES} />
                 </section>
-                <Widths state={state} id={id} t={t} dispatch={dispatch} focus={anchor === 'widths'} />
+                <Widths {...props} />
             </div>
         </>
     );
 }
 
-function Widths({ state, id, t, dispatch, focus }: { state: PopupState; id: SiteId; t: Strings; dispatch: (action: Action) => void; focus: boolean }) {
+type WidthSnapshot = { range: Range; presets: Preset[]; width: WidthSetting };
+
+function useWidthEditor() {
+    const [unit, setUnit] = useState<Unit>();
+    const [undo, setUndo] = useState<Partial<Record<`${SiteId}:${Unit}`, WidthSnapshot>>>({});
+    return { unit, setUnit, undo, setUndo };
+}
+
+function Widths({ state, id, t, dispatch, focus, editor }: SitePanelProps) {
     const s = state.sites[id];
-    const [unit, setUnit] = useState<Unit>(s.width.unit);
+    const unit = editor.unit ?? s.width.unit;
+    const key = `${id}:${unit}` as const;
+    const saved = editor.undo[key];
     const [status, setStatus] = useState<'' | 'saved' | 'restored'>('');
-    const [undo, setUndo] = useState<{ unit: Unit; range: [number, number]; shortcuts: number[] } | null>(null);
+    const [revision, resetFields] = useReducer(n => n + 1, 0);
+    const range = getRangeForUnit(s, unit);
+    const hard = unit === 'px' ? PX_RANGE : PERCENT_RANGE;
+    const [from, to] = unit === 'px' ? ['widthMin', 'widthMax'] as const : ['widthPercentMin', 'widthPercentMax'] as const;
+    const presets = s.presetsByUnit[unit];
     const heading = useId();
     const box = useRef<HTMLElement>(null);
     useEffect(() => {
@@ -120,17 +138,32 @@ function Widths({ state, id, t, dispatch, focus }: { state: PopupState; id: Site
         box.current?.scrollIntoView({ block: 'start' });
         box.current?.querySelector<HTMLElement>('[role="tab"][data-state="active"]')?.focus();
     }, [focus]);
-    const save = (action: Action) => { dispatch(action); setStatus('saved'); setUndo(null); };
+    const apply = (patch: Partial<WidthFields>) => dispatch({ type: 'widthSettings', id, patch });
+    const save = (patch: Partial<WidthFields>) => {
+        apply(patch);
+        setStatus('saved');
+        editor.setUndo({ ...editor.undo, [key]: undefined });
+    };
     const restore = () => {
-        setUndo({ unit, range: s.ranges[unit], shortcuts: s.shortcuts[unit] });
-        dispatch({ type: 'resetWidths', id, unit });
+        const defaults = getRangeForUnit(DEFAULTS, unit);
+        editor.setUndo({ ...editor.undo, [key]: { range, presets, width: s.width } });
+        apply({ [from]: defaults.min, [to]: defaults.max, presetsByUnit: { ...s.presetsByUnit, [unit]: getDefaultPresetsForUnit(unit) } });
+        resetFields();
         setStatus('restored');
     };
     const back = () => {
-        if (!undo) return;
-        dispatch({ type: 'restoreWidths', id, ...undo });
-        setUndo(null);
-        setStatus('saved');
+        if (!saved) return;
+        resetFields();
+        save({
+            [from]: saved.range.min, [to]: saved.range.max,
+            presetsByUnit: { ...s.presetsByUnit, [unit]: saved.presets },
+            ...(saved.width.unit === unit && { chatWidthSetting: saved.width })
+        });
+        box.current?.querySelector<HTMLButtonElement>('[data-walk="restore"]')?.focus();
+    };
+    const shortcut = (index: number, value: number) => {
+        const next = presets.map((preset, i) => i === index ? { ...preset, value } : preset);
+        save({ presetsByUnit: { ...s.presetsByUnit, [unit]: next } });
     };
     return (
         <section ref={box} className="group" data-control="ranges" aria-labelledby={heading} id="widths">
@@ -138,56 +171,42 @@ function Widths({ state, id, t, dispatch, focus }: { state: PopupState; id: Site
                 <h2 id={heading}>{t.widths}</h2>
                 <button type="button" className="textbtn" data-walk="restore" onClick={restore}>{t.restoreDefaults}</button>
             </div>
-            <Tabs value={unit} onValueChange={next => { setUnit(next as Unit); setStatus(''); }}>
+            <Tabs value={unit} onValueChange={next => { if (next === 'px' || next === 'percent') editor.setUnit(next); setStatus(''); }}>
                 <TabsList className="tabs" aria-label={t.widths}>
                     <TabsTrigger value="px" className="tabs__tab">{t.pixels}</TabsTrigger>
                     <TabsTrigger value="percent" className="tabs__tab">{t.percent}</TabsTrigger>
                 </TabsList>
-                {(['px', 'percent'] as Unit[]).map(tab => {
-                    const range = s.ranges[tab];
-                    const hard = HARD_RANGES[tab];
-                    const step = UNIT_STEP[tab];
-                    return (
-                        <TabsContent key={tab} value={tab} forceMount hidden={tab !== unit} className="widths">
-                            <fieldset className="widths__set">
-                                <legend>{t.widthShortcuts}</legend>
-                                <div className="fields fields--five">
-                                    {s.shortcuts[tab].map((value, index) => (
-                                        <NumberField key={`${tab}-${index}`} index={index} label={fill(t.shortcutN, { n: index + 1 })} value={value} limits={range} step={step} t={t}
-                                            onCommit={v => save({ type: 'shortcut', id, unit: tab, index, value: v })} />
-                                    ))}
-                                </div>
-                                <p className="hint">{t.rangeHint}</p>
-                            </fieldset>
-                            <fieldset className="widths__set">
-                                <legend>{t.sliderRange}</legend>
-                                <div className="fields">
-                                    <NumberField label={t.from} value={range[0]} limits={[hard[0], range[1] - step]} step={step} t={t} onCommit={v => save({ type: 'range', id, unit: tab, index: 0, value: v })} />
-                                    <NumberField label={t.to} value={range[1]} limits={[range[0] + step, hard[1]]} step={step} t={t} onCommit={v => save({ type: 'range', id, unit: tab, index: 1, value: v })} />
-                                </div>
-                            </fieldset>
-                        </TabsContent>
-                    );
-                })}
+                <TabsContent key={`${unit}-${revision}`} value={unit} className="widths">
+                    <fieldset className="widths__set">
+                        <legend>{t.widthShortcuts}</legend>
+                        <div className="fields fields--five">
+                            {presets.map((preset, index) => (
+                                <NumberField key={preset.id} index={index} label={fill(t.shortcutN, { n: index + 1 })} value={preset.value} limits={range} t={t}
+                                    onCommit={value => shortcut(index, value)} />
+                            ))}
+                        </div>
+                        <p className="hint">{t.rangeHint}</p>
+                    </fieldset>
+                    <fieldset className="widths__set">
+                        <legend>{t.sliderRange}</legend>
+                        <div className="fields">
+                            <NumberField label={t.from} value={range.min} limits={{ ...hard, max: range.max - range.step }} t={t} onCommit={value => save({ [from]: value })} />
+                            <NumberField label={t.to} value={range.max} limits={{ ...hard, min: range.min + range.step }} t={t} onCommit={value => save({ [to]: value })} />
+                        </div>
+                    </fieldset>
+                </TabsContent>
             </Tabs>
             <p className="inline-status" role="status" data-walk="saved">
                 {status === 'restored' ? t.restored : status === 'saved' ? t.saved : ''}
-                {undo?.unit === unit && <button type="button" className="textbtn" data-walk="undo" onClick={back}>{t.undo}</button>}
+                {saved && <button type="button" className="textbtn" data-walk="undo" onClick={back}>{t.undo}</button>}
             </p>
         </section>
     );
 }
 
-const SITE_LANG_OF: Partial<Record<UiLanguage, SiteLang>> = { en: 'en', zh_CN: 'zh-CN', zh_TW: 'zh-TW' };
+interface GeneralProps { state: PopupState; t: Strings; dispatch: (action: Action) => void; onTheme: (theme: Theme) => void }
 
-interface GeneralProps { state: PopupState; t: Strings; dispatch: (action: Action) => void; onLang: (lang: SiteLang) => void; onTheme: (theme: Theme) => void }
-
-function General({ state, t, dispatch, onLang, onTheme }: GeneralProps) {
-    const pick = (value: UiLanguage) => {
-        dispatch({ type: 'language', value });
-        const lang = SITE_LANG_OF[value];
-        if (lang) onLang(lang);
-    };
+function General({ state, t, dispatch, onTheme }: GeneralProps) {
     const pickTheme = (value: UiTheme) => {
         dispatch({ type: 'theme', value });
         onTheme(value === 'auto' ? matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light' : value);
@@ -200,9 +219,9 @@ function General({ state, t, dispatch, onLang, onTheme }: GeneralProps) {
                     <legend>{t.language}</legend>
                     {UI_LANGUAGES.map(language => (
                         <label key={language.id} className="radio">
-                            <input type="radio" name="uiLanguage" value={language.id} data-value={SITE_LANG_OF[language.id] ?? language.id}
-                                checked={state.uiLanguage === language.id} onChange={() => pick(language.id)} />
-                            <span lang={language.id === 'auto' ? undefined : language.id.replace('_', '-')}>{language.name || t.languageAuto}</span>
+                            <input type="radio" name="uiLanguage" value={language.id} data-value={language.id === 'auto' ? 'auto' : localeOf(language.id)}
+                                checked={state.uiLanguage === language.id} onChange={() => dispatch({ type: 'language', value: language.id })} />
+                            <span lang={language.id === 'auto' ? undefined : localeOf(language.id)}>{language.name || t.languageAuto}</span>
                         </label>
                     ))}
                     <p className="hint">{t.languageNote}</p>

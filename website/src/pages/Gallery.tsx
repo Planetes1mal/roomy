@@ -6,7 +6,7 @@ import { LangSwitch } from '@/components/LangSwitch';
 import { Popup } from '@/popup/Popup';
 import { STATES, pageStateOf, siteInfo, type StateId } from '@/popup/model';
 import { openedFrom, useShared } from '@/popup/store';
-import { STRINGS } from '@/popup/strings';
+import { STRINGS, localeOf } from '@/popup/strings';
 import { Settings } from '@/settings/Settings';
 import { useRoute, type SiteLang, type Theme } from '@/lib/route';
 import { COPY, STATE_NAMES } from './flows';
@@ -17,7 +17,7 @@ const isState = (value: string | undefined): value is StateId => STATES.some(sta
 interface StripProps { lang: SiteLang; onLang: (lang: SiteLang) => void; theme: Theme; onTheme: (theme: Theme) => void }
 
 export function Gallery(props: StripProps) {
-    const { lang, onLang } = props;
+    const { lang } = props;
     const route = useRoute();
     const c = COPY[lang];
     const title = route[1] === 'settings' ? c.settingsPage : isState(route[1]) ? STATE_NAMES[route[1]][lang] : c.title;
@@ -26,7 +26,7 @@ export function Gallery(props: StripProps) {
         return (
             <div className="ia-page">
                 <Strip {...props} title={title} />
-                <div className="ia-frame"><SettingsRoute lang={lang} onLang={onLang} onTheme={props.onTheme} section={route[2] ?? 'chatgpt'} anchor={route[3]} /></div>
+                <div className="ia-frame"><SettingsRoute onTheme={props.onTheme} section={route[2] ?? 'chatgpt'} anchor={route[3]} /></div>
             </div>
         );
     }
@@ -35,7 +35,7 @@ export function Gallery(props: StripProps) {
         return (
             <div className="ia-page">
                 <Strip {...props} title={title} />
-                <main id="main" tabIndex={-1} className="ia-solo"><Device key={route[1]} stateId={route[1]} lang={lang} closed={closed} /></main>
+                <main id="main" tabIndex={-1} className="ia-solo"><Device key={route[1]} stateId={route[1]} closed={closed} /></main>
             </div>
         );
     }
@@ -65,14 +65,15 @@ function Strip(props: StripProps & { title: string }) {
     );
 }
 
-function Device({ stateId, lang, closed }: { stateId: StateId; lang: SiteLang; closed?: boolean }) {
+function Device({ stateId, closed }: { stateId: StateId; closed?: boolean }) {
     const [state, dispatch] = useShared(stateId);
     const [open, setOpen] = useState(!closed);
+    const lang = localeOf(state.uiLanguage);
     const t = STRINGS[lang];
     const off = pageStateOf(state) === 'off';
     const address = state.current ? siteInfo(state.current).host : 'news.example.com';
     return (
-        <div className="ia-device">
+        <div className="ia-device" lang={lang}>
             <div className="ia-toolbar">
                 <span className="ia-toolbar__address">{address}</span>
                 <button type="button" className="ia-toolbar__icon" data-off={off || undefined} data-walk="icon" aria-label={t.toolbarIcon} aria-expanded={open} onClick={() => setOpen(value => !value)}>
@@ -90,12 +91,13 @@ function Device({ stateId, lang, closed }: { stateId: StateId; lang: SiteLang; c
     );
 }
 
-interface SettingsRouteProps { lang: SiteLang; onLang: (lang: SiteLang) => void; onTheme: (theme: Theme) => void; section: string; anchor?: string | undefined }
+interface SettingsRouteProps { onTheme: (theme: Theme) => void; section: string; anchor?: string | undefined }
 
-function SettingsRoute({ lang, onLang, onTheme, section, anchor }: SettingsRouteProps) {
+function SettingsRoute({ onTheme, section, anchor }: SettingsRouteProps) {
     const [state, dispatch] = useShared(null);
+    const lang = localeOf(state.uiLanguage);
     return (
-        <Settings lang={lang} state={state} dispatch={dispatch} section={section} anchor={anchor} onLang={onLang} onTheme={onTheme}
+        <Settings lang={lang} state={state} dispatch={dispatch} section={section} anchor={anchor} onTheme={onTheme}
             onSection={next => { location.hash = settingsHash(next); }} />
     );
 }
@@ -106,7 +108,7 @@ function Overview(props: StripProps) {
     return (
         <main id="main" tabIndex={-1} className="ia-overview container">
             <header className="ia-overview__head">
-                <a className="wordmark" href="#/"><RoomyIcon size={28} />Roomy</a>
+                <a className="wordmark" href="#"><RoomyIcon size={28} />Roomy</a>
                 <Switches {...props} />
             </header>
             <div className="ia-intro">
@@ -119,7 +121,7 @@ function Overview(props: StripProps) {
                     <article key={stateId} className="ia-col" aria-labelledby={`state-${stateId}`}>
                         <h2 id={`state-${stateId}`}>{STATE_NAMES[stateId][lang]}</h2>
                         <p className="ia-col__links"><a href={`#/popup/${stateId}`}>{c.openAlone}</a></p>
-                        <Device stateId={stateId} lang={lang} />
+                        <Device stateId={stateId} />
                     </article>
                 ))}
             </div>

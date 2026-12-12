@@ -1,13 +1,14 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Slider as SliderPrimitive } from 'radix-ui';
+import { getRangeForUnit, type Range as WidthRange } from '../../../src/shared/settings.ts';
 import { motion } from 'motion/react';
 import { M, transition } from '@/motion';
 import { Switch } from '@/components/ui/switch';
 import { Icon } from '@/components/Icon';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
-    FONT_RANGE, FONT_STEPS, LINE_HEIGHT_RANGE, PARAGRAPH_RANGE, UNIT_STEP, clamp, has, spacingStepOf, widthValue,
-    type Action, type PopupState, type SiteId, type SpacingStep, type Unit
+    FONT_RANGE, FONT_STEPS, LINE_HEIGHT_RANGE, PARAGRAPH_RANGE, clamp, has, spacingStepOf,
+    type Action, type PopupState, type SiteId, type SpacingStep
 } from './model';
 import { fill, type Strings } from './strings';
 
@@ -45,9 +46,8 @@ export function CardSurface({ id }: { id: string | undefined }) {
 
 export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph }: ControlProps & { onEdit?: (() => void) | undefined; focusOnMount?: boolean; morph?: string | undefined }) {
     const s = state.sites[id];
-    const unit = s.width.unit;
-    const range = s.ranges[unit];
-    const value = widthValue(s);
+    const { unit, value } = s.width;
+    const range = getRangeForUnit(s, unit);
     const [draft, setDraft] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const thumb = useRef<HTMLSpanElement>(null);
@@ -58,16 +58,19 @@ export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph 
         const frame = requestAnimationFrame(() => (thumb.current ?? chips.current?.querySelector<HTMLElement>('[data-state="on"]'))?.focus());
         return () => cancelAnimationFrame(frame);
     }, [focusOnMount]);
+    const reset = () => { setDraft(null); setError(null); };
+    const choose = (next: number | 'original') => {
+        reset();
+        dispatch({ type: 'width', id, value: next });
+    };
     const commit = () => {
         if (draft === null) return;
-        const message = invalid(draft, range, UNIT_STEP[unit], t);
+        const message = invalid(draft, range, t);
         if (message) { setError(message); return; }
-        setError(null);
-        setDraft(null);
-        dispatch({ type: 'width', id, patch: { on: true, value: Number(draft) } });
+        choose(Number(draft));
     };
-    const shortcuts = s.shortcuts[unit];
-    const selected = !s.width.on ? 'original' : shortcuts.includes(value) ? String(value) : '';
+    const shortcuts = s.presetsByUnit[unit];
+    const selected = s.width.on ? shortcuts.find(preset => preset.value === value)?.id ?? '' : 'original';
     const unitText = unit === 'px' ? 'px' : '%';
     return (
         <div role="group" className="card" data-control="width" aria-labelledby={heading}>
@@ -83,12 +86,16 @@ export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph 
                         <input className="figure__input num" inputMode="numeric" value={draft ?? String(value)} aria-invalid={!!error}
                             size={Math.max(2, String(draft ?? value).length)}
                             onChange={event => { setDraft(event.target.value.replace(/[^\d]/g, '')); setError(null); }}
-                            onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') { setDraft(null); setError(null); } }} />
+                            onBlur={event => { if (!chips.current?.contains(event.relatedTarget)) commit(); }}
+                            onKeyDown={event => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') reset(); }} />
                         <span className="figure__unit" aria-hidden>{unitText}</span>
                     </label>
                 ) : <p className="figure figure__off">{t.originalWidth}</p>}
                 <ToggleGroup type="single" className="units" value={s.width.on ? unit : ''} aria-label={t.unit}
-                    onValueChange={next => { if (next) dispatch({ type: 'unit', id, unit: next as Unit }); }}>
+                    onValueChange={next => {
+                        reset();
+                        if (next === 'px' || next === 'percent') dispatch({ type: 'unit', id, unit: next });
+                    }}>
                     <ToggleGroupItem value="px" className="units__item" data-value="px">px</ToggleGroupItem>
                     <ToggleGroupItem value="percent" className="units__item" data-value="percent">%</ToggleGroupItem>
                 </ToggleGroup>
@@ -96,17 +103,22 @@ export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph 
             {error && <p className="fielderror" role="alert">{error}</p>}
             {s.width.on ? (
                 <div className="range">
-                    <span className="range__end num" aria-hidden>{range[0]}</span>
-                    <Range label={t.width} value={value} min={range[0]} max={range[1]} step={UNIT_STEP[unit]} text={unit === 'px' ? `${value} px` : `${value}%`} thumbRef={thumb}
-                        onChange={v => dispatch({ type: 'width', id, patch: { on: true, value: v } })} />
-                    <span className="range__end num" aria-hidden>{range[1]}</span>
+                    <span className="range__end num" aria-hidden>{range.min}</span>
+                    <Range label={t.width} value={value} min={range.min} max={range.max} step={range.step} text={unit === 'px' ? `${value} px` : `${value}%`} thumbRef={thumb}
+                        onChange={choose} />
+                    <span className="range__end num" aria-hidden>{range.max}</span>
                 </div>
             ) : <p className="hint">{t.originalHint}</p>}
             <ToggleGroup ref={chips} type="single" className="chips" value={selected} aria-label={t.widthShortcuts}
-                onValueChange={next => { if (next) dispatch({ type: 'width', id, patch: next === 'original' ? { on: false } : { on: true, value: Number(next) } }); }}>
+                onValueChange={next => {
+                    if (next === 'original') return choose('original');
+                    const preset = shortcuts.find(item => item.id === next);
+                    if (preset) choose(preset.value);
+                    else reset();
+                }}>
                 <ToggleGroupItem value="original" className="chip" data-value="original">{t.original}</ToggleGroupItem>
-                {shortcuts.map((p, index) => (
-                    <ToggleGroupItem key={index} value={String(p)} className="chip num" data-value={String(p)} aria-label={unit === 'px' ? `${p} px` : `${p}%`}>{p}</ToggleGroupItem>
+                {shortcuts.map(preset => (
+                    <ToggleGroupItem key={preset.id} value={preset.id} className="chip num" data-value={preset.value} aria-label={unit === 'px' ? `${preset.value} px` : `${preset.value}%`}>{preset.value}</ToggleGroupItem>
                 ))}
             </ToggleGroup>
         </div>
@@ -218,20 +230,20 @@ export function ChromeDialog({ t, hosts, onAnswer }: { t: Strings; hosts: string
     );
 }
 
-export function invalid(draft: string, [min, max]: [number, number], step: number, t: Strings): string | null {
+function invalid(draft: string, { min, max, step }: WidthRange, t: Strings): string | null {
     const n = Number(draft);
     if (!draft || n < min || n > max) return fill(t.outside, { min, max });
     if (n % step) return fill(t.rangeInvalid, { step, min, max });
     return null;
 }
 
-export function NumberField({ label, value, limits, step, t, onCommit, index }: { label: string; value: number; limits: [number, number]; step: number; t: Strings; onCommit: (v: number) => void; index?: number }) {
+export function NumberField({ label, value, limits, t, onCommit, index }: { label: string; value: number; limits: WidthRange; t: Strings; onCommit: (v: number) => void; index?: number }) {
     const [draft, setDraft] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const errorId = useId();
     const commit = () => {
         if (draft === null) return;
-        const message = invalid(draft, limits, step, t);
+        const message = invalid(draft, limits, t);
         if (message) { setError(message); return; }
         setError(null); setDraft(null);
         if (Number(draft) !== value) onCommit(Number(draft));

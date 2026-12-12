@@ -37,11 +37,22 @@ function lastLang(): string | null {
     }
 }
 
-export function readLang(): SiteLang {
+function selectedLang(): SiteLang | undefined {
     const shared = params().get('lang');
     if (isLang(shared)) return shared;
     const last = lastLang();
-    return isLang(last) ? last : browserLang();
+    return isLang(last) ? last : undefined;
+}
+
+export function readLang(): SiteLang {
+    return selectedLang() ?? browserLang();
+}
+
+export function readDemoLang(): StoreLang {
+    const selected = selectedLang();
+    if (selected) return selected;
+    const [primary] = navigator.language.toLowerCase().split('-');
+    return primary === 'ja' || primary === 'ko' || primary === 'es' ? primary : browserLang();
 }
 
 export function saveLang(lang: SiteLang) {
