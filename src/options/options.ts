@@ -356,7 +356,23 @@ function diagnostics(): HTMLElement[] {
     ];
 }
 
+// A field saves on blur, between pointerdown and click. Keep the pressed control mounted until click.
+let fieldPress: number | null = null;
+let pendingRender = false;
+root.addEventListener('pointerdown', event => {
+    if (event.isPrimary && document.activeElement?.matches('.field input')) fieldPress = event.pointerId;
+});
+function releaseField(event: PointerEvent) {
+    if (event.pointerId !== fieldPress) return;
+    fieldPress = null;
+    if (pendingRender) requestAnimationFrame(() => { if (pendingRender) render(); });
+}
+window.addEventListener('pointerup', releaseField);
+window.addEventListener('pointercancel', releaseField);
+
 export function render() {
+    pendingRender = fieldPress !== null;
+    if (pendingRender) return;
     const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
     const scroll = root.querySelector('.settings__panel')?.scrollTop ?? 0;
     const section = sectionHash(state.section);

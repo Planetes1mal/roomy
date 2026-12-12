@@ -24,6 +24,8 @@ Roomy changes the supported sites in Chrome tabs and in sites installed as Chrom
 | Check | Expected result |
 | --- | --- |
 | A regular chat, and editing a user message | The messages and the composer line up. The edited text stays visible. |
+| Open the popup while a conversation is still loading. Leave it open and focus the width field. | The loading notice clears when the conversation appears. The field keeps its value and focus. |
+| In Brave on Windows, set width to 100% and text size to 140%. Hard reload a new chat and an existing conversation, then disable and re-enable Roomy. | Check the composer width on both pages and the reply text size in the conversation. Record whether the notice persists after reopening the popup, separately from whether the layout changed. |
 | Long code, wide tables, and images | Code and tables widen. The wrapping and scrolling controls work. Generated images keep Gemini's display size and proportions and start at the left edge of the text. With **Original** width they return to Gemini's centering. |
 | Notebook **Sources** and a file attachment | **Sources** is reachable. The growing composer does not cover the landing content. |
 | **Add from Drive** | The picker content and its **Add** button stay visible. |

@@ -177,7 +177,7 @@
     "message": "Roomy doesn’t recognise the messages on this page yet, so text size and spacing stay as they are. The width still applies."
   },
   "layoutLoading": {
-    "message": "The page is still loading. Open Roomy again when it is ready."
+    "message": "The page is still loading."
   },
   "layoutNotApplicable": {
     "message": "Roomy doesn’t change this page. Open a conversation to adjust it."

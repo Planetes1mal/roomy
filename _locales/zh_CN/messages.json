@@ -177,7 +177,7 @@
     "message": "Roomy 还不认识这个页面的消息结构，字号和间距暂时不变；宽度照常生效。"
   },
   "layoutLoading": {
-    "message": "页面还在加载。加载完再打开 Roomy。"
+    "message": "页面还在加载。"
   },
   "layoutNotApplicable": {
     "message": "Roomy 不调整这个页面。打开一段对话就能调整。"

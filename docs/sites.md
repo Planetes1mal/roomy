@@ -41,7 +41,7 @@ Every rule in `gemini.css` sits inside `@scope (html.wider-width-active) to (imm
 - Generated images keep Gemini's display size and start at the left edge of the text. The `captions` effect pads each image's caption row so the caption lines up with the image.
 - The rules for `response-container`, `.response-container`, and `.presented-response-container` handle Gemini layouts that users reported. A synthetic test alone is not a reason to remove them.
 
-**Text size and spacing.** Gemini uses its own reading engine (`engine`) instead of the shared one. The engine measures every node in `document.body` that matches `readingRoot` or `readingText`, in answers and in user messages. It leaves out overlays and menus (`readingExcluded`). It marks nodes with `data-wg-typography`, `data-wg-line`, `data-wg-spacing`, and `data-wg-gap`, and it stores the measurements in `--wg-native-*` variables. These names come from Wider Gemini, and `gemini.css` styles them. Code blocks and table cells (`readingFixed`) keep the proportions of their line height. **Wrap long code lines** (`codeWrap`) sets `data-wgx-code-wrap` on `<html>`, and `gemini.css` wraps `pre code` and Gemini's code containers. **My messages use the full width** comes from rules in `gemini.css` under `[data-wgx-full]`.
+**Text size and spacing.** Gemini uses its own reading engine (`engine`) instead of the shared one. When the script starts during parsing, the first scan waits for `DOMContentLoaded`. The engine measures every node in `document.body` that matches `readingRoot` or `readingText`, in answers and in user messages. It leaves out overlays and menus (`readingExcluded`). It marks nodes with `data-wg-typography`, `data-wg-line`, `data-wg-spacing`, and `data-wg-gap`, and it stores the measurements in `--wg-native-*` variables. These names come from Wider Gemini, and `gemini.css` styles them. Code blocks and table cells (`readingFixed`) keep the proportions of their line height. **Wrap long code lines** (`codeWrap`) sets `data-wgx-code-wrap` on `<html>`, and `gemini.css` wraps `pre code` and Gemini's code containers. **My messages use the full width** comes from rules in `gemini.css` under `[data-wgx-full]`.
 
 **Timeline.** `turns` returns the top-level `user-query` elements, with the text of their `.query-text-line` lines. While you edit a user message, Gemini replaces those lines with a textarea. The text then comes from the last lines seen or from the textarea. Gemini user messages have no stable key. `historyPage` is 10. The insets are 16, 8, and 16.
 
@@ -49,9 +49,9 @@ With width off, the adapter makes room for the Timeline with padding on both sid
 
 The adapter's `status` function returns a shorter status. It reports the Timeline as `idle` where the other sites report `notApplicable`.
 
-**Watch.** The markers are the conversation containers, `user-query`, the composer parts, upload cards, file drop areas, and `single-image`. The watched classes include `xap-drag-in-progress`. The watched events are `dragenter`, `dragover`, `drop` (handled 200 ms later), and `load` on the images in `single-image`. The timing is `frame`.
+**Watch.** The markers are the conversation containers, `share-turn-viewer`, `user-query`, `input-container`, `.input-area-container`, `input-area-v2`, upload cards, file drop areas, and `single-image`. The watched classes include `xap-drag-in-progress`. The watched events are `dragenter`, `dragover`, `drop` (handled 200 ms later), and `load` on the images in `single-image`. The timing is `frame`.
 
-Latest live check: 2026-12-07.
+Latest live check: 2026-12-11.
 
 ## ChatGPT
 
@@ -90,7 +90,7 @@ With **My messages use the full width** on, the bubble's wrapper (`.message-bubb
 
 **Watch.** The watched attributes are `data-thread-user-message-navigation-content`, `data-pip-obstacle`, `data-composer-placement`, `data-app-action-timeline-scroll`, `data-chatgpt-composer`, and `data-composer-overlay-floating-ui`. The timing is `frame`.
 
-Latest live check: 2026-12-07.
+Latest live check: 2026-12-11.
 
 ## Claude
 
@@ -122,7 +122,7 @@ On a shared conversation the owner is the transcript's wrapper. `claude.css` set
 
 **Watch.** The watched attributes are `data-testid`, `data-is-streaming`, `data-chat-hidden`, `data-turn-key`, `data-autoscroll-container`, `data-chat-input-container`, and `data-chorus-card-slot`. The timing is `frame`.
 
-Latest live check: 2026-12-07.
+Latest live check: 2026-12-11.
 
 ## DeepSeek
 
@@ -143,7 +143,7 @@ Most class names on DeepSeek are build hashes. The adapter relies on the `ds-*` 
 
 - `chat` when `.ds-virtual-list-visible-items` is visible inside `.ds-virtual-list-items` inside `.ds-virtual-list`. The conversation is a virtual list that mounts only the messages near the viewport. `.ds-virtual-list` is the scroll container and the pane.
 - `unknown` when a list or its visible items are on the page without the rest of that structure. A conversation is therefore never taken for the new-chat page.
-- `home` when a `textarea` is visible without a list. `widthOwner` walks up from the editor to the first element whose `max-width` is smaller than its parent's content box, measured with Roomy's width removed. That element is a `maxWidth` owner.
+- `home` when a `textarea` is visible without a list. `widthOwner` starts at the editor's parent and finds the nearest ancestor with a positive pixel `max-width`. It measures without Roomy's styles and skips percentage limits, even when the pane is narrower than the pixel limit. That element is a `maxWidth` owner.
 - `notApplicable` on every other page.
 
 **Width.** DeepSeek pads the list items with `calc((100% - var(--message-list-max-width)) / 2)`, and the composer uses the same variable. The scroll container is a `variable` owner. `deepseek.css` sets `--message-list-max-width` on it to the requested width plus both side paddings (`--message-list-padding-horizontal`, 44 px if the site does not set it), capped at the full width of the list. Tables in answers (`.ds-scroll-area` around a `table`) take the full width.
@@ -154,7 +154,7 @@ Most class names on DeepSeek are build hashes. The adapter relies on the `ds-*` 
 
 **Watch.** The markers are the list parts, `.ds-message`, and `textarea`. The timing is `frame`.
 
-Latest live check: 2026-12-07.
+Latest live check: 2026-12-11.
 
 ## Google AI Mode
 
@@ -197,7 +197,7 @@ The first wide layout appears without motion. Later width changes run a 350 ms C
 
 **Watch.** The markers are the grid, turns, answers, the composer, the dock, the editor, the question bubble, the search tabs, and the sidebar. The watched attributes are `data-artifact-opened`, `data-mlbl`, and `aria-hidden`. The timing is `beforePaint`, so a layout change applies in the mutation callback. During a View Transition the layout therefore does not wait for an animation frame.
 
-Latest live check: 2026-12-07.
+Latest live check: 2026-12-11.
 
 ## Gemini Notebook
 
@@ -227,7 +227,7 @@ Latest live check: 2026-12-07.
 
 **Watch.** The markers are the notebook, the chat panel and its parts, the omnibar, `query-box`, and `.from-user-container`. The timing is `beforePaint`. At the breakpoint between the columns layout and the tabs layout, Gemini Notebook replaces the chat pane, and Roomy applies the settings to the new pane before it paints.
 
-Latest live check: 2026-12-07.
+Latest live check: 2026-12-11.
 
 ## Grok
 
@@ -257,4 +257,4 @@ Latest live check: 2026-12-07.
 
 **Watch.** The watched attributes are `data-testid`, `data-transcript-renderer`, and `data-composer-surface`. The timing is `frame`.
 
-Latest live check: 2026-12-07.
+Latest live check: 2026-12-11.

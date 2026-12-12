@@ -6,13 +6,16 @@ import { rootVariables, tokensFor, writeReading, type NodeMarks } from '../runti
 import { findVisible, type Reads } from '../runtime/reads.ts';
 
 const COLUMN = '.conversation-container, conversation-container';
+const TURNS = `${COLUMN}, share-turn-viewer`;
+const INPUT_AREAS = '.input-area-container, input-area-v2';
+const COMPOSER = `input-container :is(${INPUT_AREAS})`;
 
 export const selectors = {
     scroller: 'chat-window infinite-scroller.chat-history',
     column: COLUMN,
     chatWindow: 'chat-window',
     input: 'input-container',
-    layout: `${COLUMN}, share-turn-viewer, input-container .input-area-container, input-container input-area-v2`,
+    layout: `${TURNS}, ${COMPOSER}`,
     shell: 'chat-window, input-container, share-viewer',
     userQuery: 'user-query',
     queryLine: '.query-text-line',
@@ -36,7 +39,7 @@ export const selectors = {
     readingExcluded: '.cdk-overlay-container, .cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"], dialog',
     codeBox: '.code-container, .formatted-code-block-internal-container',
     noSpacing: 'li, td, th, code, .code-container, .formatted-code-block-internal-container',
-    markers: `${COLUMN}, user-query, .input-area-container, input-container, upload-card, .upload-card, file-drop-area, ` +
+    markers: `${TURNS}, ${INPUT_AREAS}, user-query, input-container, upload-card, .upload-card, file-drop-area, ` +
         '.file-drop-area, single-image'
 };
 
@@ -47,8 +50,7 @@ const FULL = [['max-width', '100%']] as const;
 const TABLE: readonly (readonly [selector: string, declarations: readonly (readonly [string, string])[]])[] = [
     [COLUMN, [['max-width', FIT]]],
     ['.conversation-container user-query, conversation-container user-query', FULL],
-    ['input-container .input-area-container', CENTERED],
-    ['input-container input-area-v2', CENTERED],
+    [COMPOSER, CENTERED],
     ['.chat-container', [['max-width', '100%'], ['margin-left', 'auto'], ['margin-right', 'auto']]],
     ['.chat-container.xap-drag-in-progress', FULL],
     ['.chat-container.xap-drag-in-progress > *', FULL],
@@ -137,9 +139,12 @@ function turns(scroller: Element): Turn[] {
 function createReading(): ReadingEngine {
     let active = false;
     let prepared = false;
+    let ready = document.readyState !== 'loading';
     let applied: unknown = null;
     let measured = new WeakSet<Element>();
     let pending: Element[] = [];
+
+    if (!ready) document.addEventListener('DOMContentLoaded', () => { ready = true; }, { once: true });
 
     function collect(scopes: readonly Element[]): Element[] {
         const candidates = new Set<Element>();
@@ -244,7 +249,7 @@ function createReading(): ReadingEngine {
                 reset = prepared;
                 prepared = false;
                 scopes = [];
-            } else if (!prepared && document.body) {
+            } else if (!prepared && ready && document.body) {
                 prepared = true;
                 measured = new WeakSet();
                 scopes = [document.body];
