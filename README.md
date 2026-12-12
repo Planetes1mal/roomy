@@ -5,7 +5,7 @@ English | [简体中文](./README.zh-CN.md) | [繁體中文](./docs/i18n/README.
 Roomy is a Chrome extension that widens the conversation on AI chat sites and sets its text size and spacing, with separate settings for each site. It was called Wider Gemini before.
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-Install-4285F4)](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=en)
-[![GitHub Release 4.0.1](https://img.shields.io/badge/release-v4.0.1-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.1)
+[![GitHub Release 4.0.2](https://img.shields.io/badge/release-v4.0.2-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.2)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ![The same ChatGPT conversation before and after Roomy widens it](./docs/images/hero.png)
@@ -38,7 +38,7 @@ Roomy changes these sites in Chrome tabs and in sites installed as Chrome apps. 
 
 Install Roomy from the [Chrome Web Store](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=en). If you use Wider Gemini, Chrome updates it to Roomy and keeps your settings.
 
-The latest GitHub release is 4.0.1. The Chrome Web Store can publish an update on a different day.
+The latest GitHub release is 4.0.2. The Chrome Web Store can publish an update on a different day.
 
 <details>
 <summary>Install a release ZIP manually</summary>
