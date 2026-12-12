@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = '455cc2a';
 const MOTION_FILE = 'tests/e2e/fixtures/googleaimode/motion.cjs';
-const MOTION_BASE = '4d96557';
+const MOTION_BASE = 'c6702dd';
 const SCOPE = 'tests/e2e/';
 const SUITES_REWRITTEN_FOR_POPUP_REDESIGN = new Set(['tests/e2e/popup-sites.js', 'tests/e2e/popup-language.js', 'tests/e2e/package-load.js']);
 const SUITES_REWRITTEN_FOR_TIMELINE_PANEL = new Set(['tests/e2e/navigation-surfaces.js']);

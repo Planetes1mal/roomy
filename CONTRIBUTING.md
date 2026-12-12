@@ -43,7 +43,7 @@ These commands need only Node.js:
 | `npm test` | Runs `node scripts/test.js`. |
 | `npm run typecheck` | Runs `tsc --noEmit` on `src/`, `scripts/`, and `tests/`. |
 | `npm run check:release` | Checks that the version and the site list agree across `manifest.json`, the three READMEs, the three changelogs, `docs/PRIVACY.md`, the issue template, and `website/src/popup/model.ts`. Every site in `docs/sites.md` needs a "Latest live check" date. For a dated release, no date may be earlier than the previous release. |
-| `npm run check:numbers` | Checks that the suites in `tests/e2e/` retain the numbers from `455cc2a`. The Google AI Mode motion test uses `4d96557`, when it began counting intermediate frames. The command lists the rewritten suites it skips. |
+| `npm run check:numbers` | Checks that the suites in `tests/e2e/` retain the numbers from `455cc2a`. The Google AI Mode motion test uses `c6702dd`, which samples the reversal at fixed points in the animation. The command lists the rewritten suites it skips. |
 
 The browser suites also need Chrome. They read the built files in `dist/`, so build first. They start Chrome from the path in `WG_CHROME`. Without `WG_CHROME` they use `C:/Program Files/Google/Chrome/Application/chrome.exe`, so on macOS and Linux you must set it.
 
