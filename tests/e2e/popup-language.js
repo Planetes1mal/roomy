@@ -22,7 +22,8 @@
                     const picked = document.querySelector('input[name="uiLanguage"]:checked');
                     const stored = (await chrome.storage.sync.get('uiLanguage')).uiLanguage ?? 'auto';
                     if (!picked || picked.value !== ${JSON.stringify(selection)} || stored !== picked.value ||
-                        document.documentElement.lang !== ${JSON.stringify(dictionary.localeCode.message)}) return null;
+                        document.documentElement.lang !== ${JSON.stringify(dictionary.localeCode.message)} ||
+                        document.title !== ${JSON.stringify(dictionary.settingsTitle.message)}) return null;
                     return { browser: chrome.i18n.getUILanguage(), legend: document.querySelector('[data-control="language"] legend').textContent,
                         auto: document.querySelector('input[value="auto"]').nextElementSibling.textContent,
                         title: document.querySelector('.settings__panel h1').textContent, nav: document.querySelector('.settings__group').textContent,
