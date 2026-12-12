@@ -52,7 +52,7 @@
             const light = await expectBoth('auto', 'light', 'light');
             const dark = await expectBoth('auto', 'dark', 'dark');
             assert.notDeepStrictEqual(light, dark, 'the two themes paint different backgrounds');
-            const settings = await load('settings', 'light');
+            let settings = await load('settings', 'light');
             assert.strictEqual(await stored(settings), 'unset', 'a new install stores nothing and follows the system');
             await settings.theme('dark');
             await settings.ready(`document.documentElement.dataset.theme === 'dark'`, 'auto follows a live system change');
@@ -62,7 +62,10 @@
 
             for (const [locale, prefix] of [['en', 'en'], ['zh_CN', 'zh-CN']]) {
                 await settings.click(`input[value="${locale}"]`);
-                await settings.ready(`document.documentElement.lang === '${prefix}'`, `${locale} is shown`);
+                await settings.ready(`document.documentElement.lang === '${prefix}' &&
+                    chrome.storage.sync.get('uiLanguage').then(s => s.uiLanguage === '${locale}')`, `${locale} is shown and saved`);
+                await settings.close();
+                settings = await load('settings', 'light');
                 for (const [choice, system, theme] of [['dark', 'light', 'dark'], ['light', 'dark', 'light'], ['auto', 'dark', 'dark'], ['auto', 'light', 'light']]) {
                     await settings.theme(system);
                     await settings.click(`input[name="uiTheme"][value="${choice}"]`);

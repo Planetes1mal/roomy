@@ -326,14 +326,24 @@
         <model-response><div class="markdown"><p>First reply</p></div></model-response>
         ${script(`
             window.addEventListener('load', async () => {
-                const settle = () => new Promise(resolve => setTimeout(resolve, 40));
+                const waitForWidth = active => new Promise(resolve => {
+                    const root = document.documentElement;
+                    const observer = new MutationObserver(check);
+                    function check() {
+                        if (root.classList.contains('wider-width-active') !== active) return;
+                        observer.disconnect();
+                        resolve();
+                    }
+                    observer.observe(root, { attributes:true, attributeFilter:['class'] });
+                    check();
+                });
                 const measure = async (selector, markup) => {
                     const host = document.querySelector(selector);
                     host.innerHTML = markup;
-                    await settle();
+                    await waitForWidth(true);
                     const width = host.querySelector('input-area-v2, .share-turn-viewer').getBoundingClientRect().width;
                     host.replaceChildren();
-                    await settle();
+                    await waitForWidth(false);
                     return width;
                 };
                 const input = '<input-area-v2>Composer</input-area-v2>';
@@ -349,7 +359,7 @@
                 window.deliver({action:'updateWidthSetting',setting:{value:100,unit:'percent'}}, {}, () => {});
                 const host = document.querySelector('input-container');
                 host.innerHTML = wrapped;
-                await settle();
+                await waitForWidth(true);
                 const container = host.getBoundingClientRect();
                 const composer = host.querySelector('input-area-v2').getBoundingClientRect();
                 result.insets = [composer.left - container.left, container.right - composer.right];
