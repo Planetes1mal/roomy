@@ -34,11 +34,12 @@ After you change a source file, run `npm run build` again, or keep `npm run dev`
 
 ## Run the checks
 
-These commands need only Node.js:
+Use Node.js 24 or later. The quick checks run before you install dependencies.
 
 | Command | What it does |
 | --- | --- |
-| `node scripts/test.js` | Builds `dist/`, then runs every `tests/*.test.js` file in name order. These are the unit tests and the release checks, packaging included. |
+| `node scripts/test.js --quick` | Checks tracked files, version and site references, terminology, and the three translations of the website documents. |
+| `node scripts/test.js` | Runs the quick checks, builds `dist/`, then runs the remaining unit and packaging tests. |
 | `node scripts/test.js --skip-packaging` | Runs the same steps without `tests/release-package.test.js`. |
 | `npm test` | Runs `node scripts/test.js`. |
 | `npm run typecheck` | Runs `tsc --noEmit` on `src/`, `scripts/`, and `tests/`. |
@@ -59,43 +60,60 @@ WG_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node te
 | Command | What it checks |
 | --- | --- |
 | `node tests/e2e/sites.js [<id> ...]` | Each site that has a fixture, or only the sites you name. It then breaks each named selector of the adapter in the fixture and expects the native layout. |
+| `node tests/e2e/gemini-composer.js dist` | Loads the unmodified extension against a local Gemini page. Checks both edges at 100% width, clicks the rightmost button, and watches the open popup as the composer appears. |
 | `node tests/e2e/message-width.js` | Gemini width scenarios, pausing and resuming, and generated images |
 | `node tests/e2e/chatgpt-reading.js` | ChatGPT text size and spacing |
 | `node tests/e2e/reading-scroll.js` | New text at a larger size does not move the reading position. |
 | `node tests/e2e/navigation-surfaces.js` | The Timeline and the surfaces on Gemini and ChatGPT pages |
 | `node tests/e2e/timeline.js` | Timeline behavior, with screenshots |
-| `node tests/e2e/popup-sites.js dist <screenshot folder>` | The popup and the settings page on each site |
-| `node tests/e2e/popup-language.js dist <screenshot folder>` | Language choice and the match with the browser language |
-| `node tests/e2e/appearance.js dist <screenshot folder>` | The appearance choice before the first paint |
+| `node tests/e2e/popup-sites.js dist [folder]` | The popup and the settings page on each site |
+| `node tests/e2e/popup-language.js dist [folder]` | Language choice and the match with the browser language |
+| `node tests/e2e/appearance.js dist [folder]` | The appearance choice before the first paint |
 | `node tests/e2e/runtime-lifecycle.js` | Discovery, pausing, and timing in the shared runtime |
 | `node tests/e2e/takeover.js` | The Gemini page lifecycle, and the takeover from 3.4.2 scripts on Gemini and ChatGPT |
 | `node tests/e2e/package-load.js <extension folder>` | The popup, the settings page, and the settings report in a built or extracted extension |
 | `node tests/e2e/performance.js [<results file>] [<runs>]` | Measures generated Gemini conversations. Use it when you investigate performance. |
 
-The screenshot folder can be any folder. CI uses `local/popup-sites-check`, `local/popup-language-check`, and `local/appearance-check`, which Git ignores.
+Pass a folder to save popup and settings screenshots. CI omits the folder and still checks layout, focus, text, and the first paint.
 
 ### What CI runs
 
-The Tests workflow (`.github/workflows/test.yml`) runs on every pull request and on every push to `main` or `develop`. It has three jobs, and each job runs on Windows and on macOS. Every job runs `npm ci` and builds `dist/` first.
+The [CI workflow](.github/workflows/test.yml) runs on pull requests and pushes to `main`. Pushing to `develop` updates an open pull request without starting a second run. A newer commit cancels the old run for that pull request. Use **Run workflow** on CI for a full check without deployment.
 
-| Job | Steps |
+Run `node scripts/ci.ts plan <base-commit>` to see which suites the changes between that commit and `HEAD` select. CI compares the entire proposed merge with the base commit. It counts both paths of a rename.
+
+| Change | Checks after the quick checks |
 | --- | --- |
-| `unit-and-popup` | `npm run typecheck`, `npm run check:release`, and `node scripts/test.js`, then `popup-sites.js`, `popup-language.js`, `appearance.js`, `runtime-lifecycle.js`, `takeover.js`, and `package-load.js dist` |
-| `layout` | `message-width.js`, `chatgpt-reading.js`, `reading-scroll.js`, `navigation-surfaces.js`, and `timeline.js` |
-| `sites` | `sites.js` |
+| README, contributor guide, or manual checks | None |
+| Changelogs, privacy policy, or website only | Build the website and its demo |
+| Gemini or ChatGPT adapter | `layout` |
+| Other adapters and fixtures | `sites`, plus `layout` for sites with reading controls |
+| Popup, settings page, or translations | `popup` |
+| Shared extension code, unknown paths, or unavailable diff | All suites |
 
-CI does not run `npm run check:numbers` or `performance.js`.
+Mixed changes combine the required checks. [Checks](.github/workflows/checks.yml) runs each stage only after the previous one passes.
+
+1. Check the repository and documents. For extension changes, install dependencies and check types.
+2. Build `dist/` once. Run unit and packaging tests on Ubuntu.
+3. Load that build in Chrome on Windows and macOS. Check the popup, settings, diagnostic report, and Gemini composer.
+4. Once both browsers pass, run the selected suites in parallel on both systems. Each script logs its name and duration.
+
+Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, or `popup` after building. The [suite list](scripts/ci.ts) assigns each browser script to one group. The number comparison and `performance.js` remain local diagnostics.
+
+On `main`, CI skips duplicate extension checks only when it finds a successful pull request run for the same base commit, proposed revision, and resulting Git tree. If the build record has expired or the lookup fails, CI runs the selected checks. A release always runs all suites.
+
+Changes to the website, its documents, or extension sources also build the website. Only `main` can deploy. Before publishing, the [Website workflow](.github/workflows/pages.yml) checks whether a newer commit changed the website inputs.
 
 ## Open a pull request
 
-Before you open a pull request, run `npm run typecheck`, `node scripts/test.js`, and the browser suites for the part you changed. If you changed a layout, also run the [manual checks](docs/manual-checks.md) for the affected site.
+For documentation changes, run `node scripts/test.js --quick`. If the change affects the website, also [build the website](website/README.md#run-it-locally). For extension changes, run `npm run typecheck`, `npm test`, and the relevant browser suites. If you changed a layout, also run the [manual checks](docs/manual-checks.md) for the affected site.
 
 - Keep each pull request to one change.
 - Follow the existing four-space indentation and semicolon style.
 - Follow the [rules for adapters](docs/engineering.md#rules-for-adapters) when you change width or text styles.
 - Keep the loaded flag `widerCoreContentLoaded`, the takeover events, and the storage keys. Older Roomy versions in open tabs and on synced devices use them.
 - Reuse the existing checks. Add a regression case when a reproduced bug needs one. Wording and documentation changes need no new tests.
-- If you add a browser suite, add `!tests/e2e/<name>.js` to the root `.gitignore`.
+- If you add a browser test, register it in `scripts/ci.ts` and add `!tests/e2e/<name>.js` to the root `.gitignore`.
 - If you add a public file that the patterns in `tests/repository-files.test.js` do not cover, add a pattern in the same pull request.
 
 In the pull request, explain the change that users see, link its issue, and list the checks and manual checks you ran. For a manual check, give the site, the browser, the OS, the extension version, and the steps. For a visible layout change, add images from before and after the change, with personal content removed.
@@ -143,7 +161,7 @@ The maintainer releases Roomy. Leave version numbers and release tags out of oth
 3. Run `npm run release -- <version> [--date YYYY-MM-DD]`. The date defaults to today. The command sets the version in `manifest.json`, and for an `-alpha.N`, `-beta.N`, or `-rc.N` version it also sets `version_name`. It renames the unreleased section of the three changelogs to `<version> (<date>)`. For a stable version it also updates the release badge and the latest-release sentence in the three READMEs. It ends with the `check:release` checks. A second run with the same arguments changes nothing.
 4. Run `npm run typecheck` and `node scripts/test.js`.
 5. Commit, then push the tag `v<version>`.
-6. Wait for the Release workflow (`.github/workflows/release.yml`). It runs the whole Tests workflow. On Ubuntu it then runs `npm run check:release` and `scripts/package.ts`, which checks the version, the tag, and the one dated changelog section, builds `dist/`, and writes `roomy-<version>.zip` and the release notes. On Windows it loads the extracted ZIP with `tests/e2e/package-load.js`. It then creates the GitHub Release with the ZIP. A version with `-alpha.N`, `-beta.N`, or `-rc.N` becomes a pre-release.
+6. Wait for the [Release workflow](.github/workflows/release.yml). After all suites pass, `scripts/package.ts --from-dist` checks the manifest, tag, and dated changelog entry. It packages the tested build as `roomy-<version>.zip`. Windows Chrome loads the extracted ZIP before GitHub publishes that same archive. Versions ending in `-alpha.N`, `-beta.N`, or `-rc.N` become pre-releases.
 7. For a stable version, the Release workflow then runs the Chrome Web Store workflow. It uploads the ZIP from the GitHub Release to the store as a draft. See [Upload to the Chrome Web Store](#upload-to-the-chrome-web-store).
 8. Submit the uploaded draft for review. Submitting stays a separate step. Run `node scripts/store.ts publish` on your machine, or use the developer dashboard.
 

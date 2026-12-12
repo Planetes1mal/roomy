@@ -122,7 +122,7 @@ On each frame that needs it, the adapter's `discover` function returns a surface
 - `unknown` looks like a conversation, but the adapter does not recognize its structure.
 - `notApplicable` is a page that Roomy does not change, such as a settings or library page.
 
-Roomy changes the layout only on a `chat` or `home` surface. An `unknown` surface keeps the native layout, and the popup says that Roomy does not recognize the layout. When a site changes its markup so that the adapter no longer recognizes it, Roomy stops changing the page instead of breaking it. `tests/e2e/sites.js` checks this rule for every adapter. It breaks each named selector in the site's fixture and expects the native layout.
+Roomy changes the layout only on a `chat` or `home` surface. An `unknown` surface keeps the native layout, and the popup says that Roomy does not recognize the layout. `tests/e2e/sites.js` breaks selectors in the site fixtures and checks that losing a required selector restores the native layout. Gemini and ChatGPT have separate layout tests. `tests/e2e/gemini-composer.js` uses Chrome to serve local markup at the Gemini origin, so the installed extension runs with its usual permissions.
 
 ### Width
 

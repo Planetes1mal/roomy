@@ -1,0 +1,97 @@
+name: Checks
+
+on:
+  workflow_call:
+    inputs:
+      base:
+        type: string
+        default: ''
+    outputs:
+      website:
+        value: ${{ jobs.prepare.outputs.website }}
+      artifact:
+        value: ${{ jobs.prepare.outputs.artifact }}
+
+jobs:
+  prepare:
+    name: Validate and build
+    runs-on: ubuntu-latest
+    outputs:
+      website: ${{ steps.plan.outputs.website }}
+      suites: ${{ steps.plan.outputs.suites }}
+      artifact: ${{ steps.plan.outputs.artifact }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - name: Select checks for the complete diff
+        id: plan
+        env:
+          BASE: ${{ inputs.base }}
+          GH_TOKEN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && github.token || '' }}
+        run: node scripts/ci.ts plan "$BASE"
+
+      - name: Check tracked files, release metadata and translated website documents
+        run: node scripts/test.js --quick
+
+      - name: Install tools and check types
+        if: steps.plan.outputs.suites != '[]'
+        run: |
+          npm ci
+          npm run typecheck
+
+      - name: Build dist/ and run unit and packaging tests
+        if: steps.plan.outputs.suites != '[]'
+        run: node scripts/test.js --extension
+
+      - uses: actions/upload-artifact@v7
+        if: steps.plan.outputs.suites != '[]'
+        with:
+          name: ${{ steps.plan.outputs.artifact }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 3
+          overwrite: true
+
+  smoke:
+    name: Load Roomy and use the Gemini composer on ${{ matrix.os }}
+    needs: prepare
+    if: needs.prepare.outputs.suites != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/browser
+        with:
+          artifact: ${{ needs.prepare.outputs.artifact }}
+          suite: smoke
+
+  regression:
+    name: ${{ matrix.suite }} on ${{ matrix.os }}
+    needs: [prepare, smoke]
+    if: needs.prepare.outputs.suites != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        suite: ${{ fromJSON(needs.prepare.outputs.suites) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/browser
+        with:
+          artifact: ${{ needs.prepare.outputs.artifact }}
+          suite: ${{ matrix.suite }}

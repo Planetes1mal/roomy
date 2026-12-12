@@ -4,9 +4,9 @@
     const assert = require('assert');
     const path = require('path');
     const { withChrome } = require('./browser.js');
-    assert(process.argv[2] && process.argv[3], 'Provide the extension and screenshot directories');
+    assert(process.argv[2], 'Provide the extension directory');
     const extension = path.resolve(process.argv[2]);
-    const screenshots = path.resolve(process.argv[3]);
+    const screenshots = process.argv[3];
     const FIRST_FRAME = `requestAnimationFrame(() => {
         window.firstFrame = { theme: document.documentElement.dataset.theme || 'none', scheme: getComputedStyle(document.documentElement).colorScheme };
     });`;
@@ -69,8 +69,9 @@
                 for (const [choice, system, theme] of [['dark', 'light', 'dark'], ['light', 'dark', 'light'], ['auto', 'dark', 'dark'], ['auto', 'light', 'light']]) {
                     await settings.theme(system);
                     await settings.click(`input[name="uiTheme"][value="${choice}"]`);
-                    await settings.ready(`document.documentElement.dataset.theme === '${theme}'`, `${choice} applies at once`);
-                    assert.strictEqual(await stored(settings), choice, `${choice} is saved`);
+                    await settings.ready(`document.documentElement.dataset.theme === '${theme}' &&
+                        document.querySelector('input[name="uiTheme"]:checked')?.value === '${choice}' &&
+                        chrome.storage.sync.get('uiTheme').then(s => s.uiTheme === '${choice}')`, `${choice} is applied and saved`);
                     await expectBoth(choice, system, theme, `${prefix}-${choice}`);
                 }
                 console.log(`PASS: ${locale}: Light, Dark and Same as system apply at once, are saved, and survive reopening without a flash`);
@@ -84,7 +85,7 @@
             await popup.close();
             await settings.close();
             console.log('PASS: a choice synced from another device replaces the local copy');
-            console.log(`PASS: appearance choice; screenshots: ${screenshots}`);
+            console.log('PASS: appearance choice');
         });
     })().catch(error => {
         console.error(error.stack);

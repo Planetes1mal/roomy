@@ -1,0 +1,112 @@
+import { execFileSync, spawnSync } from 'node:child_process';
+import { appendFileSync } from 'node:fs';
+import { SITES } from '../src/shared/sites.ts';
+
+const regressions = {
+    layout: ['message-width', 'chatgpt-reading', 'reading-scroll', 'navigation-surfaces', 'timeline', 'takeover'],
+    sites: ['sites', 'runtime-lifecycle'],
+    popup: ['popup-sites', 'popup-language', 'appearance']
+};
+export const suites = { smoke: ['package-load', 'gemini-composer'], ...regressions };
+type Regression = keyof typeof regressions;
+const all = Object.keys(regressions) as Regression[];
+
+export function plan(files: string[] | null) {
+    if (!files) return { website: true, suites: all };
+    const selected = new Set<Regression>();
+    let website = false;
+    for (const file of files) {
+        if (/^(website\/|CHANGELOG\.md$|docs\/(PRIVACY\.md|i18n\/CHANGELOG\.[^/]+\.md)$|\.github\/workflows\/pages\.yml$)/.test(file)) {
+            website = true;
+            continue;
+        }
+        if (/^(docs\/.*\.(md|png|svg)|README(\.zh-CN)?\.md|CONTRIBUTING\.md|\.github\/ISSUE_TEMPLATE\/.*|\.gitignore)$/.test(file)) continue;
+        if (/^(src\/(popup|options)\/|_locales\/)/.test(file)) {
+            website = true;
+            selected.add('popup');
+            continue;
+        }
+        const site = SITES.find(s => file === s.adapter.ts || file === s.adapter.css || file.startsWith(`tests/e2e/fixtures/${s.id}/`));
+        if (site) {
+            if (file.startsWith('src/')) website = true;
+            if (site.id === 'gemini' || site.id === 'chatgpt') selected.add('layout');
+            else selected.add('sites');
+            if (site.capabilities.includes('reading')) selected.add('layout');
+            continue;
+        }
+        const suite = all.find(group => regressions[group].some(name => file === `tests/e2e/${name}.js`));
+        if (suite) selected.add(suite);
+        else if (file.startsWith('tests/')) all.forEach(s => selected.add(s));
+        else return { website: true, suites: all };
+    }
+    return { website, suites: all.filter(s => selected.has(s)) };
+}
+
+function changedFiles(base: string): string[] | null {
+    if (!base || /^0+$/.test(base)) return null;
+    const diff = spawnSync('git', ['diff', '--name-only', '--no-renames', '-z', base, 'HEAD', '--'], { encoding: 'utf8' });
+    if (diff.status !== 0) {
+        console.warn('Cannot read the complete diff; running all checks.', diff.error ?? diff.stderr);
+        return null;
+    }
+    return diff.stdout.split('\0').filter(Boolean);
+}
+
+function verifiedPullRequest(artifact: string): boolean {
+    const repo = process.env.GITHUB_REPOSITORY;
+    if (process.env.GITHUB_EVENT_NAME !== 'push' || !repo || !process.env.GH_TOKEN) return false;
+    const api = (endpoint: string) => JSON.parse(execFileSync('gh', ['api', `repos/${repo}/actions/${endpoint}`], { encoding: 'utf8' }));
+    try {
+        const { artifacts } = api(`artifacts?name=${encodeURIComponent(artifact)}&per_page=1`);
+        const match = artifacts[0];
+        const id = match?.workflow_run?.id;
+        if (!id || match.name !== artifact || match.expired) return false;
+        const run = api(`runs/${id}`);
+        const [head, , secondParent] = execFileSync('git', ['rev-list', '-1', '--parents', 'HEAD'], { encoding: 'utf8' }).trim().split(' ');
+        return run.id === id && run.head_sha === (secondParent ?? head) && run.event === 'pull_request' &&
+            run.head_repository?.full_name === repo && run.path === '.github/workflows/test.yml' && run.conclusion === 'success';
+    } catch (error) {
+        console.warn('Cannot confirm a passing PR for this tree; running checks.', error);
+        return false;
+    }
+}
+
+function prepare(base: string) {
+    const files = changedFiles(base);
+    const checks = plan(files);
+    const tree = execFileSync('git', ['rev-parse', 'HEAD^{tree}'], { encoding: 'utf8' }).trim();
+    const artifact = `dist-${base || 'full'}-${tree}`;
+    if (files && checks.suites.length && verifiedPullRequest(artifact)) {
+        console.log('The PR passed for the same base commit and resulting tree.');
+        checks.suites = [];
+    }
+    const result = { ...checks, artifact };
+    console.log(files === null ? 'Full verification' : `${files.length} changed files`, result);
+    if (process.env.GITHUB_OUTPUT) {
+        appendFileSync(process.env.GITHUB_OUTPUT,
+            `website=${checks.website}\nsuites=${JSON.stringify(checks.suites)}\nartifact=${artifact}\n`);
+    }
+}
+
+function runSuite(group: keyof typeof suites) {
+    for (const name of suites[group]) {
+        const start = Date.now();
+        console.log(`::group::${name}`);
+        const args = group === 'smoke' || group === 'popup' ? ['dist'] : [];
+        const result = spawnSync(process.execPath, [`tests/e2e/${name}.js`, ...args], { stdio: 'inherit' });
+        console.log('::endgroup::');
+        if (result.error) throw result.error;
+        console.log(`${name}: ${Date.now() - start} ms`);
+        if (result.status !== 0) {
+            console.error(`::error file=tests/e2e/${name}.js::${name} failed in ${group} on ${process.platform}`);
+            process.exit(result.status || 1);
+        }
+    }
+}
+
+if (import.meta.main) {
+    const command = process.argv[2];
+    if (command === 'plan') prepare(process.argv[3] ?? '');
+    else if (command && Object.hasOwn(suites, command)) runSuite(command as keyof typeof suites);
+    else throw new Error('Expected plan [base], smoke, layout, sites or popup');
+}

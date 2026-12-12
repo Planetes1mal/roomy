@@ -18,7 +18,7 @@ Two terms recur in every section:
 | Storage | `gemini-legacy` |
 | Capabilities | `width`, `navigation`, `reading`, `userFullWidth`, `codeWrap` |
 | Adapter | [`gemini.ts`](../src/content/sites/gemini.ts), [`gemini.css`](../src/content/sites/gemini.css) |
-| Browser suites | `message-width.js`, `navigation-surfaces.js`, `reading-scroll.js`, `performance.js` |
+| Browser suites | `gemini-composer.js`, `message-width.js`, `navigation-surfaces.js`, `reading-scroll.js`, `performance.js` |
 
 **Surfaces.** The adapter returns these surfaces:
 

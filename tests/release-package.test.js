@@ -98,9 +98,9 @@ function readZip(file) {
     return entries;
 }
 
-function runPackage(tag = 'v2.6.0-rc.1') {
+function runPackage(tag = 'v2.6.0-rc.1', ...options) {
     const result = spawnSync(process.execPath, [path.join(fixtureRoot, 'scripts/package.ts'),
-        '--out', outputRoot, '--tag', tag, '--notes', notesPath], { cwd: externalCwd, encoding: 'utf8', timeout: 60000 });
+        '--out', outputRoot, '--tag', tag, '--notes', notesPath, ...options], { cwd: externalCwd, encoding: 'utf8', timeout: 60000 });
     assert.ifError(result.error);
     return result;
 }
@@ -154,7 +154,20 @@ try {
 
     writeManifest();
     expectSuccess('2.6.0-rc.1', true);
+    const tested = outputSnapshot();
+    const sourcePopup = path.join(fixtureRoot, 'src', baseManifest.action.default_popup);
+    fs.appendFileSync(sourcePopup, '\n<p>Not in the tested build</p>');
+    const reused = runPackage(undefined, '--from-dist');
+    assert.strictEqual(reused.status, 0, reused.stderr);
+    assert.deepStrictEqual(outputSnapshot(), tested, 'package the same bytes the browsers tested');
+    fs.copyFileSync(path.join(sourceRoot, 'src', baseManifest.action.default_popup), sourcePopup);
+    checks++;
     writeManifest({ version_name: '2.6.0-rc.2' });
+    const stale = runPackage('v2.6.0-rc.2', '--from-dist');
+    assert.notStrictEqual(stale.status, 0, 'a stale build cannot be released under a new tag');
+    assert.match(stale.stderr, /manifest\.json/);
+    assert.deepStrictEqual(outputSnapshot(), tested);
+    checks++;
     expectSuccess('2.6.0-rc.2', true);
     writeManifest({ version_name: undefined });
     expectSuccess('2.6.0', false);

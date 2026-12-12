@@ -22,9 +22,9 @@
         ...registry.SITES.filter(site => fs.existsSync(path.join(repo, fixturesRoot, site.id)))
             .map(site => ({ id: site.id, adapter: site.adapter.ts }))
     ];
-    const requested = process.argv.slice(2);
-    const selected = requested.length ? targets.filter(target => requested.includes(target.id)) : targets;
-    assert(selected.length, `no fixture for ${requested.join(', ')}`);
+    const requested = new Set(process.argv.slice(2));
+    for (const id of requested) assert(targets.some(target => target.id === id), `no fixture for ${id}`);
+    const selected = requested.size ? targets.filter(target => requested.has(target.id)) : targets;
 
     const sharedScripts = ['src/content/globals.ts'];
     const sharedStyles = ['src/content/timeline.css', ...registry.CORE_CSS];
@@ -628,7 +628,6 @@
         if (motionPage) await extra.runMotion(chrome, temp, motionPage, report, expected);
         console.log(`Passed generic site checks for ${target.id}`);
     }
-    if (selected.some(target => target.id === 'googleaimode')) require('./runtime-lifecycle.js')(chrome, temp);
     await checkBrokenSelectors();
     console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')} (${temp}).`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

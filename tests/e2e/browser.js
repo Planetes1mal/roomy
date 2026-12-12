@@ -5,6 +5,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
+const { EventEmitter, once } = require('node:events');
 
 const RETRY = /Execution context was destroyed|Cannot find context|Inspected target navigated/;
 
@@ -18,12 +19,13 @@ function launchChrome(args) {
         '--disable-background-networking', ...args, ...(args.some(arg => arg.startsWith('-AppleLanguages')) ? [] : ['about:blank'])
     ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
     const pending = new Map();
-    let disconnected;
+    const events = new EventEmitter();
+    const disconnected = new AbortController();
     function disconnect(error) {
-        disconnected ??= error;
+        disconnected.abort(error);
         for (const job of pending.values()) {
             clearTimeout(job.timer);
-            job.reject(disconnected);
+            job.reject(disconnected.signal.reason);
         }
         pending.clear();
     }
@@ -41,6 +43,10 @@ function launchChrome(args) {
         while ((separator = buffer.indexOf('\0')) >= 0) {
             const message = JSON.parse(buffer.slice(0, separator));
             buffer = buffer.slice(separator + 1);
+            if (message.method) {
+                events.emit(message.sessionId + ':' + message.method, message.params);
+                continue;
+            }
             const job = pending.get(message.id);
             if (job) {
                 clearTimeout(job.timer);
@@ -50,7 +56,7 @@ function launchChrome(args) {
         }
     });
     function send(method, params = {}, sessionId, timeout = 10000) {
-        if (disconnected) return Promise.reject(disconnected);
+        if (disconnected.signal.aborted) return Promise.reject(disconnected.signal.reason);
         return new Promise((resolve, reject) => {
             const id = ++serial;
             const timer = setTimeout(() => {
@@ -72,7 +78,12 @@ function launchChrome(args) {
             fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
         }
     }
-    return { send, close };
+    async function nextEvent(method, sessionId) {
+        const signal = AbortSignal.any([disconnected.signal, AbortSignal.timeout(10000)]);
+        const [params] = await once(events, sessionId + ':' + method, { signal });
+        return params;
+    }
+    return { send, close, nextEvent };
 }
 
 async function withChrome({ extension, args = [], screenshots }, check) {
@@ -98,9 +109,9 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             }
         }
         const { send } = browser;
-        async function open(file, { width = 400, height = 600 } = {}) {
+        async function open(file, { width = 400, height = 600, background = false } = {}) {
             const url = /^[a-z]+:/.test(file) ? file : `chrome-extension://${id}/${file}`;
-            const { targetId } = await send('Target.createTarget', { url });
+            const { targetId } = await send('Target.createTarget', { url, background });
             const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
             await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
@@ -184,7 +195,7 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             }
             return { sessionId, evaluate, ready, click, key, selectAll, type, drag, theme, capture, resize, close, get scheme() { return scheme; } };
         }
-        await check({ id, send, open });
+        await check({ id, send, open, nextEvent: browser.nextEvent });
     } finally {
         await browser.close();
     }

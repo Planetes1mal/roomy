@@ -1,6 +1,9 @@
 const assert = require('assert');
 const fs = require('fs');
 const path = require('path');
+const { readDocs } = require('../website/scripts/docs.ts');
+
+readDocs();
 
 const read = file => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const manifest = JSON.parse(read('manifest.json'));

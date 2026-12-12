@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   tests:
-    uses: ./.github/workflows/test.yml
+    uses: ./.github/workflows/checks.yml
     permissions:
       contents: read
 
@@ -33,14 +33,17 @@ jobs:
       - name: Install build tools
         run: npm ci
 
-      - name: Check that versioned places agree
-        run: npm run check:release
+      - name: Download the tested extension
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.tests.outputs.artifact }}
+          path: dist/
 
       - name: Validate release and build extension ZIP
         id: package
         shell: pwsh
         run: |
-          $options = @('--notes', 'release_body.md')
+          $options = @('--from-dist', '--notes', 'release_body.md')
           if ($env:GITHUB_REF_TYPE -eq 'tag') { $options += @('--tag', $env:GITHUB_REF_NAME) }
           $package = node scripts/package.ts @options | ConvertFrom-Json
           if ($LASTEXITCODE) { exit $LASTEXITCODE }

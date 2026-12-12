@@ -1,0 +1,42 @@
+name: Test the built extension in Chrome
+description: Run one suite against the same dist/ that passed the unit tests.
+inputs:
+  artifact:
+    description: Extension build from this workflow run
+    required: true
+  suite:
+    description: Browser suite selected by scripts/ci.ts
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: '24'
+        package-manager-cache: false
+
+    - uses: actions/download-artifact@v8
+      with:
+        name: ${{ inputs.artifact }}
+        path: dist/
+
+    - name: Install fixture bundler
+      if: inputs.suite != 'smoke'
+      shell: pwsh
+      run: npm ci
+
+    - name: Run Chrome checks
+      shell: pwsh
+      env:
+        SUITE: ${{ inputs.suite }}
+      run: |
+        if ($IsWindows) {
+          $env:WG_CHROME = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe').'(default)'
+          $version = (Get-Item -LiteralPath $env:WG_CHROME).VersionInfo.ProductVersion
+        } else {
+          $env:WG_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+          $version = & $env:WG_CHROME --version
+        }
+        Write-Host "Chrome $version ($env:WG_CHROME)"
+        node scripts/ci.ts $env:SUITE

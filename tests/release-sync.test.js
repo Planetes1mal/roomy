@@ -43,8 +43,6 @@ function check(root) {
 }
 
 try {
-    const own = check(repo);
-    assert.ok(own.ok, `the repository passes check:release\n${own.output}`);
     assert.ok(check(copy('unchanged')).ok, 'an unchanged copy passes check:release');
 
     const manifest = JSON.parse(read(repo, 'manifest.json'));

@@ -93,9 +93,12 @@ export function zip(entries: { name: string; data: Buffer }[]): Buffer {
     return Buffer.concat([...locals, directory, end]);
 }
 
-export function packageExtension(options: { out?: string; tag?: string; notes?: string } = {}) {
+export function packageExtension(options: { out?: string; tag?: string; notes?: string; fromDist?: boolean } = {}) {
     const release = readRelease(options.tag);
-    build();
+    if (!options.fromDist) build();
+    if (!readFileSync(join(outDir, 'manifest.json')).equals(readFileSync(join(root, 'manifest.json')))) {
+        throw new Error('The tested manifest.json does not match the release checkout.');
+    }
     const files = listFiles(outDir);
     const missing = REQUIRED.filter(file => !files.includes(file));
     if (missing.length) throw new Error(`Missing package files: ${missing.join(', ')}`);
@@ -114,8 +117,11 @@ export function packageExtension(options: { out?: string; tag?: string; notes?: 
 }
 
 if (import.meta.main) {
-    const { values } = parseArgs({ options: { out: { type: 'string' }, tag: { type: 'string' }, notes: { type: 'string' } } });
+    const { values } = parseArgs({ options: {
+        out: { type: 'string' }, tag: { type: 'string' }, notes: { type: 'string' }, 'from-dist': { type: 'boolean' }
+    } });
     const { files, ...result } = packageExtension({
+        fromDist: values['from-dist'] ?? false,
         ...(values.out ? { out: values.out } : {}),
         ...(values.tag ? { tag: values.tag } : {}),
         ...(values.notes ? { notes: values.notes } : {})
