@@ -6,21 +6,30 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 
 ## 4.0.2 (2026-12-11)
 
-### Conversations
+### Fixes
 
-- Gemini applies your text size even if the conversation loads in stages. The loading notice clears automatically when the conversation appears. You can leave the popup open.
-- When you start a new Gemini chat at 100% width, the message box and its rightmost button now fit on screen.
-- In narrow ChatGPT windows, the Timeline now appears as soon as you ask a second question.
-- On DeepSeek, the new chat box keeps the percentage width you chose as you resize the window.
+- **Gemini** applies your text size to replies that load in stages. The loading notice clears when the conversation appears, even if you leave the popup open.
+- **Gemini** keeps the new chat box and its rightmost button on screen at 100% width.
+- **ChatGPT** shows the Timeline after your second question, even in narrow windows.
+- **DeepSeek** keeps your chosen percentage width for new chats when you resize the window.
+- **Settings** now show all four digits of a width shortcut in narrow windows. After editing a shortcut, you can switch units or sites with one click.
 
-### Settings
+### Features
 
-- Four-digit shortcuts fit in narrow settings windows. After editing a shortcut, you can switch units or sites with one click.
+- You can try the popup and settings page in all six extension languages on the Roomy website.
 
-### Website
+### Changes
 
-- The width ruler follows the slider as you drag. The ripples pause when you scroll past them and respect your system's reduced motion setting.
-- The demo remembers your last width in each unit and the follow-up questions you picked. You can try all six extension languages in the popup and settings demo.
+- The website demo remembers the last width you chose for each unit and the follow-up questions you selected.
+- The width ruler in the demo follows the slider as you drag it.
+
+### Performance
+
+- The website pauses the ripple animation when it scrolls out of view.
+
+### Accessibility
+
+- The website keeps the ripples still when you turn on reduced motion in your system settings.
 
 ## 4.0.1 (2026-12-07)
 
