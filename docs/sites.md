@@ -27,7 +27,9 @@ Two terms recur in every section:
 - `unknown` when none of these exist but a `chat-window`, `input-container`, or `share-viewer` does.
 - `notApplicable` on every other page, such as the library and scheduled actions.
 
-**Width.** Gemini uses inline styles instead of width owners (`mode: 'inline'`). On each frame the adapter writes the declarations in its `TABLE` with `!important` on the matching elements. It also gives the drop zones inside the composer `max-width: 100%`. The root variable `--wgx-fit` holds the requested width. `gemini.css` limits the conversation containers, user messages, responses, tables, and the composer's inner `.input-area-container` and `input-area-v2` to `--wgx-fit`. The `input-container` shell stays at full width. While width is on, Roomy hides `hallucination-disclaimer`.
+**Width.** Gemini uses inline styles instead of width owners (`mode: 'inline'`). On each frame the adapter writes the declarations in its `TABLE` with `!important` on the matching elements. It also gives the drop zones inside the composer `max-width: 100%`. The root variable `--wgx-fit` holds the requested width. `gemini.css` limits the conversation containers, user messages, responses, and tables to `--wgx-fit`. While width is on, Roomy hides `hallucination-disclaimer`.
+
+The `input-container` shell stays at full width. Roomy caps `.input-area-container` and `input-area-v2` at `--wgx-fit` and lets Gemini set their widths. On the new-chat page, Gemini positions the composer with offsets on both sides. At `width: 100%`, the composer would start at the left offset and span the entire shell. That would clip the rightmost button.
 
 Every rule in `gemini.css` sits inside `@scope (html.wider-width-active) to (immersive-panel)`. The rules stop at the Deep Research report panel (`immersive-panel`), so the report keeps Gemini's own layout.
 

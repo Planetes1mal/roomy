@@ -316,6 +316,8 @@
     { encoding:'utf8', windowsHide:true, timeout:90000, maxBuffer:4 * 1024 * 1024 });
     fs.writeFileSync(file, `<!doctype html><style>
         input-container, input-area-v2, share-viewer, share-turn-viewer { display:block; }
+        input-container { position:relative; }
+        .input-area-container { position:absolute; inset-inline:28px; }
         input-area-v2, .input-area-container, .share-turn-viewer { max-width:660px; }
         p { font-size:20px; }
     </style><style>${read('dist/content/gemini.css')}</style><body>
@@ -335,14 +337,23 @@
                     return width;
                 };
                 const input = '<input-area-v2>Composer</input-area-v2>';
+                const wrapped = '<div class="input-area-container">' + input + '</div>';
                 const output = document.createElement('pre');
                 output.id = 'results';
-                output.textContent = JSON.stringify({
+                const result = {
                     font: parseFloat(getComputedStyle(document.querySelector('p')).fontSize),
                     composer: await measure('input-container', input),
-                    wrapped: await measure('input-container', '<div class="input-area-container">' + input + '</div>'),
+                    wrapped: await measure('input-container', wrapped),
                     shared: await measure('share-viewer', '<share-turn-viewer><div class="share-turn-viewer">Shared reply</div></share-turn-viewer>')
-                });
+                };
+                window.deliver({action:'updateWidthSetting',setting:{value:100,unit:'percent'}}, {}, () => {});
+                const host = document.querySelector('input-container');
+                host.innerHTML = wrapped;
+                await settle();
+                const container = host.getBoundingClientRect();
+                const composer = host.querySelector('input-area-v2').getBoundingClientRect();
+                result.insets = [composer.left - container.left, container.right - composer.right];
+                output.textContent = JSON.stringify(result);
                 document.body.append(output);
             });
         `)}`);
@@ -350,7 +361,9 @@
     if (startup.error) throw startup.error;
     const startupReport = startup.stdout.match(/<pre id="results">([^<]+)<\/pre>/);
     assert(startupReport, `No Gemini startup report (${startup.status})`);
-    assert.deepStrictEqual(JSON.parse(startupReport[1]), {font:28, composer:1200, wrapped:1200, shared:1200},
+    const {insets, ...startupSizes} = JSON.parse(startupReport[1]);
+    assert.deepStrictEqual(insets, [28, 28], 'the 100% new-chat composer stays inside both Gemini insets');
+    assert.deepStrictEqual(startupSizes, {font:28, composer:1200, wrapped:1200, shared:1200},
         'Gemini scales the initial reply and widens late composers and shared turns without opening the popup');
 
     fs.writeFileSync(file, html);

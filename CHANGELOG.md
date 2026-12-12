@@ -9,6 +9,7 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 ### Conversations
 
 - Gemini applies your text size even if the conversation loads in stages. The loading notice clears automatically when the conversation appears. You can leave the popup open.
+- When you start a new Gemini chat at 100% width, the message box and its rightmost button now fit on screen.
 - In narrow ChatGPT windows, the Timeline now appears as soon as you ask a second question.
 - On DeepSeek, the new chat box keeps the percentage width you chose as you resize the window.
 
