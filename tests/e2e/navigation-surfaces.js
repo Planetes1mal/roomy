@@ -153,6 +153,13 @@
         <div class="route" id="images" hidden-route><main><div data-pip-obstacle="app-shell-header"></div><div>Library</div>
             <div class="${native}"><div><form data-chatgpt-composer data-composer-placement="thread"><div role="textbox" contenteditable="true"></div></form></div></div>
         </main></div>
+        <div class="route" id="home" hidden-route><main data-streamed-home-composer>
+            <div class="${native}" style="--thread-content-responsive-max-width:768px"><div data-home-feed-composer>
+                <form data-chatgpt-composer data-thread-find-composer data-composer-placement="home" id="home-form">
+                    <div role="textbox" contenteditable="true"></div>
+                </form>
+            </div></div>
+        </main></div>
         <div class="route" id="project" hidden-route><main><div style="--thread-content-max-width:42rem"><div>
             <div class="max-w-[var(--thread-content-max-width)]" id="project-owner"><div><div>Project</div>
                 <form data-chatgpt-composer data-composer-placement="home" id="project-form"><div role="textbox" contenteditable="true"></div></form>
@@ -397,6 +404,14 @@
                     await wait();
                     out[id] = { surface:s.surface.kind, status:s.status, width:s.capabilities.width, owners:qa('[data-wgx-width]').length };
                 }
+                show('home');
+                const home = () => {
+                    const state = status();
+                    return [state.status, rect('#home-form').width];
+                };
+                out.home = [home()];
+                q('#home-form').removeAttribute('data-chatgpt-composer');
+                out.home.push(home());
                 show('project');
                 s = status();
                 await wait();
@@ -504,6 +519,8 @@
         assert.deepStrictEqual([c[id].surface, c[id].status, c[id].width, c[id].owners], ['notApplicable', 'notApplicable', 'notApplicable', 0],
             `a ChatGPT page without a conversation or a new-chat composer is not applicable: ${id} ${JSON.stringify(c[id])}`);
     }
+    assert.deepStrictEqual(c.home, [['active', 1000], ['active', 1000]],
+        'New chat keeps its width when the loaded form loses data-chatgpt-composer');
     assert.deepStrictEqual([c.project.surface, c.project.status, c.project.owners], ['home', 'active', ['project-owner']],
         `project home widens its composer like a new chat: ${JSON.stringify(c.project)}`);
     near(c.project.composer, 1000, 'project home composer reaches the requested width');

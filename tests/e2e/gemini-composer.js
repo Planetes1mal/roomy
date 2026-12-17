@@ -15,6 +15,41 @@ const html = `<!doctype html><style>
     document.querySelector('button').onclick = e => { window.clicked = e.isTrusted; };
 </script>`;
 
+const exchange = `<section data-test-id="user-query"><div><div data-testid="user-prompt-bubble">
+    <div data-testid="user-prompt-content"><p>Question</p></div>
+</div></div></section>
+<section data-test-id="model-response"><div data-model-response-turn-id>
+    <p><span>Answer</span></p><ol><li><div><span>Item</span></div></li></ol>
+    <div class="table-wrap"><div role="presentation"><div role="group"><div role="presentation">
+        <table><tbody><tr><td>Cell</td></tr></tbody></table>
+    </div></div></div></div>
+    <div data-testid="image-media-container"></div>
+    <button><span>Copy</span></button>
+</div></section>`;
+const splitChat = `<!doctype html><style>
+    * { box-sizing: border-box; }
+    body { margin: 0 0 0 52px; font: 17px/24px sans-serif; }
+    [data-panel-open=true] { display: grid; grid-template-columns: 592px 1fr; }
+    [data-panel-open=false] aside { display: none; }
+    [data-chat-scrollport] { height: 600px; overflow: auto; }
+    article, [data-chat-composer-dock] { padding-inline: 24px; }
+    article > div { width: 100%; max-width: 708px; margin: auto; }
+    .table-wrap { width: fit-content; min-width: min(708px, 100%); max-width: 100%; margin: auto; }
+    [role=group] { overflow-x: auto; }
+    table { width: 100%; }
+    [data-testid=image-media-container] { width: min(100%, 708px); aspect-ratio: 16 / 9; }
+    [data-chat-composer-dock] > div { width: 100%; max-width: 660px; margin: auto; }
+    [data-test-id=user-query] { display: flex; justify-content: end; }
+    [data-test-id=user-query] > div { max-width: 85%; }
+    [data-testid=user-prompt-bubble] { max-width: 508px; }
+    [data-model-response-turn-id] { font: 16px sans-serif; }
+    [data-model-response-turn-id] span { font: 17px/24px sans-serif; }
+    [data-test-id=prompt-input] { height: 64px; }
+</style><div data-panel-open="false"><main data-chat-container>
+    <div data-chat-scrollport></div>
+    <div data-chat-composer-dock><div><form><div data-test-id="prompt-input" contenteditable="true"></div></form></div></div>
+</main><aside><article><div><section data-test-id="model-response"><p>Panel</p></section></div></article></aside></div>`;
+
 const extension = path.resolve(process.argv[2] || 'dist');
 withChrome({ extension, args: ['--host-resolver-rules=MAP * ~NOTFOUND'] }, async ({ open, send, nextEvent }) => {
     const settings = await open('options/options.html', { width: 1280, height: 800 });
@@ -24,10 +59,9 @@ withChrome({ extension, args: ['--host-resolver-rules=MAP * ~NOTFOUND'] }, async
 
     const page = await open('about:blank', { width: 2048, height: 1000 });
     const { sessionId } = page;
-    const url = 'https://gemini.google.com/app';
     await send('Page.enable', {}, sessionId);
-    await send('Fetch.enable', { patterns: [{ urlPattern: url, resourceType: 'Document' }] }, sessionId);
-    async function load(documentHtml) {
+    await send('Fetch.enable', { patterns: [{ urlPattern: 'https://gemini.google.com/*', resourceType: 'Document' }] }, sessionId);
+    async function load(documentHtml, url = 'https://gemini.google.com/app') {
         const [, navigation] = await Promise.all([
             nextEvent('Fetch.requestPaused', sessionId).then(request => send('Fetch.fulfillRequest', {
                 requestId: request.requestId, responseCode: 200, body: Buffer.from(documentHtml).toString('base64'),
@@ -74,6 +108,61 @@ withChrome({ extension, args: ['--host-resolver-rules=MAP * ~NOTFOUND'] }, async
     assert.equal(await popup.evaluate(`document.querySelectorAll('#body .notice').length`), 0);
     assert(await popup.evaluate(`document.activeElement.matches('[data-control="width"] .slider')`), 'the slider keeps focus');
     console.log('PASS: Gemini responds to a late composer without a save or reopening the popup');
+
+    await popup.evaluate(`chrome.storage.sync.set({ messageFontSize: 140, userFullWidth: true, geminiMessageNavigationEnabled: true })`);
+    await popup.close();
+    await page.resize(1600, 900);
+    await load(splitChat, 'https://gemini.google.com/u/2/app');
+    const measure = (enabled = true) => page.evaluate(`(async () => {
+        const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+        while (document.documentElement.classList.contains('wider-core-active') !== ${enabled}) await frame();
+        await frame();
+        await frame();
+        const width = selector => document.querySelector(selector)?.getBoundingClientRect().width;
+        const font = selector => {
+            const node = document.querySelector(selector);
+            return node && parseFloat(getComputedStyle(node).fontSize);
+        };
+        return {
+            available: document.querySelector('[data-chat-scrollport]').clientWidth - 48,
+            composer: width('form'), body: width('[data-model-response-turn-id] p'), table: width('table'),
+            bubble: width('[data-testid=user-prompt-bubble]'), font: font('[data-model-response-turn-id] p span'),
+            item: font('li span'), control: font('button span'), image: width('[data-testid=image-media-container]'),
+            panel: width('aside article > div'), overflow: document.documentElement.scrollWidth - innerWidth
+        };
+    })()`);
+    const home = await measure();
+    await page.evaluate(`document.querySelector('[data-chat-scrollport]').innerHTML = ${JSON.stringify(
+        '<article><div>' + exchange + '</div><div data-scroll-anchor></div></article>')}`);
+    const chat = await measure();
+    console.log('Gemini split layout', { home, chat });
+    assert.equal(home.composer, 1500, 'the new chat uses the space between the 24 px insets');
+    const { available } = chat;
+    assert.deepEqual(chat, { available, composer: 1500, body: available, table: available, bubble: available,
+        font: 23.8, item: 23.8, control: 17, image: 708, panel: 0, overflow: 0 });
+    await page.evaluate(`document.querySelector('[data-panel-open]').dataset.panelOpen = 'true'`);
+    const narrow = await measure();
+    assert.deepEqual([narrow.composer, narrow.body, narrow.table, narrow.image, narrow.panel, narrow.overflow],
+        [544, narrow.available, narrow.available, narrow.available, 708, 0], 'the chat fits beside an open panel without resizing the panel');
+    const rail = await page.evaluate(`(async () => {
+        const article = document.querySelector('article');
+        article.after(article.cloneNode(true));
+        const timeline = '.wg-nav:not([hidden])';
+        while (document.querySelectorAll(timeline + ' .wg-nav-tick').length !== 2) {
+            await new Promise(resolve => requestAnimationFrame(resolve));
+        }
+        const box = selector => document.querySelector(selector).getBoundingClientRect();
+        return { left: box(timeline).left, right: box(timeline).right,
+            text: box('[data-model-response-turn-id] p').right, panel: box('aside').left };
+    })()`);
+    assert(rail.text <= rail.left && rail.right <= rail.panel,
+        `the Timeline fits between the second turn and the panel: ${JSON.stringify(rail)}`);
+    await page.evaluate(`document.querySelector('[data-panel-open]').dataset.panelOpen = 'false'`);
+    const controls = await open('popup/popup.html', { background: true });
+    await controls.ready(`document.getElementById('popup').dataset.view === 'ready'`, 'the split layout is recognized');
+    await controls.evaluate(`chrome.storage.sync.set({ geminiEnabled: false })`);
+    const paused = await measure(false);
+    assert.deepEqual([paused.composer, paused.body, paused.table, paused.font], [660, 708, 708, 17]);
 }).catch(error => {
     console.error(error);
     process.exitCode = 1;
