@@ -24,6 +24,8 @@ Roomy changes the supported sites in Chrome tabs and in sites installed as Chrom
 | Check | Expected result |
 | --- | --- |
 | A regular chat, and editing a user message | The messages and the composer line up. The edited text stays visible. |
+| On accounts with each Gemini layout, switch between **Chat** and **Task**, then open a saved conversation. | The composer follows the chosen width in both modes. The mode buttons stay centered. In the saved chat, check a reply, a list item and a table at 140% text size. |
+| Open a task with a side panel, then close the panel. | The composer and replies fit the chat pane at 100% width. The Timeline stays clear of both the text and the panel. The chat widens again when the panel closes. |
 | Open the popup while a conversation is still loading. Leave it open and focus the width field. | The loading notice clears when the conversation appears. The field keeps its value and focus. |
 | Maximize Brave on Windows. Start a new Gemini chat with the sidebar open and width set to 100%. | The composer leaves equal space on both sides of the chat area. Check that the entire rightmost button is visible and responds to the pointer. |
 | In Brave on Windows, set width to 100% and text size to 140%. Turn Roomy off and on for Gemini. | Compare the composer width in new and existing chats. In the existing chat, measure the same reply paragraph both times. Its font size should increase by 40%. |
@@ -43,6 +45,7 @@ Roomy changes the supported sites in Chrome tabs and in sites installed as Chrom
 | Check | Expected result |
 | --- | --- |
 | A conversation, a new chat, and editing a message | The conversation and the composer change width within the available chat column. |
+| Set the width to 1000 px in a wide window. Open or reload the ChatGPT home page and let it finish loading before opening the popup. | The composer stays at 1000 px when suggestions appear. The popup shows the width controls. Open a conversation and click **New chat** to check the same width again. |
 | Attachments, several files, multiline input, and drag and drop | Attachments and controls stay reachable. The composer grows within ChatGPT's own layout. |
 | Upload sources, file and image previews, and the model and tool menus | Menus and previews keep their native size and scrolling. |
 | The sidebar and Canvas | The chat width fits the remaining column. The side panel does not widen. |
@@ -67,6 +70,7 @@ Roomy changes the supported sites in Chrome tabs and in sites installed as Chrom
 
 | Check | Expected result |
 | --- | --- |
+| Open a conversation with sources on the right. Change the width, pause Roomy, then turn it back on. | The answer and follow-up box change together. Sources keep their width. Pausing restores the original column widths. |
 | Wide settings at laptop width and at 2560 px: choose 70%, then a capped pixel width, then open and close the sidebar | The tabs, the answer, and the outer follow-up box stay clear of the visible panel or sidebar. The sources fit on the right. A click on the left edge of the input reaches the input. |
 
 ## Gemini Notebook

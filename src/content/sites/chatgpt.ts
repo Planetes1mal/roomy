@@ -3,6 +3,7 @@ import { findVisible, scrollOwner, type Reads } from '../runtime/reads.ts';
 
 const NATIVE_WIDTH = '[class~="max-w-(--thread-body-max-width)"]';
 const PROJECT_WIDTH = '[class~="max-w-[var(--thread-content-max-width)]"]';
+const HOME_COMPOSER = 'form[data-composer-placement="home"]';
 const USER_BUBBLE = ':is([data-user-message-bubble], [data-message-author-role="user"] .user-message-bubble-color, ' +
     '[data-message-author-role="user"] .whitespace-pre-wrap, article.message-row.self .message-surface > .message-bubble)';
 
@@ -25,11 +26,11 @@ export const selectors = {
     loggedOutFooter: '[data-swipable-detail-footer]',
     loggedOutComposer: '[data-composer-positioner]',
     loggedOutScroll: '[data-swipable-detail-body]',
-    home: `main :is(${NATIVE_WIDTH}, ${PROJECT_WIDTH}):has(form[data-chatgpt-composer][data-composer-placement="home"])`,
+    home: `main :is(${NATIVE_WIDTH}, ${PROJECT_WIDTH}):has(${HOME_COMPOSER})`,
     defaultHome: 'main[data-default-home] [data-composer-positioner]',
     pageDocument: '[data-page-document-selection]',
     conversationShell: '[data-app-action-timeline-scroll], [data-pip-obstacle="thread-footer"], [data-user-message-bubble], ' +
-        '[data-message-author-role], .messaging-root, form[data-chatgpt-composer][data-composer-placement="home"]',
+        `[data-message-author-role], .messaging-root, ${HOME_COMPOSER}`,
     assistantBody: ':is([data-markdown-text-style="assistant-message"], ' +
         '[data-message-author-role="assistant"] .markdown, [data-assistant-markdown])',
     userBubble: USER_BUBBLE,
@@ -40,7 +41,7 @@ export const selectors = {
     turnOwner: '[data-turn-key], [data-message-id]',
     turnText: '.message-text',
     markers: '[data-thread-user-message-navigation-content], [data-pip-obstacle], ' +
-        'form[data-chatgpt-composer], .messaging-root, .message-list, [data-role="messages-scroll"], ' +
+        `form[data-chatgpt-composer], ${HOME_COMPOSER}, .messaging-root, .message-list, [data-role="messages-scroll"], ` +
         '[data-codex-composer-root], .composer-wrap, [data-page-document-selection], main, ' +
         '[data-web-mobile-conversation], [data-composer-positioner]'
 };

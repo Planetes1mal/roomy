@@ -22,16 +22,19 @@ Two terms recur in every section:
 
 **Surfaces.** The adapter returns these surfaces:
 
+- In the newer layout, `[data-chat-container]` holds the chat pane. The adapter returns `chat` when an article in `[data-chat-scrollport]` contains a user query or model response. The scrollport is the root and the scroll container. The composer dock marks the bottom edge for the Timeline. With only a prompt form in the dock, the adapter returns `home` for both Chat and Task. An empty pane is `unknown` while it loads.
 - `chat` when `chat-window infinite-scroller.chat-history` is visible. The scroller is the root and the scroll container. The column is the first `.conversation-container` in it, or the scroller itself.
 - `home` when there is no scroller but the page has a conversation container, a `share-turn-viewer`, or the composer's `.input-area-container` or `input-area-v2`. The new-chat page and share pages are `home` surfaces.
 - `unknown` when none of these exist but a `chat-window`, `input-container`, or `share-viewer` does.
 - `notApplicable` on every other page, such as the library and scheduled actions.
 
-**Width.** Gemini uses inline styles instead of width owners (`mode: 'inline'`). On each frame the adapter writes the declarations in its `TABLE` with `!important` on the matching elements. It also gives the drop zones inside the composer `max-width: 100%`. The root variable `--wgx-fit` holds the requested width. `gemini.css` limits the conversation containers, user messages, responses, and tables to `--wgx-fit`. While width is on, Roomy hides `hallucination-disclaimer`.
+**Width.** Both layouts use `mode: 'inline'` and the root variable `--wgx-fit`. In the newer layout, CSS caps the message columns and the prompt form's wrapper at that width. Tables and their wrappers fill the reply column. The mode switch, generated images and adjoining panels keep their native sizes.
+
+In the older layout the adapter writes the declarations in its `TABLE` with `!important` on the matching elements. It also gives the drop zones inside the composer `max-width: 100%`. `gemini.css` limits the conversation containers, user messages, responses, and tables to `--wgx-fit`. While width is on, Roomy hides `hallucination-disclaimer`.
 
 The `input-container` shell stays at full width. Roomy caps `.input-area-container` and `input-area-v2` at `--wgx-fit` and lets Gemini set their widths. On the new-chat page, Gemini positions the composer with offsets on both sides. At `width: 100%`, the composer would start at the left offset and span the entire shell. That would clip the rightmost button.
 
-Every rule in `gemini.css` sits inside `@scope (html.wider-width-active) to (immersive-panel)`. The rules stop at the Deep Research report panel (`immersive-panel`), so the report keeps Gemini's own layout.
+The width rules inside `@scope (html.wider-width-active) to (immersive-panel)` stop at the Deep Research report panel, so the report keeps Gemini's own layout.
 
 `gemini.css` keeps these boundaries:
 
@@ -45,15 +48,17 @@ Every rule in `gemini.css` sits inside `@scope (html.wider-width-active) to (imm
 
 **Text size and spacing.** Gemini uses its own reading engine (`engine`) instead of the shared one. When the script starts during parsing, the first scan waits for `DOMContentLoaded`. The engine measures every node in `document.body` that matches `readingRoot` or `readingText`, in answers and in user messages. It leaves out overlays and menus (`readingExcluded`). It marks nodes with `data-wg-typography`, `data-wg-line`, `data-wg-spacing`, and `data-wg-gap`, and it stores the measurements in `--wg-native-*` variables. These names come from Wider Gemini, and `gemini.css` styles them. Code blocks and table cells (`readingFixed`) keep the proportions of their line height. **Wrap long code lines** (`codeWrap`) sets `data-wgx-code-wrap` on `<html>`, and `gemini.css` wraps `pre code` and Gemini's code containers. **My messages use the full width** comes from rules in `gemini.css` under `[data-wgx-full]`.
 
-**Timeline.** `turns` returns the top-level `user-query` elements, with the text of their `.query-text-line` lines. While you edit a user message, Gemini replaces those lines with a textarea. The text then comes from the last lines seen or from the textarea. Gemini user messages have no stable key. `historyPage` is 10. The insets are 16, 8, and 16.
+In the newer layout, Gemini sets a font size on spans inside paragraphs, headings and list items. Roomy measures those spans as well as the blocks around them.
+
+**Timeline.** In the newer layout, `turns` reads `[data-testid="user-prompt-content"]` inside each `[data-test-id="user-query"]`. In the older layout it reads the `.query-text-line` lines in each top-level `user-query`. While you edit a user message, Gemini replaces those lines with a textarea. The text then comes from the last lines seen or from the textarea. Only the older layout sets `historyPage` to 10. The insets are 16, 8, and 16.
 
 With width off, the adapter makes room for the Timeline with padding on both sides of the scroller and the composer (`padding`, with `!important`). With width on, the runtime caps `--wgx-fit` so that each side of the column keeps room for the Timeline. It measures that room from the center of the column to the nearer edge of the scroller. A side panel such as Canvas or a Deep Research report narrows the chat. Gemini's scroller then keeps 12 px of left padding and, on Windows, a 12 px classic scrollbar on the right, so the column is not centered in the scroller. The nearer edge decides the room.
 
 The adapter's `status` function returns a shorter status. It reports the Timeline as `idle` where the other sites report `notApplicable`.
 
-**Watch.** The markers are the conversation containers, `share-turn-viewer`, `user-query`, `input-container`, `.input-area-container`, `input-area-v2`, upload cards, file drop areas, and `single-image`. The watched classes include `xap-drag-in-progress`. The watched events are `dragenter`, `dragover`, `drop` (handled 200 ms later), and `load` on the images in `single-image`. The timing is `frame`.
+**Watch.** The adapter watches for the chat pane, scrollport, composer dock, prompt input, user queries and model responses. In the older layout it watches for conversation containers, `share-turn-viewer`, `user-query`, `input-container`, `.input-area-container`, `input-area-v2`, upload cards, file drop areas and `single-image`. The watched classes include `xap-drag-in-progress`. The watched events are `dragenter`, `dragover`, `drop` (handled 200 ms later), and `load` on the images in `single-image`. The timing is `frame`.
 
-Latest live check: 2026-12-11.
+Latest live check: 2026-12-16.
 
 ## ChatGPT
 
@@ -74,7 +79,7 @@ Latest live check: 2026-12-11.
 2. Ordinary chat: `main [data-thread-user-message-navigation-content]` inside `[data-app-action-timeline-scroll]`, with the footer `[data-pip-obstacle="thread-footer"]`. This is a `chat` surface. Without the footer, the surface has no width owners.
 3. Quick chat: `section[data-pip-obstacle="quick-chat"]`, with the label `quickChat`. Width stays native. With a transcript it is a `chat` surface with the Timeline, the insets 8, 8, and 16, and padding at the end of the transcript. Without a transcript it is a `home` surface.
 4. Signed-out conversation: `section[data-web-mobile-conversation][data-conversation-id]` with the composer `[data-composer-positioner]`. This is a `chat` surface.
-5. Home: a composer with `data-composer-placement="home"` inside a `max-w-(--thread-body-max-width)` box or inside a project home's `max-w-[var(--thread-content-max-width)]` box, or `main[data-default-home] [data-composer-positioner]`. This is a `home` surface.
+5. Home: a form with `data-composer-placement="home"` inside a `max-w-(--thread-body-max-width)` box or inside a project home's `max-w-[var(--thread-content-max-width)]` box, or `main[data-default-home] [data-composer-positioner]`. ChatGPT can remove `data-chatgpt-composer` when the home page finishes loading. The placement stays on the form.
 6. `notApplicable`: a page document (`[data-page-document-selection]`), a `/space` page, or a page with none of the `conversationShell` selectors, such as the GPT store, the image library, the projects list, and Codex.
 7. `unknown`: any other page.
 
@@ -92,7 +97,7 @@ With **My messages use the full width** on, the bubble's wrapper (`.message-bubb
 
 **Watch.** The watched attributes are `data-thread-user-message-navigation-content`, `data-pip-obstacle`, `data-composer-placement`, `data-app-action-timeline-scroll`, `data-chatgpt-composer`, and `data-composer-overlay-floating-ui`. The timing is `frame`.
 
-Latest live check: 2026-12-11.
+Latest live check: 2026-12-16.
 
 ## Claude
 
@@ -124,7 +129,7 @@ On a shared conversation the owner is the transcript's wrapper. `claude.css` set
 
 **Watch.** The watched attributes are `data-testid`, `data-is-streaming`, `data-chat-hidden`, `data-turn-key`, `data-autoscroll-container`, `data-chat-input-container`, and `data-chorus-card-slot`. The timing is `frame`.
 
-Latest live check: 2026-12-11.
+Latest live check: 2026-12-16.
 
 ## DeepSeek
 
@@ -156,7 +161,7 @@ Most class names on DeepSeek are build hashes. The adapter relies on the `ds-*` 
 
 **Watch.** The markers are the list parts, `.ds-message`, and `textarea`. The timing is `frame`.
 
-Latest live check: 2026-12-11.
+Latest live check: 2026-12-16.
 
 ## Google AI Mode
 
@@ -181,15 +186,12 @@ Google's class names are short build names, such as `.y4VEUd` for the follow-up 
 - `unknown` when a turn has no question or answer, when an answer has no turn, or when the grid has an editor but no recognized composer.
 - `notApplicable` when there is no AI grid, as in an ordinary search.
 
-**Width.** The grid gets the `googleGrid` strategy only when it has the expected shape:
+**Width.** With `data-artifact-opened="false"`, the `googleGrid` strategy supports two layouts:
 
-- `data-artifact-opened="false"`
-- a column gap of 20 px
-- the variables `--rhs-width` and `--rhs-margin`
-- 22 column tracks: twelve answer tracks, eight source tracks, and two outer gutters
-- a composer that spans 12 tracks
+- The 22-column grid has 20 px gaps, twelve answer tracks, eight source tracks and two outer gutters. Google sets `--rhs-width` and `--rhs-margin`. The composer spans twelve tracks.
+- The five-column grid has no CSS column gap. The composer occupies the second track alone. Roomy reads the original answer width, space between columns and source width from tracks two through four of the outer grid. Those measurements stay available while Roomy resizes the inner grid.
 
-Any other grid keeps its native width (`NATIVE`).
+Other layouts keep their native width, including narrow windows where the composer spans both the answer and the sources.
 
 The `motion` effect does the layout. It writes variables on the shared ancestor `.e9EfHf`, which drives three grids with one inherited length: the main grid, the follow-up dock, and the grid of search tabs above the main element (`.DZ13He.YNk70c > .P3mIxe`). `googleaimode.css` builds the column tracks from these variables. The question bubble (`.ilZyRc[data-rfsp]`) gets the same width and keeps its native wrapping. The effect measures the visible right edge of Google's history panel and collapsed sidebar, because the grid can start behind either one. It centers the answer and the sources in the free area and allows for the outer inset of the follow-up box. While the sidebar moves, the effect follows its transform on every frame and caps each intermediate answer width to the space left beside the sources.
 
@@ -199,7 +201,7 @@ The first wide layout appears without motion. Later width changes run a 350 ms C
 
 **Watch.** The markers are the grid, turns, answers, the composer, the dock, the editor, the question bubble, the search tabs, and the sidebar. The watched attributes are `data-artifact-opened`, `data-mlbl`, and `aria-hidden`. The timing is `beforePaint`, so a layout change applies in the mutation callback. During a View Transition the layout therefore does not wait for an animation frame.
 
-Latest live check: 2026-12-11.
+Latest live check: 2026-12-16.
 
 ## Gemini Notebook
 
@@ -229,7 +231,7 @@ Latest live check: 2026-12-11.
 
 **Watch.** The markers are the notebook, the chat panel and its parts, the omnibar, `query-box`, and `.from-user-container`. The timing is `beforePaint`. At the breakpoint between the columns layout and the tabs layout, Gemini Notebook replaces the chat pane, and Roomy applies the settings to the new pane before it paints.
 
-Latest live check: 2026-12-11.
+Latest live check: 2026-12-16.
 
 ## Grok
 
@@ -259,4 +261,4 @@ Latest live check: 2026-12-11.
 
 **Watch.** The watched attributes are `data-testid`, `data-transcript-renderer`, and `data-composer-surface`. The timing is `frame`.
 
-Latest live check: 2026-12-11.
+Latest live check: 2026-12-16.
