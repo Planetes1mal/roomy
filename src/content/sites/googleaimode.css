@@ -13,7 +13,9 @@
     --wg-aim-answer: var(--wg-aim-native);
     --wg-aim-bias: calc(var(--wg-aim-native-bias, 0px) - var(--wg-aim-sidebar-inset) / 2);
     --wg-aim-used: var(--wg-aim-answer);
-    --wg-aim-tracks: max(4px, calc((100% + var(--wg-aim-sidebar-inset) - var(--wg-aim-used) - var(--wg-aim-source-space) - 40px) / 2 + var(--wg-aim-bias)))
+    --wg-aim-start: calc((100% + var(--wg-aim-sidebar-inset) - var(--wg-aim-used) - var(--wg-aim-source-space)) / 2 + var(--wg-aim-bias));
+    --wg-aim-five: max(0px, var(--wg-aim-start)) var(--wg-aim-used) var(--wg-aim-source-tracks) minmax(0px, 1fr);
+    --wg-aim-twenty-two: max(4px, calc(var(--wg-aim-start) - 20px))
         repeat(12, minmax(0, calc((var(--wg-aim-used) - 220px) / 12)))
         repeat(8, minmax(0, calc((var(--wg-aim-source-space) - 160px) / 8)))
         minmax(0px, 1fr);

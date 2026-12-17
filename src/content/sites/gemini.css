@@ -9,6 +9,20 @@ html:where(.wider-width-active) {
 }
 
 @scope (html.wider-width-active) to (immersive-panel) {
+    [data-chat-container] [data-chat-scrollport] article >
+        div:has([data-test-id="user-query"], [data-test-id="model-response"]),
+    [data-chat-container] [data-chat-composer-dock] > div:has(form [data-test-id="prompt-input"]) {
+        max-width: var(--wgx-fit) !important;
+    }
+
+    [data-chat-scrollport] [data-model-response-turn-id] div:has(> [role="presentation"] > [role="group"] table),
+    [data-chat-scrollport] [data-model-response-turn-id] table,
+    :where(:scope[data-wgx-full]) [data-chat-scrollport] [data-test-id="user-query"]
+        :is(div:has(> [data-testid="user-prompt-bubble"]), [data-testid="user-prompt-bubble"]) {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
     body {
         overflow: visible !important;
     }

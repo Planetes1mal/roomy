@@ -49,10 +49,14 @@ let entering = false;
 
 const plain = (value: string): Declaration => ({ value, priority: '' });
 
-function nativeBias(reads: Reads, element: Element, variables: Map<string, Declaration>) {
-    const tracks = reads.computed(element, 'grid-template-columns').split(' ');
-    if (tracks.length !== TRACKS) return;
-    const shift = (parseFloat(tracks[0]!) - parseFloat(tracks[TRACKS - 1]!)) / 2;
+function outerTracks(reads: Reads, element: Element) {
+    const outer = element.parentElement?.closest('.YNk70c');
+    return outer ? reads.computed(outer, 'grid-template-columns').split(' ') : [];
+}
+
+function nativeBias(tracks: string[], variables: Map<string, Declaration>) {
+    if (tracks.length !== TRACKS && tracks.length !== 5) return;
+    const shift = (parseFloat(tracks[0]!) - parseFloat(tracks.at(-1)!)) / 2;
     if (Number.isFinite(shift)) variables.set('--wg-aim-native-bias', plain(`${shift}px`));
 }
 
@@ -101,23 +105,29 @@ function readMotion(ctx: SiteContext, reads: Reads): Motion {
     if (!active) {
         if (!state) return { ...motion, moving };
         if (!wasPainted) return { ...motion, clear: true };
-        const outer = grid.parentElement?.closest('.YNk70c');
-        if (outer) nativeBias(reads, outer, variables);
+        nativeBias(outerTracks(reads, grid), variables);
         if (state === 'wide') {
             attributes.set(STATE, 'returning');
             returning = ++version;
         }
         return { ...motion, moving };
     }
-    variables.set('--wg-aim-native', plain(reads.computed(grid, '--center-width').trim() || '652px'));
-    variables.set('--wg-aim-source-space', plain(`calc(${reads.computed(grid, '--rhs-width').trim()} + ${reads.computed(grid, '--rhs-margin').trim()})`));
+    const tracks = outerTracks(reads, grid);
+    const five = tracks.length === 5 && reads.computed(grid, 'column-gap') === '0px';
+    const answer = five ? tracks[1]! : reads.computed(grid, '--center-width').trim() || '652px';
+    const gap = five ? tracks[2]! : reads.computed(grid, '--rhs-margin').trim();
+    const sources = five ? tracks[3]! : reads.computed(grid, '--rhs-width').trim();
+    variables.set('--wg-aim-native', plain(answer));
+    variables.set('--wg-aim-source-space', plain(`calc(${sources} + ${gap})`));
+    variables.set('--wg-aim-tracks', plain(five ? 'var(--wg-aim-five)' : 'var(--wg-aim-twenty-two)'));
+    if (five) variables.set('--wg-aim-source-tracks', plain(`${gap} ${sources}`));
     variables.set('--wg-aim-requested', plain(getWidthCssValue(ctx.settings.chatWidthSetting)));
     if (state === 'wide') return { ...motion, moving };
     ++version;
     let markGrid = false;
     let enter = false;
     if (!state) {
-        nativeBias(reads, grid, variables);
+        nativeBias(five ? tracks : reads.computed(grid, 'grid-template-columns').split(' '), variables);
         markGrid = true;
         if (wasPainted) {
             attributes.set(STATE, 'returning');
@@ -201,10 +211,14 @@ export default defineAdapter({
         const turn = found.querySelector(selectors.turn);
         if (turn ? !found.querySelector(content) : found.querySelector(selectors.answer)) return UNKNOWN;
         if (!composer && findVisible(reads, selectors.editor, found)) return UNKNOWN;
-        const native = found.getAttribute('data-artifact-opened') !== 'false' || reads.computed(found, 'column-gap') !== '20px' ||
-            !reads.computed(found, '--rhs-width').trim() || !reads.computed(found, '--rhs-margin').trim() ||
-            reads.computed(found, 'grid-template-columns').split(' ').length !== TRACKS ||
-            (composer !== null && reads.computed(composer, 'grid-column-end') !== 'span 12');
+        const gap = reads.computed(found, 'column-gap');
+        const end = composer && reads.computed(composer, 'grid-column-end');
+        const legacy = gap === '20px' && (!composer || end === 'span 12') &&
+            reads.computed(found, '--rhs-width').trim() && reads.computed(found, '--rhs-margin').trim() &&
+            reads.computed(found, 'grid-template-columns').split(' ').length === TRACKS;
+        const five = gap === '0px' && composer && end === '3' && reads.computed(composer, 'grid-column-start') === '2' &&
+            outerTracks(reads, found).length === 5;
+        const native = found.getAttribute('data-artifact-opened') !== 'false' || !(legacy || five);
         const surface = { root: found, pane: found, footer: dock, width: native ? NATIVE : owners({ element: found, strategy: 'googleGrid' }) };
         return turn ? chat(surface) : home(surface);
     },

@@ -4,6 +4,15 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## 4.0.3 (2026-12-16)
+
+### Fixes
+
+- In the new **Gemini** layout, the chat box in Chat and Task now uses your chosen width. Messages and tables in existing chats widen with it.
+- In the new **Gemini** layout, your text size now applies to reply paragraphs, lists and table cells.
+- The **ChatGPT** new chat box keeps your chosen width after the home page finishes loading. The Roomy popup now shows the width controls there.
+- In the new desktop layout for **Google AI Mode**, answers and the follow-up box widen together while the sources keep their space on the right.
+
 ## 4.0.2 (2026-12-11)
 
 ### Fixes

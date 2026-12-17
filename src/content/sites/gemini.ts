@@ -11,14 +11,19 @@ const INPUT_AREAS = '.input-area-container, input-area-v2';
 const COMPOSER = `input-container :is(${INPUT_AREAS})`;
 
 export const selectors = {
+    split: '[data-chat-container]',
+    scrollport: '[data-chat-scrollport]',
+    transcript: 'article > div:has([data-test-id="user-query"], [data-test-id="model-response"])',
+    dock: '[data-chat-composer-dock]',
+    composer: ':scope > div:has(form [data-test-id="prompt-input"])',
     scroller: 'chat-window infinite-scroller.chat-history',
     column: COLUMN,
     chatWindow: 'chat-window',
     input: 'input-container',
     layout: `${TURNS}, ${COMPOSER}`,
     shell: 'chat-window, input-container, share-viewer',
-    userQuery: 'user-query',
-    queryLine: '.query-text-line',
+    userQuery: 'user-query, [data-test-id="user-query"]',
+    queryLine: '.query-text-line, [data-testid="user-prompt-content"]',
     editor: 'textarea',
     dropScope: '.input-area-container, input-container, .chat-container',
     dragging: '.chat-container.xap-drag-in-progress',
@@ -27,6 +32,7 @@ export const selectors = {
     captionRow: '.hero-caption-row',
     loadedImage: 'single-image img',
     readingRoot: [
+        '[data-chat-scrollport] :is([data-model-response-turn-id], [data-testid="user-prompt-content"]),',
         ':is(model-response, .model-response, response-container, .response-container, .presented-response-container,',
         '[data-message-author-role="assistant"], [data-message-author-role="model"])',
         ':is(.markdown, .markdown-main-panel, message-content),',
@@ -34,13 +40,15 @@ export const selectors = {
         ':is(.query-text, .query-text-line, .gds-body-l)'
     ].join(' '),
     readingText: 'p, h1, h2, h3, h4, h5, h6, blockquote, ul, ol, li, td, th, pre, code, .code-container, ' +
-        '.formatted-code-block-internal-container',
+        '.formatted-code-block-internal-container, ' +
+        '[data-model-response-turn-id] :is(p, h1, h2, h3, h4, h5, h6, li > div) > span:not([aria-hidden="true"])',
     readingFixed: 'pre, td, th, code-block, .code-block, .code-container, .formatted-code-block-internal-container',
     readingExcluded: '.cdk-overlay-container, .cdk-overlay-pane, .mat-menu-panel, [role="dialog"], [role="menu"], dialog',
     codeBox: '.code-container, .formatted-code-block-internal-container',
     noSpacing: 'li, td, th, code, .code-container, .formatted-code-block-internal-container',
     markers: `${TURNS}, ${INPUT_AREAS}, user-query, input-container, upload-card, .upload-card, file-drop-area, ` +
-        '.file-drop-area, single-image'
+        '.file-drop-area, single-image, [data-chat-container], [data-chat-scrollport], [data-chat-composer-dock], ' +
+        '[data-test-id="prompt-input"], [data-test-id="user-query"], [data-test-id="model-response"]'
 };
 
 const HISTORY_PAGE = 10;
@@ -302,6 +310,21 @@ export default defineAdapter({
     id: 'gemini',
     selectors,
     discover(reads, ctx) {
+        const split = findVisible(reads, selectors.split);
+        if (split) {
+            const scroll = split.querySelector(selectors.scrollport);
+            const column = scroll?.querySelector(selectors.transcript);
+            const dock = split.querySelector(selectors.dock);
+            const width: WidthSupport = { mode: 'inline', styles: new Map() };
+            if (scroll && column) {
+                return chat({
+                    root: scroll, column, scroll, width, footer: dock,
+                    padding: { targets: dock ? [scroll, dock] : [scroll], sides: 'both', priority: 'important' }
+                });
+            }
+            if (dock?.querySelector(selectors.composer)) return home({ width });
+            return UNKNOWN;
+        }
         const scroller = findVisible(reads, selectors.scroller);
         const layout = document.querySelector(selectors.layout) !== null;
         const width = layout ? inlineWidth(reads, ctx.settings.siteEnabled && ctx.settings.widthEnabled !== false) : owners();
@@ -329,6 +352,7 @@ export default defineAdapter({
     },
     watch: {
         markers: selectors.markers,
+        attributes: ['data-chat-container', 'data-chat-scrollport', 'data-chat-composer-dock', 'data-test-id'],
         classes: ['xap-drag-in-progress', 'conversation-container', 'input-area-container', 'upload-card', 'file-drop-area'],
         events: [
             { type: 'dragenter', reason: 'event' },

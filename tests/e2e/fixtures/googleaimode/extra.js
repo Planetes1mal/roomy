@@ -89,6 +89,21 @@ module.exports.pageScenario = `
             main.remove();
             await wait();
             out.exit = [status().surface.kind, marked(), location.href === start];
+            q('.e9EfHf').remove();
+            document.body.classList.add('five');
+            document.body.append(q('template').content.cloneNode(true));
+            width(1200);
+            out.five = geometry();
+            width(100, 'percent');
+            out.fiveMax = geometry();
+            set(key.enabled, false);
+            out.fiveNative = geometry();
+            set(key.enabled, true);
+            document.body.classList.add('across');
+            out.across = [status().capabilities.width, marked()];
+            document.body.classList.remove('across');
+            document.body.classList.add('single');
+            out.single = [status().capabilities.width, marked()];
             report(out);
         } catch (error) { report({error:String(error.stack || error)}); }
     });
@@ -140,6 +155,23 @@ module.exports.check = function (out, expected, { assert, near }) {
     near(out.wrapped.gap, expected.sourceGap, 'wrapped answer leaves room for sources');
     near(out.wrapped.composerOffset, 0, 'wrapped answer and editor align');
     assert.deepStrictEqual(out.exit, ['notApplicable', 0, true]);
+    const native = out.fiveNative;
+    near(native.answer, 708, 'the five-column layout returns to its own answer width');
+    near(native.shell, 748, 'the five-column composer returns to its own width');
+    const limit = native.viewport - native.sidebarRight - native.gap - native.sources - 48;
+    for (const [sample, wanted] of [[out.five, Math.min(1200, limit)], [out.fiveMax, limit]]) {
+        near(sample.answer, wanted, 'five-column answer width');
+        near(sample.shell, wanted + 40, 'five-column composer width');
+        near(sample.sources, native.sources, 'five-column sources keep their width');
+        near(sample.gap, native.gap, 'five-column sources keep their gap');
+        near(sample.tabsOffset, 0, 'five-column tabs');
+        near(sample.composerOffset, 0, 'five-column editor');
+        near(sample.questionOffset, 0, 'five-column question');
+        assert(sample.cardLeft > sample.sidebarRight && sample.sourcesRight < sample.viewport);
+        assert.strictEqual(sample.overflow, 0);
+    }
+    assert.deepStrictEqual(out.across, ['notApplicable', 0], 'a composer spanning the sources keeps its native layout');
+    assert.deepStrictEqual(out.single, ['notApplicable', 0], 'a narrow grid keeps its native layout');
 };
 
 module.exports.runMotion = require('./motion.cjs');
