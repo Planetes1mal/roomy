@@ -10,5 +10,6 @@
 }
 
 :where(html.wider-width-active) [data-wgx-width="width"] {
+    width: min(var(--wgx-width, 1000px), calc(var(--wgx-available, 100%) - 48px)) !important;
     margin-inline: auto !important;
 }

@@ -61,19 +61,21 @@ function nativeBias(tracks: string[], variables: Map<string, Declaration>) {
 }
 
 function sidebar(reads: Reads, element: HTMLElement, variables: Map<string, Declaration>): boolean {
-    const left = reads.rect(element).left;
-    let right = left;
+    const bounds = reads.rect(element);
+    const rtl = reads.computed(element, 'direction') === 'rtl';
+    let inset = 0;
     let moving = false;
     for (const panel of element.querySelectorAll(selectors.sidebar)) {
         if (reads.computed(panel, 'visibility') === 'visible' &&
             (Number(reads.computed(panel, 'opacity')) > 0 || reads.computed(panel, 'pointer-events') !== 'none')) {
-            right = Math.max(right, reads.rect(panel).right);
+            const box = reads.rect(panel);
+            inset = Math.max(inset, rtl ? bounds.right - box.left : box.right - bounds.left);
         }
         if (reads.animations(panel).some(animation => (animation as CSSTransition).transitionProperty === 'transform' &&
             animation.playState === 'running')) moving = true;
     }
     variables.set('--wg-aim-available', plain(`${reads.clientWidth(element)}px`));
-    variables.set('--wg-aim-sidebar-inset', plain(`${right - left}px`));
+    variables.set('--wg-aim-sidebar-inset', plain(`${inset}px`));
     return moving;
 }
 
