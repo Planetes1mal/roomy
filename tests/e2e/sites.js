@@ -470,6 +470,111 @@
         assert.strictEqual(r.switched.fullWidth, 'active');
     }
 
+    // The new script takes over the marks of the old one, as in a tab that was open during an extension update.
+    const update = {
+        edits: [],
+        measure: async ({ q, wait }, id) => {
+            const { reading } = widerGeminiSettings.getSiteKeys(id);
+            const bubble = () => q('[data-probe="bubble"]').getBoundingClientRect().width;
+            const native = bubble();
+            window.store[reading] = { ...window.store[reading], userFullWidth: true };
+            window.deliverStorage({ [reading]: { newValue: window.store[reading] } }, 'sync');
+            await wait();
+            const before = bubble();
+            delete window.widerCoreContentLoaded;
+            new Function(window.coreSources)();
+            await wait();
+            return { native, before, after: bubble() };
+        },
+        check({ native, before, after }) {
+            assert(before > native, `fixture: full-width messages are wider than ${native}px: ${before}`);
+            assert.strictEqual(after, before, 'full-width messages keep their width after an extension update');
+        }
+    };
+    const variants = {
+        claude: [update],
+        deepseek: [update],
+        googleaimode: [{
+            // The fixture mirrored for a right-to-left page.
+            edits: [['<html lang="en">', '<html lang="ar" dir="rtl">'], ['padding-left', 'padding-inline-start'],
+                ['margin-left', 'margin-inline-start'], ['inset: 0 auto 0 0', 'inset: 0 0 0 auto'],
+                ['translateX(-216px)', 'translateX(216px)'], ['translateX(90px)', 'translateX(-90px)'],
+                ['padding: 16px 80px 16px 20px', 'padding: 16px 20px 16px 80px']],
+            measure: async ({ q, wait, width }) => {
+                document.body.append(q('template').content.cloneNode(true));
+                const samples = [];
+                for (const action of ['open', 'close']) {
+                    q(`button[data-sidebar="${action}"]`).click();
+                    await wait();
+                    for (const value of [1000, 2000]) {
+                        await width(value, 'px');
+                        const [page, panel, answer, sources] = ['body', '[aria-hidden="false"]', '.mZJni', '.oRipZb']
+                            .map(selector => q(selector).getBoundingClientRect());
+                        samples.push({ action, value, free: panel.left - page.left, answer: answer.width,
+                            start: panel.left - answer.right, end: sources.left - page.left });
+                    }
+                }
+                return samples;
+            },
+            check(samples, expected) {
+                for (const sample of samples) {
+                    const label = text => `right-to-left page, sidebar ${sample.action}, ${sample.value}px: ${text}: ${JSON.stringify(sample)}`;
+                    near(sample.answer, Math.min(sample.value, sample.free - expected.sourceWidth - expected.sourceGap - 48),
+                        label('the width stops at the space beside the sidebar'));
+                    near(sample.start, sample.end, label('the answer and sources are centered beside the sidebar'));
+                }
+            }
+        }],
+        grok: [update, {
+            edits: [['data-probe="chat-body"', 'data-probe="chat-body" hidden'], ['<div id="home" class="grok-body" hidden>', '<div id="home" class="grok-body">']],
+            measure: async ({ q, width }) => {
+                const samples = [];
+                for (const [value, unit] of [[2000, 'px'], [100, 'percent']]) {
+                    await width(value, unit);
+                    const pane = q('[data-empty-chat-hero]').getBoundingClientRect();
+                    const column = q('.grok-hero').getBoundingClientRect();
+                    samples.push([column.left - pane.left, pane.right - column.right]);
+                }
+                return samples;
+            },
+            check(samples) {
+                assert.deepStrictEqual(samples, [[24, 24], [24, 24]], 'the Grok new-chat column keeps 24px margins at 2000px and at 100%');
+            }
+        }]
+    };
+
+    function checkVariant(target, { edits, measure, check }, index) {
+        const { expected, page, styles, install } = fixture(target);
+        const html = edits.reduce((text, [from, to]) => {
+            assert(text.includes(from), `${target.id}: the fixture still has ${from}`);
+            return text.replaceAll(from, to);
+        }, page);
+        const measureVariant = async (id, run) => {
+            const wait = () => new Promise(resolve => setTimeout(resolve, 100));
+            const { width: key } = widerGeminiSettings.getSiteKeys(id);
+            const width = async (value, unit) => {
+                window.store[key] = { widthEnabled: true, chatWidthSetting: { value, unit } };
+                window.deliverStorage({ [key]: { newValue: window.store[key] } }, 'sync');
+                await wait();
+            };
+            try {
+                await wait();
+                report({ samples: await run({ q: selector => document.querySelector(selector), wait, width }, id), errors: window.pageErrors || [] });
+            } catch (error) {
+                report({ error: String(error && error.stack || error) });
+            }
+        };
+        const file = path.join(temp, `variant-${target.id}-${index}.html`);
+        const tests = script(`window.addEventListener('load', () => (${measureVariant})(${JSON.stringify(target.id)}, ${measure}));`);
+        fs.writeFileSync(file, html.replace('</head>', () => `${styles}</head>`).replace('</body>', () => `${install(true)}${tests}</body>`));
+        const result = spawnSync(chrome, chromeArgs(file, expected.viewport, `profile-variant-${target.id}-${index}`), chromeOptions);
+        if (result.error) throw result.error;
+        const { error, errors, samples } = parseReport(`${target.id} variant`, result);
+        assert(!error, `${target.id} variant: ${error}`);
+        assert.deepStrictEqual(errors, [], `${target.id} variant: no page errors`);
+        check(samples, expected);
+    }
+
     function breakSelector(selectors, name) {
         const visible = element => {
             const box = element.getBoundingClientRect();
@@ -625,6 +730,7 @@
             assert.strictEqual(desktop.report.capped.viewport, viewport, 'actual CSS layout viewport');
             extra.check(desktop.report, expected, { assert, near });
         }
+        variants[target.id]?.forEach((variant, index) => checkVariant(target, variant, index));
         if (motionPage) await extra.runMotion(chrome, temp, motionPage, report, expected);
         console.log(`Passed generic site checks for ${target.id}`);
     }

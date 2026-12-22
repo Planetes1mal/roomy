@@ -368,7 +368,7 @@ html:where(.wider-width-active) {
         width: 100% !important;
         margin-left: 0 !important;
         margin-right: 0 !important;
-        text-align: left !important;
+        text-align: start !important;
         box-sizing: border-box !important;
     }
 }

@@ -4,6 +4,30 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## 4.0.4 (2026-12-21)
+
+### Fixes
+
+- The **Timeline** stays in place while you scroll through a long answer on sites that unload distant messages. Its questions keep their order.
+- After you edit a question, the Timeline drops the old version and the questions that the site removed. After you switch conversations, it no longer keeps questions from the previous one.
+- With many questions in the Timeline, the arrow keys no longer lose their place.
+- After a Timeline jump, the page no longer pulls you back once you click or press a key anywhere on it.
+- When you make the window smaller, the Timeline keeps the current question in view.
+- After you switch conversations, the Timeline shows the earlier-messages button again when there may be more to load.
+- After an extension update, tabs that were already open return to the site's own width when you turn Roomy off. On **Claude** and **Grok**, messages that you set to full width stay that way in those tabs.
+- Your text size stays when a site rewrites the styles of its page.
+- **Grok** keeps a margin around the new chat box at large widths.
+- In right-to-left languages, **Google AI Mode** widens beside its sidebar, full-width messages on **Gemini** start on the right, and the Timeline keeps its shape.
+- In the popup, a width shortcut or the slider works with one click even while you are typing another width.
+- The popup tells you right away when a change cannot apply to the open page.
+- The settings page says **Saved.** only after the change is saved, and tells you when it fails. **Undo** no longer replaces a width that you chose later in the popup.
+- When you give Roomy access to Gemini again, Gemini tabs that are already open use it without a reload.
+- On a Mac, the settings page saves the widths that you type after a right click in a width field.
+
+### Accessibility
+
+- On the settings page, Tab and Enter keep the keyboard focus in place after you edit a width.
+
 ## 4.0.3 (2026-12-16)
 
 ### Fixes

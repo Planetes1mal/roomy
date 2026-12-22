@@ -15,6 +15,7 @@ export interface Writes {
     attribute(element: Element, name: string, value: string | null): void;
     scrollTo(element: Element, top: number): void;
     sweep(markers: LegacyMarkers): void;
+    refresh(group: string): void;
 }
 
 export type Ledger = {
@@ -42,6 +43,7 @@ type Owned = { styles: Map<string, StyleEntry>; attributes: Map<string, Attribut
 
 export function createLedger(onDrift: () => void): Ledger {
     let open = false;
+    let adopting = false;
     const owned = new Map<Element, Owned>();
     const groups = new Map<string, Set<Element>>();
     const ownedBy = (element: Element) => {
@@ -98,7 +100,9 @@ export function createLedger(onDrift: () => void): Ledger {
         if (current && entry!.planned.value === declaration.value && entry!.planned.priority === declaration.priority) return;
         const { style } = element;
         if (!current || !entry) {
-            entry = { group, original: style.getPropertyValue(property), originalPriority: style.getPropertyPriority(property),
+            const originalPriority = style.getPropertyPriority(property);
+            const leftover = adopting && originalPriority === 'important' && declaration.priority === 'important';
+            entry = { group, original: leftover ? '' : style.getPropertyValue(property), originalPriority: leftover ? '' : originalPriority,
                 planned: declaration, applied: '', appliedPriority: '' };
             entries.set(property, entry);
         }
@@ -202,6 +206,7 @@ export function createLedger(onDrift: () => void): Ledger {
         },
         sweep(markers) {
             guard();
+            adopting = true;
             const root = document.documentElement;
             for (const name of markers.rootClasses) root.classList.remove(name);
             for (const name of markers.bodyClasses) document.body?.classList.remove(name);
@@ -211,6 +216,14 @@ export function createLedger(onDrift: () => void): Ledger {
             }
             for (const element of document.querySelectorAll<HTMLElement>('[style*="--w"]')) {
                 for (const name of markers.nodeProperties) element.style.removeProperty(name);
+            }
+        },
+        refresh(group) {
+            guard();
+            for (const element of groups.get(group) ?? []) {
+                for (const [property, entry] of [...owned.get(element)?.styles ?? []]) {
+                    if (entry.group === group) assignStyle(group, element as HTMLElement, property, entry.planned);
+                }
             }
         }
     };
@@ -230,19 +243,23 @@ export function createLedger(onDrift: () => void): Ledger {
         native(sample, layer) {
             const root = document.documentElement;
             const reading = layer === 'reading' ? root.getAttribute(ATTRIBUTES.reading) : null;
+            const full = layer === 'reading' ? root.getAttribute(ATTRIBUTES.full) : null;
             const owners = layer === 'width'
                 ? [...document.querySelectorAll(`[${ATTRIBUTES.width}]`)].map(element => [element, element.getAttribute(ATTRIBUTES.width)!] as const)
                 : [];
             if (reading !== null) root.removeAttribute(ATTRIBUTES.reading);
+            if (full !== null) root.removeAttribute(ATTRIBUTES.full);
             for (const [element] of owners) element.removeAttribute(ATTRIBUTES.width);
             try {
                 return sample();
             } finally {
                 if (reading !== null) root.setAttribute(ATTRIBUTES.reading, reading);
+                if (full !== null) root.setAttribute(ATTRIBUTES.full, full);
                 for (const [element, value] of owners) element.setAttribute(ATTRIBUTES.width, value);
             }
         },
         discard() {
+            adopting = false;
             drift.takeRecords();
             for (const [group, members] of groups) {
                 for (const element of members) {

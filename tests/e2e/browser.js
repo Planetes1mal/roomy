@@ -152,8 +152,10 @@ async function withChrome({ extension, args = [], screenshots }, check) {
                 }
             }
             async function key(name, code, modifiers = 0) {
+                // Windows key codes mean other keys on macOS: 13 is Enter on Windows and W on a Mac.
+                const native = process.platform === 'darwin' ? {} : { nativeVirtualKeyCode: code };
                 for (const type of ['keyDown', 'keyUp']) {
-                    await send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, nativeVirtualKeyCode: code, modifiers }, sessionId);
+                    await send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, ...native, modifiers }, sessionId);
                 }
             }
             async function selectAll() {

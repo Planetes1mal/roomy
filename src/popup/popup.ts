@@ -128,7 +128,12 @@ function header(view: PopupView): HTMLElement[] {
         await flush();
         const saved = saveEnabled(site, enabled);
         render();
-        if (!await saved) render();
+        if (!await saved) return render();
+        if (state.failed) {
+            state.failed = false;
+            render();
+        }
+        recheckLayout();
     });
     input.removeAttribute('aria-label');
     input.dataset.control = 'siteEnabled';
@@ -279,7 +284,11 @@ async function tabSiteOf(tab: chrome.tabs.Tab | undefined): Promise<string | nul
 }
 
 function recheckLayout() {
-    if (root.dataset.view === 'layoutUnknown') void refreshPage(false).then(render);
+    const { view } = root.dataset;
+    if (view !== 'layoutUnknown' && view !== 'ready' && view !== 'pageOutdated') return;
+    const { page } = state;
+    // Rendering resets a width field that shows an error. An unknown layout still renders to watch the page again.
+    void refreshPage(false).then(() => { if (view === 'layoutUnknown' || state.page !== page) render(); });
 }
 
 function stopWatching() {

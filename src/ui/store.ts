@@ -58,7 +58,9 @@ export function flush(): Promise<unknown> {
 }
 
 async function readSite(site: string): Promise<Record<string, unknown>> {
-    const stored = await chrome.storage.sync.get(getSiteStorageKeys(site));
+    const keys = getSiteStorageKeys(site);
+    const stored = await chrome.storage.sync.get(keys);
+    for (const key of keys) delete store.stored[key];
     Object.assign(store.stored, stored);
     return stored;
 }

@@ -59,34 +59,36 @@ export type LegacyMarkers = {
     readonly nodeProperties: readonly string[];
 };
 
+const CURRENT = {
+    rootClasses: [CLASSES.siteActive, CLASSES.widthActive, CLASSES.navGutter],
+    bodyClasses: [],
+    rootProperties: [VARIABLES.width, VARIABLES.fit, VARIABLES.gutter, VARIABLES.fontScale, VARIABLES.density, VARIABLES.spaceScale,
+        VARIABLES.manualLine, VARIABLES.manualGap],
+    attributes: [ATTRIBUTES.site, ATTRIBUTES.width, ATTRIBUTES.reading, ATTRIBUTES.full, ATTRIBUTES.fullPath,
+        ATTRIBUTES.font, ATTRIBUTES.line, ATTRIBUTES.space],
+    nodeProperties: [VARIABLES.available, VARIABLES.pad, VARIABLES.box, VARIABLES.font, VARIABLES.line, VARIABLES.lineCut,
+        VARIABLES.marginTop, VARIABLES.marginBottom]
+} as const satisfies LegacyMarkers;
+
 export const LEGACY = {
     gemini: {
-        rootClasses: ['wider-gemini-active', 'wider-gemini-width-enabled'],
-        bodyClasses: ['code-wrap-enabled', 'wider-gemini-user-full-width', 'wider-gemini-density-enabled',
+        rootClasses: [...CURRENT.rootClasses, 'wider-gemini-active', 'wider-gemini-width-enabled'],
+        bodyClasses: [...CURRENT.bodyClasses, 'code-wrap-enabled', 'wider-gemini-user-full-width', 'wider-gemini-density-enabled',
             'wider-gemini-font-enabled', 'wider-gemini-spacing-custom'],
-        rootProperties: ['--gemini-chat-width', '--gemini-density-progress', '--gemini-density-spacing-scale',
+        rootProperties: [...CURRENT.rootProperties, '--gemini-chat-width', '--gemini-density-progress', '--gemini-density-spacing-scale',
             '--gemini-font-scale', '--gemini-message-line-height', '--gemini-message-paragraph-spacing'],
-        attributes: ['data-wg-typography', 'data-wg-line', 'data-wg-spacing', 'data-wg-gap'],
-        nodeProperties: ['--wg-native-font-size', '--wg-native-line-height', '--wg-line-reduction',
+        attributes: [...CURRENT.attributes, 'data-wg-typography', 'data-wg-line', 'data-wg-spacing', 'data-wg-gap'],
+        nodeProperties: [...CURRENT.nodeProperties, '--wg-native-font-size', '--wg-native-line-height', '--wg-line-reduction',
             '--wg-native-margin-top', '--wg-native-margin-bottom', '--wg-native-row-gap']
     },
     chatgpt: {
-        rootClasses: ['wider-chatgpt-width-active', 'wider-chatgpt-nav-gutter'],
+        rootClasses: [...CURRENT.rootClasses, 'wider-chatgpt-width-active', 'wider-chatgpt-nav-gutter'],
         bodyClasses: [],
-        rootProperties: ['--wg-chatgpt-width', '--wg-chatgpt-nav-gutter', '--wgc-font-scale', '--wgc-density',
+        rootProperties: [...CURRENT.rootProperties, '--wg-chatgpt-width', '--wg-chatgpt-nav-gutter', '--wgc-font-scale', '--wgc-density',
             '--wgc-space-scale', '--wgc-manual-line', '--wgc-manual-gap'],
-        attributes: ['data-wgc-width', 'data-wgc-reading', 'data-wgc-full', 'data-wgc-full-path', 'data-wgc-font',
+        attributes: [...CURRENT.attributes, 'data-wgc-width', 'data-wgc-reading', 'data-wgc-full', 'data-wgc-full-path', 'data-wgc-font',
             'data-wgc-line', 'data-wgc-space'],
-        nodeProperties: ['--wg-chatgpt-available-width', '--wgc-font', '--wgc-line', '--wgc-line-cut', '--wgc-mt', '--wgc-mb']
+        nodeProperties: [...CURRENT.nodeProperties, '--wg-chatgpt-available-width', '--wgc-font', '--wgc-line', '--wgc-line-cut', '--wgc-mt', '--wgc-mb']
     },
-    core: {
-        rootClasses: [CLASSES.siteActive, CLASSES.widthActive, CLASSES.navGutter],
-        bodyClasses: [],
-        rootProperties: [VARIABLES.width, VARIABLES.gutter, VARIABLES.fontScale, VARIABLES.density, VARIABLES.spaceScale,
-            VARIABLES.manualLine, VARIABLES.manualGap],
-        attributes: [ATTRIBUTES.site, ATTRIBUTES.width, ATTRIBUTES.reading, ATTRIBUTES.full, ATTRIBUTES.fullPath,
-            ATTRIBUTES.font, ATTRIBUTES.line, ATTRIBUTES.space],
-        nodeProperties: [VARIABLES.available, VARIABLES.pad, VARIABLES.box, VARIABLES.font, VARIABLES.line, VARIABLES.lineCut,
-            VARIABLES.marginTop, VARIABLES.marginBottom]
-    }
+    core: CURRENT
 } as const satisfies Record<string, LegacyMarkers>;

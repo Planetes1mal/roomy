@@ -27,6 +27,7 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
     const heading = uid('width');
     const errorId = uid('width-error');
     let settings: SiteSettings | null = null;
+    let pressing = false;
     const figure = h('input', {
         class: 'figure__input num', inputMode: 'numeric', autocomplete: 'off', 'aria-describedby': errorId, 'aria-label': t('typeWidth'),
         onkeydown: (event: KeyboardEvent) => {
@@ -45,7 +46,11 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
     const units = choiceGroup<Unit>('units', 'units__item', { 'aria-label': t('unit') }, unit => edit({ widthEnabled: true, ...switchWidthUnit(settings!, unit) }));
     units.update(null, [{ value: 'px', label: 'px' }, { value: 'percent', label: '%' }]);
     const error = h('p', { class: 'fielderror', id: errorId, role: 'alert', hidden: true });
-    const range = slider(t('widthLabel'), value => edit({ chatWidthSetting: { value, unit: settings!.chatWidthSetting.unit } }));
+    const range = slider(t('widthLabel'), value => {
+        // The slider moves before the field loses the focus. The field must not submit its old text after that.
+        figure.value = String(value);
+        edit({ chatWidthSetting: { value, unit: settings!.chatWidthSetting.unit } });
+    });
     const low = h('span', { class: 'range__end num', 'aria-hidden': 'true' });
     const high = h('span', { class: 'range__end num', 'aria-hidden': 'true' });
     const rangeBox = h('div', { class: 'range' }, low, range, high);
@@ -74,6 +79,8 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
         if (!figure.value || typed < limits.min || typed > limits.max) message = fill(t('outside'), { min: limits.min, max: limits.max });
         else if (typed % limits.step) message = fill(t('rangeInvalid'), { step: limits.step, min: limits.min, max: limits.max });
         if (message) {
+            // The message pushes the shortcuts down, so a press on one of them finishes first.
+            if (pressing) return;
             error.textContent = message;
             error.hidden = false;
             figure.setAttribute('aria-invalid', 'true');
@@ -81,6 +88,22 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
         }
         edit({ widthEnabled: true, chatWidthSetting: { unit, value: typed } });
     }
+    figure.addEventListener('focus', () => {
+        const until = new AbortController();
+        const options = { capture: true, signal: until.signal };
+        const release = () => requestAnimationFrame(() => {
+            pressing = false;
+            if (document.activeElement === figure) return;
+            until.abort();
+            if (figure.isConnected && !figureBox.hidden) submit();
+        });
+        document.addEventListener('pointerdown', () => { pressing = true; }, options);
+        document.addEventListener('pointerup', release, options);
+        document.addEventListener('pointercancel', release, options);
+        // On macOS the native menu keeps the pointerup.
+        document.addEventListener('contextmenu', release, options);
+        figure.addEventListener('blur', () => { if (!pressing) until.abort(); }, options);
+    });
 
     const el = h('section', { class: 'card', 'aria-labelledby': heading, 'data-control': 'width', 'data-morph': 'card' },
         h('div', { class: 'card__head' }, h('h2', { id: heading }, t('widthLabel')),

@@ -57,6 +57,7 @@ export function choiceGroup<T>(className: string, itemClass: string, label: Reco
     const el = h('div', { role: 'radiogroup', class: className, ...label });
     const mark = h('span', { class: 'choice__mark', 'aria-hidden': 'true' });
     let values: T[] = [];
+    let built = '';
     let shown: T | null = null;
     const buttons = () => [...el.children] as HTMLButtonElement[];
     const pick = (index: number) => {
@@ -77,7 +78,9 @@ export function choiceGroup<T>(className: string, itemClass: string, label: Reco
         el,
         update(selected, choices) {
             const from = selected !== shown && mark.isConnected ? mark.getBoundingClientRect() : null;
-            if (choices) {
+            const next = choices ? JSON.stringify(choices) : built;
+            if (choices && next !== built) {
+                built = next;
                 values = choices.map(choice => choice.value);
                 el.replaceChildren(...choices.map((choice, index) => h('button', {
                     type: 'button', role: 'radio', class: itemClass, 'aria-label': choice.name, title: choice.title,

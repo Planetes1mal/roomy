@@ -18,6 +18,7 @@ const LIGHT: ReadonlySet<FrameReason> = new Set(['content', 'scroll', 'effect'])
 
 type FramePlan = {
     readonly sweep: boolean;
+    readonly drift: boolean;
     readonly site: { readonly applies: boolean; readonly active: boolean } | null;
     readonly width: WidthPlan | null;
     readonly reading: ReadingPlan;
@@ -71,6 +72,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     let held: Held | null = null;
     let rail: Timeline | null = null;
     let railTurns: readonly Turn[] = [];
+    let railReady = false;
     let retired = false;
     let started = false;
 
@@ -99,6 +101,9 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         value.kind === 'chat' && value.scroll !== null;
     const railWanted = () => siteActive && settings.navigationEnabled === true && chatScroll(surface) && surface.timeline;
 
+    const enoughTurns = () => railTurns.length >= MIN_TURNS ||
+        (railWanted() && chatScroll(surface) && (rail?.known(surface.scroll) ?? 0) >= MIN_TURNS);
+
     function discover(reads: Reads) {
         surface = adapter.discover(reads, ctx);
         discovered = true;
@@ -119,18 +124,18 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         read(batch: Batch, reads: Reads): FramePlan {
             if (!contextValid()) {
                 queueMicrotask(retire);
-                return { sweep: false, site: null, width: null, reading: { kind: 'none' }, paths: new Map(), effects: [] };
+                return { sweep: false, drift: false, site: null, width: null, reading: { kind: 'none' }, paths: new Map(), effects: [] };
             }
             const light = discovered && [...batch.reasons].every(reason => LIGHT.has(reason));
             const siteState = light ? null : discover(reads);
             let nextWidth: WidthPlan | null = null;
-            const hadEnoughTurns = railTurns.length >= MIN_TURNS;
+            const wasReady = railReady;
             if (!light || batch.reasons.has('content')) {
                 railTurns = railWanted() && chatScroll(surface) ? turnsOf(adapter, rules, surface) : [];
             }
-            const enoughTurns = railTurns.length >= MIN_TURNS;
-            if (!light || enoughTurns !== hadEnoughTurns) {
-                nextWidth = planWidth(reads, { surface, settings, siteActive, railWanted: enoughTurns, held, free });
+            railReady = enoughTurns();
+            if (!light || railReady !== wasReady) {
+                nextWidth = planWidth(reads, { surface, settings, siteActive, railWanted: railReady, held, free });
                 width = nextWidth;
             }
             const readingPlan = loaded ? reading.read({ settings, siteActive, widthActive: width?.active ?? false, surface }, reads)
@@ -141,9 +146,13 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
             if (!light && width?.active && settings.userFullWidth && column && rules.userBubble) {
                 for (const bubble of column.querySelectorAll(rules.userBubble)) bubbles.add(bubble);
             }
-            const paths = column && width && bubbles.size ? fullPaths(reads, rules, column, width.columnWidth, bubbles, fresh) : new Map();
+            const columnWidth = width?.columnWidth ?? 0;
+            const measurePaths = () => fullPaths(reads, rules, column!, columnWidth, bubbles, fresh);
+            const paths = !column || !bubbles.size ? new Map()
+                : fresh ? reads.native(measurePaths, chatScroll(surface) ? surface.scroll : null, 'reading') : measurePaths();
             const effects = loaded ? (adapter.effects ?? []).map(effect => effect.read(ctx, reads)) : [];
-            return { sweep: loaded && sweepPending && !swept, site: siteState, width: nextWidth, reading: readingPlan, paths, effects };
+            return { sweep: loaded && sweepPending && !swept, drift: batch.reasons.has('drift'), site: siteState, width: nextWidth,
+                reading: readingPlan, paths, effects };
         },
         write(plan: FramePlan, writes: Writes) {
             const root = document.documentElement;
@@ -163,6 +172,7 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
                 scheduler.observeSize(plan.width.observe);
             }
             reading.write(plan.reading, writes);
+            if (plan.drift) for (const group of ['readingRoot', 'reading']) writes.refresh(group);
             if (plan.paths.size) writes.attributes('reading', plan.paths, 'keep');
             (adapter.effects ?? []).forEach((effect, index) => {
                 if (index < plan.effects.length) effect.write(plan.effects[index], writes, ctx);
@@ -189,6 +199,8 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
                 scrollInset: insets.scrollInset, container: surface.container, contentRight: contentRight(reads, rules, surface.column),
                 lead: surface.lead, historyPage: surface.historyPage },
             reads);
+            // The width was planned from the rows known before this read.
+            if (enoughTurns() !== railReady) scheduler.request('content');
             return { rail: { kind: 'paint' }, effects };
         },
         write(plan: { rail: RailPlan; effects: readonly unknown[] }, writes: Writes) {

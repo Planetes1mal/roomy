@@ -363,6 +363,13 @@
                 const container = host.getBoundingClientRect();
                 const composer = host.querySelector('input-area-v2').getBoundingClientRect();
                 result.insets = [composer.left - container.left, container.right - composer.right];
+                window.deliver({action:'updateUserFullWidth',enabled:true}, {}, () => {});
+                document.body.insertAdjacentHTML('beforeend', ['rtl', 'ltr'].map(dir =>
+                    '<div class="conversation-container" dir="' + dir + '"><user-query><div class="user-query-container"><user-query-content>' +
+                    '<div class="user-query-bubble-with-background"><p dir="auto"><span>&#1513;&#1500;&#1493;&#1501;</span></p></div>' +
+                    '</user-query-content></div></user-query></div>').join(''));
+                result.rtlInsets = [...document.querySelectorAll('.conversation-container')].map(row =>
+                    row.getBoundingClientRect().right - row.querySelector('span').getBoundingClientRect().right);
                 output.textContent = JSON.stringify(result);
                 document.body.append(output);
             });
@@ -371,10 +378,12 @@
     if (startup.error) throw startup.error;
     const startupReport = startup.stdout.match(/<pre id="results">([^<]+)<\/pre>/);
     assert(startupReport, `No Gemini startup report (${startup.status})`);
-    const {insets, ...startupSizes} = JSON.parse(startupReport[1]);
+    const {insets, rtlInsets, ...startupSizes} = JSON.parse(startupReport[1]);
     assert.deepStrictEqual(insets, [28, 28], 'the 100% new-chat composer stays inside both Gemini insets');
     assert.deepStrictEqual(startupSizes, {font:28, composer:1200, wrapped:1200, shared:1200},
         'Gemini scales the initial reply and widens late composers and shared turns without opening the popup');
+    assert.deepStrictEqual(rtlInsets, [0, 0],
+        'a full-width right-to-left question starts at the right edge on a right-to-left page and on a left-to-right page');
 
     fs.writeFileSync(file, html);
     let result = runChrome('profile');
