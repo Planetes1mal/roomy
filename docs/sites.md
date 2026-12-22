@@ -58,7 +58,7 @@ The adapter's `status` function returns a shorter status. It reports the Timelin
 
 **Watch.** The adapter watches for the chat pane, scrollport, composer dock, prompt input, user queries and model responses. In the older layout it watches for conversation containers, `share-turn-viewer`, `user-query`, `input-container`, `.input-area-container`, `input-area-v2`, upload cards, file drop areas and `single-image`. The watched classes include `xap-drag-in-progress`. The watched events are `dragenter`, `dragover`, `drop` (handled 200 ms later), and `load` on the images in `single-image`. The timing is `frame`.
 
-Latest live check: 2026-12-16.
+Latest live check: 2026-12-21.
 
 ## ChatGPT
 
@@ -97,7 +97,7 @@ With **My messages use the full width** on, the bubble's wrapper (`.message-bubb
 
 **Watch.** The watched attributes are `data-thread-user-message-navigation-content`, `data-pip-obstacle`, `data-composer-placement`, `data-app-action-timeline-scroll`, `data-chatgpt-composer`, and `data-composer-overlay-floating-ui`. The timing is `frame`.
 
-Latest live check: 2026-12-16.
+Latest live check: 2026-12-21.
 
 ## Claude
 
@@ -129,7 +129,7 @@ On a shared conversation the owner is the transcript's wrapper. `claude.css` set
 
 **Watch.** The watched attributes are `data-testid`, `data-is-streaming`, `data-chat-hidden`, `data-turn-key`, `data-autoscroll-container`, `data-chat-input-container`, and `data-chorus-card-slot`. The timing is `frame`.
 
-Latest live check: 2026-12-16.
+Latest live check: 2026-12-21.
 
 ## DeepSeek
 
@@ -161,7 +161,7 @@ Most class names on DeepSeek are build hashes. The adapter relies on the `ds-*` 
 
 **Watch.** The markers are the list parts, `.ds-message`, and `textarea`. The timing is `frame`.
 
-Latest live check: 2026-12-16.
+Latest live check: 2026-12-21.
 
 ## Google AI Mode
 
@@ -193,7 +193,7 @@ Google's class names are short build names, such as `.y4VEUd` for the follow-up 
 
 Other layouts keep their native width, including narrow windows where the composer spans both the answer and the sources.
 
-The `motion` effect does the layout. It writes variables on the shared ancestor `.e9EfHf`, which drives three grids with one inherited length: the main grid, the follow-up dock, and the grid of search tabs above the main element (`.DZ13He.YNk70c > .P3mIxe`). `googleaimode.css` builds the column tracks from these variables. The question bubble (`.ilZyRc[data-rfsp]`) gets the same width and keeps its native wrapping. The effect measures the visible right edge of Google's history panel and collapsed sidebar, because the grid can start behind either one. It centers the answer and the sources in the free area and allows for the outer inset of the follow-up box. While the sidebar moves, the effect follows its transform on every frame and caps each intermediate answer width to the space left beside the sources.
+The `motion` effect does the layout. It writes variables on the shared ancestor `.e9EfHf`, which drives three grids with one inherited length: the main grid, the follow-up dock, and the grid of search tabs above the main element (`.DZ13He.YNk70c > .P3mIxe`). `googleaimode.css` builds the column tracks from these variables. The question bubble (`.ilZyRc[data-rfsp]`) gets the same width and keeps its native wrapping. The effect measures the visible inner edge of Google's history panel and collapsed sidebar, which is the left edge on a right-to-left page, because the grid can start behind either one. It centers the answer and the sources in the free area and allows for the outer inset of the follow-up box. While the sidebar moves, the effect follows its transform on every frame and caps each intermediate answer width to the space left beside the sources.
 
 The first wide layout appears without motion. Later width changes run a 350 ms CSS spring on `--wg-aim-answer` and `--wg-aim-bias`. Under reduced motion there is no transition. When width turns off, the effect first returns the grid to its native width and gutters (`data-wg-aim-motion="returning"`). It removes its markers after the transition ends.
 
@@ -201,7 +201,7 @@ The first wide layout appears without motion. Later width changes run a 350 ms C
 
 **Watch.** The markers are the grid, turns, answers, the composer, the dock, the editor, the question bubble, the search tabs, and the sidebar. The watched attributes are `data-artifact-opened`, `data-mlbl`, and `aria-hidden`. The timing is `beforePaint`, so a layout change applies in the mutation callback. During a View Transition the layout therefore does not wait for an animation frame.
 
-Latest live check: 2026-12-16.
+Latest live check: 2026-12-21.
 
 ## Gemini Notebook
 
@@ -231,7 +231,7 @@ Latest live check: 2026-12-16.
 
 **Watch.** The markers are the notebook, the chat panel and its parts, the omnibar, `query-box`, and `.from-user-container`. The timing is `beforePaint`. At the breakpoint between the columns layout and the tabs layout, Gemini Notebook replaces the chat pane, and Roomy applies the settings to the new pane before it paints.
 
-Latest live check: 2026-12-16.
+Latest live check: 2026-12-21.
 
 ## Grok
 
@@ -253,7 +253,7 @@ Latest live check: 2026-12-16.
 - `home` when the composer is visible without a transcript and without a message.
 - `unknown` when the composer is visible without a transcript but a message is visible, or when the composer has no ancestor with a pixel `max-width`.
 
-**Width.** The adapter walks up from the composer to `[role="main"]` and collects every ancestor whose computed `max-width` is in pixels, measured with Roomy's width removed. In a conversation the transcript and these ancestors are `variable` owners. The ancestors of the follow-up suggestions (`[data-slot="follow-up-suggestions"]`) join them, so the suggestions line up with the composer. `grok.css` sets `--wg-grok-lane` to the requested width, capped at the available width minus 82 px and the Timeline gutter, plus 34 px. Each response row and each other owner gets that width and is centered. On the new-chat page the composer's ancestors are `width` owners and are centered.
+**Width.** The adapter walks up from the composer to `[role="main"]` and collects every ancestor whose computed `max-width` is in pixels, measured with Roomy's width removed. In a conversation the transcript and these ancestors are `variable` owners. The ancestors of the follow-up suggestions (`[data-slot="follow-up-suggestions"]`) join them, so the suggestions line up with the composer. `grok.css` sets `--wg-grok-lane` to the requested width, capped at the available width minus 82 px and the Timeline gutter, plus 34 px. Each response row and each other owner gets that width and is centered. On the new-chat page the composer's ancestors are `width` owners and are centered, with at least 24 px on each side of the pane.
 
 **Text size and spacing.** Answers are `[data-response-markdown]` inside `[data-testid="assistant-message"]`. User messages are `[data-testid="user-message"]`. Turn headings (`[id^="turn-heading-"]`) and message actions are excluded. Full-width user messages stop at their response (`[id^="response-"]`).
 
@@ -261,4 +261,4 @@ Latest live check: 2026-12-16.
 
 **Watch.** The watched attributes are `data-testid`, `data-transcript-renderer`, and `data-composer-surface`. The timing is `frame`.
 
-Latest live check: 2026-12-16.
+Latest live check: 2026-12-21.
