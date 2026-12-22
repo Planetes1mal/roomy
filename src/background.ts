@@ -249,8 +249,9 @@ async function onInstalled(details: Partial<chrome.runtime.InstalledDetails> = {
     await Promise.all([onStart(), startIntro(details), details.reason === 'update' ? removeStaleKeys() : null]);
 }
 
-async function onPermissionsChanged() {
-    await Promise.all([reconcileAll(optional()), refreshIntro()]);
+async function onPermissionsChanged(change: chrome.permissions.Permissions = {}) {
+    const restored = SITES.filter(site => site.access === 'required' && site.matches.some(match => change.origins?.includes(match)));
+    await Promise.all([reconcileAll([...restored, ...optional()]), refreshIntro()]);
 }
 
 chrome.runtime.onStartup.addListener(onStart);

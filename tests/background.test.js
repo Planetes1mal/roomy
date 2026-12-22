@@ -334,6 +334,9 @@ async function checkReconcile() {
         await listeners.onRemoved();
         assert.ok(!registered.some(script => script.id === expected.id), `${site.id} revoke unregisters it`);
     }
+    calls.length = 0;
+    await listeners.onAdded({ origins: plain(registry.get('gemini').matches) });
+    assert.deepStrictEqual(typesFor(1), ['check'], 'Gemini access that comes back reaches the open Gemini tabs');
     granted.chatgpt = true;
     await listeners.onAdded();
     assert.strictEqual(registered.length, 1);
