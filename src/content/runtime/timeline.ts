@@ -237,17 +237,21 @@ export function createTimeline(options: TimelineOptions) {
         const height = reads.scrollHeight(root);
         const grown = measured ? height - measured.height : 0;
         let pivot: number | null = null;
+        let added = Infinity;
         for (const entry of entries) {
             if (!entry.element || !entry.element.isConnected) continue;
             const offset = reads.rect(entry.element).top - rootTop + scrolled;
             if (entry.offset !== null) pivot = Math.min(pivot ?? Infinity, entry.offset);
+            else added = Math.min(added, offset);
             entry.offset = offset;
         }
         // Mounted rows are the ones that change height, so rows on the far side of them move by the whole growth.
+        // When every mounted row is new, the page may have loaded them above the rows that started there before.
         const side = scrollRange(reads, root)[0] < 0 ? -1 : 1;
+        pivot ??= side > 0 ? Math.min(scrolled - grown, added - 3) : scrolled + grown;
         for (const entry of entries) {
             if (entry.element || entry.offset === null) continue;
-            if ((entry.offset - (pivot ?? scrolled - grown * side)) * side > 0) entry.offset += grown * side;
+            if ((entry.offset - pivot) * side > 0) entry.offset += grown * side;
         }
         measured = { height, width: reads.clientWidth(root) };
     }
@@ -298,8 +302,10 @@ export function createTimeline(options: TimelineOptions) {
         let known = entries;
         const origin = reads.scrollTop(root) - reads.rect(root).top;
         const lastKnown = current.findLastIndex(entry => previous.has(entry.id));
+        // Earlier messages also start where a known row started, but they make the page taller.
+        const loaded = lastKnown < 0 && measured !== null && reads.scrollHeight(root) > measured.height;
         current.forEach((entry, index) => {
-            if (index > lastKnown && !previous.has(entry.id)) {
+            if (!loaded && index > lastKnown && !previous.has(entry.id)) {
                 // Nothing above an edited question changes, so the new row starts where the replaced one started.
                 const top = reads.rect(entry.element!).top + origin;
                 const cut = known.findIndex(item => !places.has(item.id) && item.offset !== null && Math.abs(item.offset - top) <= 2);

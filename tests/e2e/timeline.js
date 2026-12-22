@@ -225,17 +225,27 @@
         });
 
         await check('hover intent: a quick pass does not open, a 90 ms rest opens', async () => {
-            await view.evaluate(`window.stateChanges = 0; new MutationObserver(r => { window.stateChanges += r.length; })
-                .observe(document.querySelector('.wg-nav'), { attributes: true, attributeFilter: ['data-state'] })`);
+            // The page clock times every step: on a busy computer a mouse command alone can take longer than 90 ms.
+            await view.evaluate(`(() => {
+                const nav = document.querySelector('.wg-nav');
+                window.at = {};
+                for (const type of ['pointerenter', 'pointerleave']) nav.addEventListener(type, () => { at[type] = performance.now(); });
+                new MutationObserver(() => { at[nav.dataset.state] = performance.now(); }).observe(nav, { attributes: true, attributeFilter: ['data-state'] });
+            })()`);
+            const passed = await view.evaluate(`(async () => {
+                const nav = document.querySelector('.wg-nav');
+                nav.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
+                await new Promise(r => setTimeout(r, 40));
+                nav.dispatchEvent(new PointerEvent('pointerleave', { pointerType: 'mouse' }));
+                await new Promise(r => setTimeout(r, 300));
+                return [nav.dataset.state, 'open' in at];
+            })()`);
+            assert.deepStrictEqual(passed, ['closed', false], 'a pointer crossing the rail leaves it closed');
             const point = await view.tick(4);
-            await Promise.all([view.mouse('mouseMoved', point.x - 60, point.y), view.mouse('mouseMoved', point.x, point.y),
-                view.mouse('mouseMoved', point.x + 40, point.y)]);
-            await sleep(300);
-            assert.deepStrictEqual([await view.state(), await view.evaluate('window.stateChanges')], ['closed', 0], 'a pointer crossing the rail leaves it closed');
             await view.mouse('mouseMoved', point.x, point.y);
-            const early = await view.state();
-            await sleep(250);
-            assert.deepStrictEqual([early, await view.state()], ['closed', 'open'], 'opens only after the pointer rests');
+            await view.ready(`document.querySelector('.wg-nav').dataset.state === 'open'`, 'a resting pointer opens the panel');
+            const rest = await view.evaluate('at.open - at.pointerenter');
+            assert(rest >= 89, `opens only after the pointer rests: ${rest} ms`);
             await view.capture('timeline-open-light', false);
         });
 
@@ -256,10 +266,9 @@
             await sleep(400);
             assert.strictEqual(await view.state(), 'open', 'still open over the panel');
             await view.mouse('mouseMoved', point.x - 600, point.y);
-            await sleep(120);
-            const during = await view.state();
-            await sleep(400);
-            assert.deepStrictEqual([during, await view.state()], ['open', 'closed'], 'closes 260 ms after the pointer leaves');
+            await view.ready(`document.querySelector('.wg-nav').dataset.state === 'closed'`, 'the panel closes after the pointer leaves');
+            const delay = await view.evaluate('at.closed - at.pointerleave');
+            assert(delay >= 259, `closes 260 ms after the pointer leaves: ${delay} ms`);
         });
 
         await check('click jumps to the question and marks it current', async () => {
@@ -440,11 +449,6 @@
             await slide.close();
         });
 
-    });
-
-    await withChrome({ screenshots }, async chrome => {
-        const { open, send } = chrome;
-        const tab = tabs(chrome);
         await check('a long answer that unmounts every question keeps the rows and the gutter', async () => {
             const long = await tab('long-answer', page(0, { setup: `mountList(chatItems(6, 'q', i => i === 3 ? 6000 : 500), 300);` }), { width: 1000 });
             const out = await long.evaluate(`(async () => {
@@ -528,7 +532,11 @@
             assert.deepStrictEqual(numbers, [...numbers].sort((a, b) => a - b), 'the questions keep their order');
             assert(out.mounted.includes('q0') && out.rows[0] === 'q0', `a click on the first question reaches it: ${JSON.stringify(out)}`);
         });
+    });
 
+    await withChrome({ screenshots }, async chrome => {
+        const { open, send } = chrome;
+        const tab = tabs(chrome);
         await check('earlier messages that load above keep every known question', async () => {
             // Every answer has the same height, so a loaded question starts exactly where a known one started before.
             const view = await tab('history-above', page(0, { setup: `
@@ -539,27 +547,39 @@
                     for (const item of items) mountList.sizes.set(item, item.height);
                     mountList(items, 400);
                 };
-                load(12, 'q');
+                load(8, 'q');
                 document.querySelector('.scroll').scrollTop = 1e7;` }));
             const listed = await view.evaluate(`(async () => {
                 const scroll = document.querySelector('.scroll');
                 const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+                const rest = ms => new Promise(r => setTimeout(r, ms));
+                const count = () => Number(document.querySelector('.wg-nav-row').getAttribute('aria-setsize'));
                 const listed = [];
-                await frame();
-                await frame();
-                while (listed.length < 5) {
-                    scroll.scrollTop -= 500;
-                    await frame();
-                    if (scroll.scrollTop > 50) continue;
+                await rest(100);
+                // The page keeps its place after a load: at once, only after it mounted the first messages, or not at all.
+                for (const place of ['at once', 'late', 'never']) {
+                    while (scroll.scrollTop > 50) {
+                        scroll.scrollTop -= 500;
+                        await frame();
+                    }
+                    await rest(200);
                     const { scrollHeight, scrollTop } = scroll;
                     load(5, 'h' + listed.length + '-');
-                    scroll.scrollTop = scrollTop + scroll.scrollHeight - scrollHeight;
-                    listed.push(Number(document.querySelector('.wg-nav-row').getAttribute('aria-setsize')));
+                    const render = scroll.onscroll;
+                    if (place === 'late') scroll.onscroll = null;
+                    if (place !== 'never') scroll.scrollTop = scrollTop + scroll.scrollHeight - scrollHeight;
+                    const before = count();
+                    await rest(200);
+                    scroll.onscroll = render;
+                    render();
+                    listed.push([place, before, count() >= before]);
+                    if (place === 'never') scroll.scrollTop = scroll.scrollHeight - scrollHeight;
+                    await rest(100);
                 }
                 return listed;
             })()`);
             await view.close();
-            assert.deepStrictEqual(listed, [12, 17, 22, 27, 32], 'questions listed just before each load is read');
+            assert.deepStrictEqual(listed, [['at once', 8, true], ['late', 13, true], ['never', 18, true]], `questions listed before each load, and kept after it: ${JSON.stringify(listed)}`);
         });
 
         await check('a dropped row passes the keyboard focus to the current one', async () => {
