@@ -310,6 +310,60 @@
 
             popup = await open('popup/popup.html');
             await popup.ready('true');
+            await popup.evaluate(FAKE);
+            for (const [typed, choice, stored] of [['1300', '0', [true, 800]], ['1300', 'original', [false, 1300]], ['50', '2', [true, 1200]], ['50', 'original', [false, 1000]]]) {
+                await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
+                await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+                await popup.click('.figure__input');
+                await popup.selectAll();
+                await popup.type(typed);
+                await popup.click(`[data-control="width"] .chip[data-value="${choice}"]`);
+                await popup.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))).then(flush)');
+                assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get({ widthEnabled: true, chatWidthSetting: { value: 1000 } }).then(s => ({
+                    stored: [s.widthEnabled, s.chatWidthSetting.value],
+                    checked: document.querySelector('[data-control="width"] .chip[aria-checked="true"]')?.dataset.value,
+                    error: !document.querySelector('[data-control="width"] .fielderror').hidden
+                }))`), { stored, checked: choice, error: false }, `typing ${typed} and then clicking the ${choice} choice applies the click and shows no error`);
+            }
+            const widthError = `[document.querySelector('.figure__input').value, !document.querySelector('[data-control="width"] .fielderror').hidden]`;
+            const typeInvalid = async key => {
+                await popup.selectAll();
+                await popup.type('99999');
+                await popup.key(...key);
+            };
+            await popup.click('[data-control="width"] .chip[data-value="2"]');
+            await popup.click('[data-control="width"] .chip[data-value="3"]');
+            await popup.click('.figure__input');
+            await typeInvalid(['Tab', 9]);
+            assert.deepStrictEqual(await popup.evaluate(widthError), ['99999', true], 'an invalid width shows its error');
+            await popup.evaluate('flush().then(() => new Promise(resolve => setTimeout(resolve, 150)))');
+            assert.deepStrictEqual(await popup.evaluate(widthError), ['99999', true], 'a save that finishes later keeps the error and the typed width');
+            // The native menu of a right click keeps the release, so the page never sees a pointerup.
+            await popup.click('.figure__input');
+            await popup.evaluate(`(async () => {
+                const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                await frames();
+                for (const type of ['pointerdown', 'contextmenu']) document.querySelector('.figure__input').dispatchEvent(new PointerEvent(type, { bubbles: true, button: 2 }));
+                await frames();
+            })()`);
+            await typeInvalid(['Enter', 13]);
+            await popup.ready(widthError + '[1]', 'an invalid width after a right click shows its error');
+            for (const typed of ['1500', '99999']) {
+                await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
+                await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+                await popup.click('.figure__input');
+                await popup.selectAll();
+                await popup.type(typed);
+                await popup.click('[data-control="width"] .slider');
+                await popup.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))).then(flush)');
+                assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get('chatWidthSetting').then(s => [s.chatWidthSetting.value, ...${widthError}])`),
+                    [1350, '1350', false], `typing ${typed} and then clicking the slider applies the slider`);
+            }
+            await popup.close();
+            console.log('PASS: a choice clicked right after typing a width wins over the typed width; an invalid width keeps its error');
+
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
             await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en', messageSpacingCustom: true, messageLineHeight: 1.2 }))`);
             await popup.evaluate(FAKE);
             await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
@@ -380,8 +434,22 @@
             assert.deepStrictEqual([recovery.recovered, recovery.restores, recovery.failed], ['ready', 1, 'pageOutdated'],
                 'a missing receiver is restored without reloading; a failed restore asks for a reload');
             assert(recovery.text.startsWith(en('layoutUnavailable')));
+            await popup.evaluate(`window.loaded = false; fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL},
+                reply: () => window.loaded ? (${healthy('gemini')})() : { site: 'gemini', protocolVersion: 1 } })`);
+            assert.strictEqual((await popup.evaluate(VIEW)).view, 'pageOutdated');
+            await popup.evaluate(`window.loaded = true; document.querySelector('[data-control="width"] .slider').focus()`);
+            await popup.key('ArrowRight', 39);
+            await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`, 'saving checks again a page that finished loading');
+
+            await popup.evaluate(`window.save = chrome.storage.sync.set; chrome.storage.sync.set = async () => { throw Error('Quota exceeded'); }`);
+            await popup.click('input.switch[data-control="siteEnabled"]');
+            await popup.ready(`document.querySelector('#body').innerText.includes(${JSON.stringify(en('saveFailed'))})`, 'a site switch that could not be saved says so');
+            await popup.evaluate('chrome.storage.sync.set = window.save');
+            await popup.click('input.switch[data-control="siteEnabled"]');
+            await popup.ready(`!document.querySelector('#body').innerText.includes(${JSON.stringify(en('saveFailed'))})`, 'the next successful save clears the failure');
+            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
             await popup.close();
-            console.log('PASS: outdated page reload, unknown layout, receiver recovery');
+            console.log('PASS: outdated page reload, unknown layout, receiver recovery, failed site switch');
 
             popup = await open('popup/popup.html');
             await popup.ready('true');
@@ -407,6 +475,21 @@
             await loadingTab.close();
             await popup.close();
             console.log('PASS: loading, native page, and late conversation update the open popup');
+
+            popup = await open('popup/popup.html');
+            await popup.ready('true');
+            await popup.evaluate(FAKE);
+            for (const [stored, control, action] of [[{ widthEnabled: false }, '[data-control="width"] .chip[data-value="2"]', 'the first width edit'],
+                [{ geminiEnabled: false }, 'input.switch[data-control="siteEnabled"]', 'turning the site on']]) {
+                await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set(${JSON.stringify({ uiLanguage: 'en', ...stored })}))`);
+                await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: async () => ({ ...(${healthy('gemini')})(),
+                    ...await chrome.storage.sync.get({ widthEnabled: true }), status: 'unsupported' }) })`);
+                await popup.click(control);
+                await popup.ready(`document.querySelector('#body .notice span')?.firstChild.textContent === ${JSON.stringify(en('layoutUnknown').replace('{site}', 'Gemini'))}`,
+                    `the open popup shows the layout notice after ${action}`);
+            }
+            await popup.close();
+            console.log('PASS: the layout notice appears after the first edit and after turning the site on');
 
             popup = await open('popup/popup.html');
             await popup.ready('true');
@@ -618,6 +701,7 @@
             await settings.click('[data-action="restore"]');
             await settings.ready(`document.querySelector('[data-action="undo"]')`);
             assert.strictEqual(await settings.evaluate(`document.querySelector('[data-key="to-px"]').value`), '2000');
+            await settings.evaluate('flush()');
             await settings.click('[data-action="undo"]');
             await settings.evaluate('flush()');
             assert.deepStrictEqual(await settings.evaluate(`chrome.storage.sync.get('chatgptWidthSettings').then(s => [s.chatgptWidthSettings.widthMax, s.chatgptWidthSettings.presetsByUnit.px[0].name, s.chatgptWidthSettings.chatWidthSetting.value])`),
@@ -655,6 +739,104 @@
             assert.strictEqual(await settings.evaluate(`document.querySelector('.report__actions a').href`), 'https://github.com/Planetes1mal/roomy/issues/new/choose');
             await settings.close();
             console.log('PASS: settings banner and grant, site rows by capability, shortcut validation, restore and undo, deep link, language, report');
+
+        });
+
+        await withChrome({ extension, screenshots }, async ({ open }) => {
+            let settings = await open('options/options.html#gemini', { width: 1280, height: 800 });
+            await settings.ready('document.querySelector(".settings__panel")');
+            const reset = stored => settings.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set(${JSON.stringify({ uiLanguage: 'en', ...stored })})).then(initialize)`);
+            const shortcut = i => `[data-key="shortcut-px-${i}"]`;
+            const typeShortcut = async (i, text) => {
+                await settings.click(shortcut(i));
+                await settings.selectAll();
+                await settings.type(text);
+            };
+            await reset({});
+            for (const [i, text, [name, code, modifiers], focus] of [[0, '850', ['Tab', 9], 1], [1, '1050', ['Tab', 9, 8], 0], [1, '1100', ['Enter', 13], 1],
+                [2, '9999', ['Tab', 9], 3], [2, '9999', ['Enter', 13], 2]]) {
+                await typeShortcut(i, text);
+                await settings.key(name, code, modifiers);
+                await settings.evaluate('flush()');
+                assert.strictEqual(await settings.evaluate('document.activeElement.dataset.key'), `shortcut-px-${focus}`,
+                    `${modifiers ? 'Shift+' : ''}${name} after typing ${text} in shortcut ${i + 1} leaves the focus on shortcut ${focus + 1}`);
+            }
+
+            // The native menu of a right click keeps the release, so the page never sees a pointerup.
+            await reset({});
+            await settings.click(shortcut(0));
+            await settings.evaluate(`for (const type of ['pointerdown', 'contextmenu'])
+                document.querySelector('${shortcut(0)}').dispatchEvent(new PointerEvent(type, { bubbles: true, button: 2, pointerId: 1, isPrimary: true }))`);
+            for (const text of ['850', '900']) {
+                await settings.selectAll();
+                await settings.type(text);
+                await settings.key('Enter', 13);
+                await settings.evaluate('flush()');
+                assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('presetsByUnit').then(s => s.presetsByUnit.px[0].value)`), Number(text),
+                    `${text} typed after a right click is saved`);
+            }
+
+            await reset({ widthMax: 1500, chatWidthSetting: { value: 1000, unit: 'px' } });
+            await settings.click('[data-action="restore"]');
+            await settings.evaluate('flush()');
+            await settings.evaluate(`chrome.storage.sync.set({ chatWidthSetting: { value: 1200, unit: 'px' } })`);
+            await settings.ready(`document.querySelector('.panel__popup .tag').textContent === ${JSON.stringify(`${en('widthLabel')} 1200 px`)}`);
+            await settings.click('[data-action="undo"]');
+            await settings.evaluate('flush()');
+            assert.deepStrictEqual(await settings.evaluate(`chrome.storage.sync.get(['widthMax', 'chatWidthSetting']).then(s => [s.widthMax, s.chatWidthSetting.value])`),
+                [1500, 1200], 'Undo brings back the slider range and keeps a width chosen elsewhere after the restore');
+            await settings.ready(`document.getElementById('announce').textContent === ${JSON.stringify(en('saved'))}`);
+
+            await reset({});
+            await settings.evaluate(`(() => {
+                window.said = [];
+                new MutationObserver(() => { const text = document.getElementById('announce').textContent; if (text) said.push(text); })
+                    .observe(document.getElementById('announce'), { childList: true });
+                chrome.storage.sync.set = async () => { throw Error('Quota exceeded'); };
+            })()`);
+            const failedSave = value => settings.evaluate(`({ said: said.splice(0), notice: document.querySelector('.settings__panel .notice[data-kind="problem"]')?.textContent ?? null,
+                status: document.querySelector('#widths .inline-status')?.textContent ?? '', value: ${value} })`);
+            await typeShortcut(0, '950');
+            await settings.key('Enter', 13);
+            await settings.ready('said.length');
+            assert.deepStrictEqual(await failedSave(`document.querySelector('${shortcut(0)}').value`),
+                { said: [en('saveFailed')], notice: en('saveFailed'), status: '', value: '800' },
+                'a shortcut that could not be saved shows the failure, never says Saved, and returns to its old width');
+            await settings.click('.navitem[data-section="general"]');
+            await settings.click('input[value="dark"]');
+            await settings.ready('said.length', 'a theme that could not be saved is announced');
+            assert.deepStrictEqual(await failedSave(`document.querySelector('input[name="uiTheme"]:checked').value`),
+                { said: [en('saveFailed')], notice: en('saveFailed'), status: '', value: 'auto' }, 'a theme that could not be saved returns to the stored one');
+            await settings.evaluate(`chrome.storage.sync.set = () => new Promise((_, reject) => setTimeout(() => reject(Error('Quota exceeded')), 100))`);
+            for (const theme of ['light', 'dark']) await settings.click(`input[value="${theme}"]`);
+            await settings.ready('said.length === 2', 'both failures are announced');
+            assert.strictEqual(await settings.evaluate(`document.querySelector('input[name="uiTheme"]:checked').value`), 'auto',
+                'two themes that could not be saved return to the stored one');
+            await settings.close();
+
+            settings = await open('options/options.html#gemini', { width: 1280, height: 720 });
+            await settings.ready('document.querySelector(".settings__panel")');
+            await settings.evaluate(`(() => {
+                const set = chrome.storage.sync.set.bind(chrome.storage.sync);
+                chrome.storage.sync.set = items => new Promise(resolve => { window.release = resolve; }).then(() => set(items));
+            })()`);
+            await typeShortcut(0, '950');
+            await settings.click('.navitem[data-section="chatgpt"]');
+            await settings.evaluate('release()');
+            await settings.ready(`document.getElementById('announce').textContent === ${JSON.stringify(en('saved'))}`, 'the slow save finishes');
+            assert.strictEqual(await settings.evaluate(`document.querySelector('#widths .inline-status').textContent`), '', 'a slow save shows no status on another site');
+            await settings.close();
+
+            settings = await open('options/options.html#gemini/widths', { width: 1280, height: 720 });
+            await settings.ready('document.querySelector(".settings__panel")');
+            await settings.evaluate(`chrome.storage.sync.set = async () => { throw Error('Quota exceeded'); }`);
+            await typeShortcut(0, '900');
+            await settings.key('Enter', 13);
+            await settings.ready(`(() => { const notice = document.querySelector('.settings__panel .notice[data-kind="problem"]')?.getBoundingClientRect();
+                return notice && notice.top >= 0 && notice.bottom <= innerHeight; })()`, 'the failure is visible beside the width fields');
+            await settings.capture('settings-save-failed', false);
+            await settings.close();
+            console.log('PASS: settings keyboard focus, undo after a later width, failed saves');
 
             const sections = [['chatgpt', '#chatgpt'], ['gemini', '#gemini'], ['needsAccess', '#deepseek'], ['general', '#general'], ['diagnostics', '#diagnostics']];
             for (const locale of ['en', 'zh_CN']) {

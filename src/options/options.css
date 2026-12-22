@@ -32,6 +32,7 @@ html, body { block-size: 100%; }
 .panel__text { color: var(--color-ink-2); max-inline-size: 65ch; }
 .panel__groups { display: grid; gap: var(--space-md); }
 .settings__panel > .notice { margin-block-end: var(--space-md); }
+.settings__panel > .notice[data-kind="problem"] { position: sticky; inset-block-start: var(--space-sm); z-index: 1; }
 .group { display: grid; gap: var(--space-sm); margin: 0; padding: var(--space-sm) var(--space-lg); border: 0; border-radius: var(--radius-panel); background: var(--color-panel); box-shadow: var(--panel-shadow); min-inline-size: 0; }
 .group > h2 { padding-block-start: var(--space-xs); }
 .group__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); padding-block-start: var(--space-xs); }

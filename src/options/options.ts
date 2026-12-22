@@ -10,10 +10,10 @@ import { resume, running } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
 import { useTheme } from '../ui/theme.ts';
 import {
-    applyReading, applyWidth, loadGranted, loadSettings, requestAccess, saveDotsTimeline, saveEnabled, saveLanguage, saveNavigation, saveTheme, store
+    applyReading, applyWidth, loadGranted, loadSettings, onSaveFailure, requestAccess, saveDotsTimeline, saveEnabled, saveLanguage, saveNavigation, saveTheme, store
 } from '../ui/store.ts';
 
-type Snapshot = { min: number; max: number; presets: Preset[]; width: WidthSetting };
+type Snapshot = { min: number; max: number; presets: Preset[]; width: WidthSetting; restored?: WidthSetting };
 
 const root = document.getElementById('settings')!;
 const LANGUAGES: { id: UiLanguage; name: string; lang?: string }[] = [
@@ -30,6 +30,7 @@ const state = {
     unit: null as Unit | null,
     denied: false,
     granted: false,
+    failed: false,
     widthStatus: '',
     undo: new Map<string, Snapshot>(),
     errors: new Map<string, string>(),
@@ -47,6 +48,7 @@ const external = () => [icon('external', 13), h('span', { class: 'visually-hidde
 function go(section: Section) {
     state.section = section;
     state.widthStatus = '';
+    state.failed = false;
     state.errors.clear();
     history.replaceState(null, '', sectionHash(section));
     render();
@@ -112,15 +114,15 @@ function rows(page: SitePage): HTMLElement {
     const { site, settings } = page;
     const build: Record<SiteRow, () => HTMLElement> = {
         siteEnabled: () => switchRow('siteEnabled', fill(t('siteOn'), { site: siteName(site) }), t('siteSwitchHint'), settings.siteEnabled,
-            value => void saveEnabled(site, value).then(render)),
+            value => void saveEnabled(site, value).then(saved)),
         timeline: () => switchRow('timeline', t('navigationLabel'), t('timelineHint'), settings.navigationEnabled === true,
-            value => void saveNavigation(site, value).then(render)),
+            value => void saveNavigation(site, value).then(saved)),
         dotsTimeline: () => switchRow('dotsTimeline', t('dotsTimelineLabel'), t('dotsTimelineHint'), settings.dotsTimeline === true,
-            value => void saveDotsTimeline(site, value).then(render)),
+            value => void saveDotsTimeline(site, value).then(saved)),
         userFullWidth: () => switchRow('userFullWidth', t('userFullWidthLabel'), t('userFullWidthHint'), settings.userFullWidth,
-            value => void applyReading(site, { userFullWidth: value })().then(render)),
+            value => void applyReading(site, { userFullWidth: value })().then(saved)),
         codeWrap: () => switchRow('codeWrap', t('codeWrapLabel'), t('codeWrapHint'), settings.codeWrap === true,
-            value => void applyReading(site, { codeWrap: value })().then(render))
+            value => void applyReading(site, { codeWrap: value })().then(saved))
     };
     return h('section', { class: 'group' }, ...page.rows.map(row => build[row]()));
 }
@@ -128,34 +130,50 @@ function rows(page: SitePage): HTMLElement {
 function numberField(key: string, label: string, value: number, limits: Range, onCommit: (value: number) => void): HTMLElement {
     const errorId = uid('error');
     const error = state.errors.get(key);
+    let settled = false;
+    const commit = (next: string | null) => {
+        if (settled) return;
+        const typed = Number(input.value);
+        let message = '';
+        if (!input.value || typed < limits.min || typed > limits.max) message = fill(t('outside'), { min: limits.min, max: limits.max });
+        else if (typed % limits.step) message = fill(t('rangeInvalid'), { step: limits.step, min: limits.min, max: limits.max });
+        settled = Boolean(message) || state.errors.has(key) || typed !== value;
+        focusAfterEdit = settled && fieldPress === null ? [next, key] : [];
+        if (message) {
+            state.errors.set(key, message);
+            render();
+            return;
+        }
+        const had = state.errors.delete(key);
+        if (typed !== value) onCommit(typed);
+        else if (had) render();
+    };
     const input = h('input', {
         class: 'num', inputMode: 'numeric', autocomplete: 'off', value: String(value), 'data-key': key,
         'aria-invalid': error ? 'true' : null, 'aria-describedby': error ? errorId : null,
-        onkeydown: (event: KeyboardEvent) => { if (event.key === 'Enter') input.blur(); },
+        onkeydown: (event: KeyboardEvent) => { if (event.key === 'Enter') commit(key); },
         oninput: () => { input.value = input.value.replace(/[^\d]/g, ''); },
-        onblur: () => {
-            const typed = Number(input.value);
-            let message = '';
-            if (!input.value || typed < limits.min || typed > limits.max) message = fill(t('outside'), { min: limits.min, max: limits.max });
-            else if (typed % limits.step) message = fill(t('rangeInvalid'), { step: limits.step, min: limits.min, max: limits.max });
-            if (message) {
-                state.errors.set(key, message);
-                render();
-                return;
-            }
-            const had = state.errors.delete(key);
-            if (typed !== value) onCommit(typed);
-            else if (had) render();
-        }
+        onblur: (event: FocusEvent) => commit((event.relatedTarget as HTMLElement | null)?.dataset.key ?? null)
     });
     return h('label', { class: 'field' }, h('span', {}, label), input, error && h('small', { id: errorId, class: 'fielderror', role: 'alert' }, error));
 }
 
-function saveWidth(site: string, edit: Stored, status: 'saved' | 'restored') {
-    state.widthStatus = status;
-    void applyWidth(site, edit)().then(render);
+function saved(ok: boolean) {
+    state.failed = !ok;
     render();
-    announce(t(status));
+}
+
+function saveWidth(site: string, edit: Stored, status: 'saved' | 'restored') {
+    state.widthStatus = '';
+    const { section, unit } = state;
+    void applyWidth(site, edit)().then(ok => {
+        if (ok) {
+            if (state.section === section && state.unit === unit) state.widthStatus = status;
+            announce(t(status));
+        }
+        saved(ok);
+    });
+    render();
 }
 
 function widths(site: string, settings: SiteSettings): HTMLElement {
@@ -168,16 +186,20 @@ function widths(site: string, settings: SiteSettings): HTMLElement {
     const restore = () => {
         const defaults = getRangeForUnit(DEFAULTS, unit);
         const presets = getDefaultPresetsForUnit(unit);
-        state.undo.set(undoKey, { min: range.min, max: range.max, presets: settings.presetsByUnit[unit], width: settings.chatWidthSetting });
+        const before: Snapshot = { min: range.min, max: range.max, presets: settings.presetsByUnit[unit], width: settings.chatWidthSetting };
+        state.undo.set(undoKey, before);
         state.errors.clear();
         saveWidth(site, { [fields[0]]: defaults.min, [fields[1]]: defaults.max, presetsByUnit: { ...settings.presetsByUnit, [unit]: presets } }, 'restored');
+        before.restored = store.settings[site]!.chatWidthSetting;
     };
     const undo = () => {
-        const saved = state.undo.get(undoKey);
-        if (!saved) return;
+        const before = state.undo.get(undoKey);
+        if (!before) return;
         state.undo.delete(undoKey);
-        const edit: Stored = { [fields[0]]: saved.min, [fields[1]]: saved.max, presetsByUnit: { ...settings.presetsByUnit, [unit]: saved.presets } };
-        saveWidth(site, saved.width.unit === unit ? { ...edit, chatWidthSetting: saved.width } : edit, 'saved');
+        const edit: Stored = { [fields[0]]: before.min, [fields[1]]: before.max, presetsByUnit: { ...settings.presetsByUnit, [unit]: before.presets } };
+        const current = store.settings[site]!.chatWidthSetting;
+        const untouched = current.unit === before.restored?.unit && current.value === before.restored.value;
+        saveWidth(site, untouched ? { ...edit, chatWidthSetting: before.width } : edit, 'saved');
         root.querySelector<HTMLElement>('[data-key="restore"]')?.focus();
     };
     const edited = (edit: Stored) => {
@@ -238,8 +260,13 @@ function sitePanel(page: SitePage): HTMLElement[] {
 
 function general(): HTMLElement[] {
     const pick = async (language: UiLanguage) => {
-        await saveLanguage(language);
-        await useLanguage(language);
+        const ok = await saveLanguage(language).then(() => true, () => false);
+        if (!ok) {
+            await loadSettings();
+            fail();
+        }
+        state.failed = !ok;
+        if (ok) await useLanguage(language);
         await loadFonts();
         render();
     };
@@ -256,7 +283,11 @@ function general(): HTMLElement[] {
                 ...UI_THEMES.map(theme => {
                     const input = h('input', { type: 'radio', name: 'uiTheme', value: theme, 'data-key': `theme-${theme}`, onchange: () => {
                         useTheme(theme);
-                        void saveTheme(theme);
+                        void saveTheme(theme).then(() => { if (state.failed) saved(true); }, async () => {
+                            await loadSettings();
+                            useTheme(store.uiTheme);
+                            fail();
+                        });
                     } });
                     input.checked = store.uiTheme === theme;
                     return h('label', { class: 'radio' }, input, h('span', {}, t(THEME_NAMES[theme])));
@@ -358,6 +389,7 @@ function diagnostics(): HTMLElement[] {
 
 // A field saves on blur, between pointerdown and click. Keep the pressed control mounted until click.
 let fieldPress: number | null = null;
+let focusAfterEdit: (string | null)[] = [];
 let pendingRender = false;
 root.addEventListener('pointerdown', event => {
     if (event.isPrimary && document.activeElement?.matches('.field input')) fieldPress = event.pointerId;
@@ -369,11 +401,14 @@ function releaseField(event: PointerEvent) {
 }
 window.addEventListener('pointerup', releaseField);
 window.addEventListener('pointercancel', releaseField);
+// On macOS the native menu keeps the pointerup.
+window.addEventListener('contextmenu', releaseField);
 
 export function render() {
     pendingRender = fieldPress !== null;
     if (pendingRender) return;
-    const focused = (document.activeElement as HTMLElement | null)?.dataset.key;
+    const wanted = [(document.activeElement as HTMLElement | null)?.dataset.key, ...focusAfterEdit];
+    focusAfterEdit = [];
     const scroll = root.querySelector('.settings__panel')?.scrollTop ?? 0;
     const section = sectionHash(state.section);
     const switches = section === shownSection
@@ -384,6 +419,7 @@ export function render() {
     const manifest = chrome.runtime.getManifest();
     document.title = t('settingsTitle');
     const panel = h('main', { class: 'settings__panel' },
+        state.failed && h('p', { class: 'notice', 'data-kind': 'problem' }, h('span', {}, t('saveFailed'))),
         ...(view.page ? sitePanel(view.page) : view.section.kind === 'general' ? general() : diagnostics()));
     root.replaceChildren(
         h('header', { class: 'settings__bar' },
@@ -395,7 +431,12 @@ export function render() {
         h('div', { class: 'settings__main' }, nav(view), panel));
     panel.scrollTop = scroll;
     for (const input of root.querySelectorAll<HTMLInputElement>('input.switch[data-key]')) resume(input, switches.get(input.dataset.key) ?? []);
-    if (focused) root.querySelector<HTMLElement>(`[data-key="${focused}"]`)?.focus();
+    for (const key of wanted) {
+        const target = key && root.querySelector<HTMLElement>(`[data-key="${key}"]`);
+        if (!target) continue;
+        target.focus();
+        break;
+    }
     if (state.scrollToWidths) {
         state.scrollToWidths = false;
         root.querySelector('#widths')?.scrollIntoView({ block: 'start' });
@@ -421,6 +462,12 @@ export async function initialize() {
     render();
 }
 
+function fail() {
+    state.failed = true;
+    render();
+    announce(t('saveFailed'));
+}
+onSaveFailure(fail);
 window.addEventListener('hashchange', () => {
     openHash();
     render();
