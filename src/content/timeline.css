@@ -6,7 +6,8 @@
     box-sizing: border-box;
     color: var(--wg-nav-ink, #1f2937);
     font: 400 13px/18px system-ui, sans-serif;
-    text-align: start;
+    direction: ltr;
+    text-align: left;
     -webkit-user-select: none;
     user-select: none;
 }

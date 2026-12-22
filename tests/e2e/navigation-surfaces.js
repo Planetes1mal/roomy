@@ -318,7 +318,7 @@
                     ticks.push(visibleTicks());
                     const fits = q('.wg-nav:not([hidden])') && rect('.wg-nav').left >= rect('#transcript [data-user-message-bubble]').right;
                     second.forEach(el => el.remove());
-                    await wait();
+                    await wait(150);
                     ticks.push(visibleTicks());
                     out.secondTurn.push({ width, ticks, fits, first, restored:rect('#transcript').width });
                 }

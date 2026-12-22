@@ -18,8 +18,10 @@ const LINE_MAX = 200;
 const RELOCATE_MS = 250;
 const RELOCATE_TRIES = 4;
 const SETTLE_MS = 5000;
+const REMOVED_MS = 500;
 const SETTLE_FALLBACK_MS = 1000;
-const CANCEL_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+const SCROLL_CANCELS = ['wheel', 'touchstart'] as const;
+const PAGE_CANCELS = ['keydown', 'pointerdown'] as const;
 const SVG = 'http://www.w3.org/2000/svg';
 const CLIP = 'M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5 5a4.2 4.2 0 0 0 6 6l4.2-4.2';
 
@@ -60,6 +62,7 @@ type Entry = {
     line: string;
     attachments: readonly string[];
     offset: number | null;
+    next: Entry | null;
 };
 type Row = {
     readonly item: HTMLLIElement;
@@ -154,7 +157,9 @@ export function createTimeline(options: TimelineOptions) {
     let measured: { height: number; width: number } | null = null;
     let pending: Pending | null = null;
     let settle: Settle | null = null;
+    let ending: { readonly last: Entry; readonly at: number; readonly timer: ReturnType<typeof setTimeout> } | null = null;
     let path = location.pathname;
+    let departing: { readonly ids: ReadonlySet<unknown>; readonly height: number } | null = null;
     let scrollRoot: Element | null = null;
     let scrollInset = 0;
     let lead: Element | null = null;
@@ -163,6 +168,7 @@ export function createTimeline(options: TimelineOptions) {
     let theme: HostTheme | null = null;
     let themeSource: Element | null = null;
     let geometry: Geometry | null = null;
+    let paintedView = 0;
     let shown = false;
     let following = false;
     let olderShown = false;
@@ -178,6 +184,7 @@ export function createTimeline(options: TimelineOptions) {
     let panel: Panel = 'closed';
     let intent: ReturnType<typeof setTimeout> | undefined;
     let inside = false;
+    let refocusing = false;
     let listTop = 0;
     let frame: Bounds | null = null;
     const rows = new Map<Entry, Row>();
@@ -203,6 +210,7 @@ export function createTimeline(options: TimelineOptions) {
         const hint = node('span', 'wg-nav-sr');
         files.append(icon, count, hint);
         const line = node('span', 'wg-nav-line');
+        line.dir = 'auto';
         body.append(files, line);
         const tick = node('span', 'wg-nav-mark');
         tick.setAttribute('aria-hidden', 'true');
@@ -226,19 +234,22 @@ export function createTimeline(options: TimelineOptions) {
     function measure(reads: Reads, root: Element) {
         const rootTop = reads.rect(root).top;
         const scrolled = reads.scrollTop(root);
-        const shifts: number[] = [];
+        const height = reads.scrollHeight(root);
+        const grown = measured ? height - measured.height : 0;
+        let pivot: number | null = null;
         for (const entry of entries) {
             if (!entry.element || !entry.element.isConnected) continue;
             const offset = reads.rect(entry.element).top - rootTop + scrolled;
-            if (entry.offset !== null) shifts.push(offset - entry.offset);
+            if (entry.offset !== null) pivot = Math.min(pivot ?? Infinity, entry.offset);
             entry.offset = offset;
         }
-        if (shifts.length) {
-            shifts.sort((a, b) => a - b);
-            const shift = shifts[shifts.length >> 1]!;
-            if (shift) for (const entry of entries) if (!entry.element && entry.offset !== null) entry.offset += shift;
+        // Mounted rows are the ones that change height, so rows on the far side of them move by the whole growth.
+        const side = scrollRange(reads, root)[0] < 0 ? -1 : 1;
+        for (const entry of entries) {
+            if (entry.element || entry.offset === null) continue;
+            if ((entry.offset - (pivot ?? scrolled - grown * side)) * side > 0) entry.offset += grown * side;
         }
-        measured = { height: reads.scrollHeight(root), width: reads.clientWidth(root) };
+        measured = { height, width: reads.clientWidth(root) };
     }
 
     function ensureMeasured(reads: Reads, root: Element) {
@@ -250,25 +261,114 @@ export function createTimeline(options: TimelineOptions) {
         const previous = new Map(entries.map(entry => [entry.id, entry]));
         const current = mounted.map(turn => {
             const id = turn.key || turn.element;
-            const entry = previous.get(id) ?? { id, key: turn.key, element: null, line: '', attachments: [], offset: null };
+            const entry = previous.get(id) ??
+                { id, key: turn.key, element: null, line: '', attachments: [], offset: null, next: null };
             entry.element = turn.element;
             entry.line = firstLine(turn.text);
             if (entry.attachments.join('\n') !== turn.attachments.join('\n')) entry.attachments = turn.attachments;
             return entry;
         });
-        const ids = new Set(current.map(entry => entry.id));
-        const remembered = entries.filter(entry => entry.key && !ids.has(entry.id) && entry.offset !== null);
-        for (const entry of remembered) entry.element = null;
-        if (!current.length) {
-            entries = [];
-            return;
+        // A page that fits on the screen and shows no question has none.
+        if (!current.length && reads.scrollHeight(root) <= reads.clientHeight(root)) entries = [];
+        const places = new Map(current.map((entry, index) => [entry.id, index]));
+        settleDeparting(reads, root);
+        if (departing && current.length) {
+            const { ids } = departing;
+            const kept = current.filter(entry => ids.has(entry.id)).length;
+            if (!kept) entries = entries.filter(entry => !ids.has(entry.id));
+            if (kept < current.length) departing = null;
         }
+        const known = withoutReplaced(reads, root, current, previous, places);
+        const remembered = known.filter(entry => entry.key && !places.has(entry.id) && entry.offset !== null);
+        for (const entry of remembered) entry.element = null;
         entries = current.concat(remembered);
         measure(reads, root);
-        const first = current[0]!.offset!;
-        const last = current[current.length - 1]!.offset!;
-        const sorted = remembered.sort((a, b) => a.offset! - b.offset!);
-        entries = sorted.filter(entry => entry.offset! < first).concat(current, sorted.filter(entry => entry.offset! > last));
+        entries = arrange(known, current, places);
+        dropRemoved(reads, root, current.at(-1));
+    }
+
+    // A conversation that still grows under the new URL belongs to it: a new chat gets its URL after the first question.
+    function settleDeparting(reads: Reads, root: Element) {
+        if (departing && reads.scrollHeight(root) > departing.height &&
+            entries.some(entry => entry.element?.isConnected && departing!.ids.has(entry.id))) departing = null;
+    }
+
+    // Editing a question replaces it and removes the ones after it: a new row now follows a row that had another neighbour.
+    function withoutReplaced(reads: Reads, root: Element, current: readonly Entry[], previous: ReadonlyMap<unknown, Entry>, places: ReadonlyMap<unknown, number>) {
+        let known = entries;
+        const origin = reads.scrollTop(root) - reads.rect(root).top;
+        const lastKnown = current.findLastIndex(entry => previous.has(entry.id));
+        current.forEach((entry, index) => {
+            if (index > lastKnown && !previous.has(entry.id)) {
+                // Nothing above an edited question changes, so the new row starts where the replaced one started.
+                const top = reads.rect(entry.element!).top + origin;
+                const cut = known.findIndex(item => !places.has(item.id) && item.offset !== null && Math.abs(item.offset - top) <= 2);
+                if (cut >= 0) known = known.filter((item, at) => at < cut || places.has(item.id));
+            }
+            const next = current[index + 1] ?? null;
+            if (next && entry.next && entry.next !== next && !previous.has(next.id) && !places.has(entry.next.id)) {
+                const cut = known.indexOf(entry.next);
+                if (cut >= 0) known = known.filter((item, at) => at < cut || places.has(item.id));
+            }
+            if (next) entry.next = next;
+        });
+        return known;
+    }
+
+    // Offsets of unmounted rows are estimates, so a row keeps its known order next to the mounted ones and the offsets follow it.
+    function arrange(known: readonly Entry[], current: readonly Entry[], places: ReadonlyMap<unknown, number>): Entry[] {
+        const end = current.length - 1;
+        const before: Entry[] = [];
+        const after: Entry[] = [];
+        const following: (number | null)[] = [];
+        let next: number | null = null;
+        for (let index = known.length - 1; index >= 0; index--) {
+            following[index] = next;
+            next = places.get(known[index]!.id) ?? next;
+        }
+        let previous: number | null = null;
+        known.forEach((entry, index) => {
+            const place = places.get(entry.id);
+            if (place !== undefined) {
+                previous = place;
+                return;
+            }
+            if (!entry.key || entry.offset === null) return;
+            const upcoming = following[index]!;
+            const closes = previous === end;
+            const opens = upcoming === 0;
+            if (previous === null && upcoming === null || closes && opens) {
+                if (end < 0 || entry.offset < current[0]!.offset!) before.push(entry);
+                else if (entry.offset > current[end]!.offset!) after.push(entry);
+            } else if (opens || previous === null) {
+                before.push(entry);
+            } else if (closes || upcoming === null) {
+                after.push(entry);
+            }
+        });
+        if (end >= 0) {
+            let limit = current[0]!.offset!;
+            for (const entry of before.toReversed()) limit = entry.offset = Math.min(entry.offset!, limit - 1);
+            limit = current[end]!.offset!;
+            for (const entry of after) limit = entry.offset = Math.max(entry.offset!, limit + 1);
+        }
+        return [...before, ...current, ...after];
+    }
+
+    // Rows after the last mounted one are gone once the page rests at its end and still mounts nothing after it.
+    function dropRemoved(reads: Reads, root: Element, last: Entry | undefined) {
+        const index = last ? entries.indexOf(last) : -1;
+        const ended = index >= 0 && index < entries.length - 1 && !pending && reads.scrollTop(root) >= scrollRange(reads, root)[1] - 1;
+        if (!ended) {
+            clearTimeout(ending?.timer);
+            ending = null;
+        } else if (ending?.last !== last) {
+            clearTimeout(ending?.timer);
+            ending = { last: last!, at: performance.now(), timer: setTimeout(() => options.request('content'), REMOVED_MS) };
+        } else if (performance.now() - ending!.at >= REMOVED_MS - 1) {
+            entries = entries.slice(0, index + 1);
+            ending = null;
+        }
     }
 
     function forget() {
@@ -276,6 +376,12 @@ export function createTimeline(options: TimelineOptions) {
         measured = null;
         pending = null;
         clearSettle();
+        clearTimeout(ending?.timer);
+        ending = null;
+        olderExhausted = false;
+        olderCheck = undefined;
+        if (olderTimer !== null) clearTimeout(olderTimer);
+        olderTimer = null;
     }
 
     function scrollRange(reads: Reads, root: Element): [number, number] {
@@ -402,8 +508,13 @@ export function createTimeline(options: TimelineOptions) {
             options.request('content');
             current.timer = setTimeout(() => {
                 if (!pending) return;
-                if (++current.tries >= RELOCATE_TRIES || !entries.includes(current.entry)) clearPending();
-                else relocate();
+                if (++current.tries < RELOCATE_TRIES && entries.includes(current.entry)) {
+                    relocate();
+                    return;
+                }
+                clearPending();
+                entries = entries.filter(entry => entry !== current.entry);
+                options.request('content');
             }, RELOCATE_MS);
         }, RELOCATE_MS);
     }
@@ -482,6 +593,7 @@ export function createTimeline(options: TimelineOptions) {
             rows.delete(entry);
             spare.push(row);
         }
+        for (const row of spare) if (row.item.parentNode) row.item.remove();
         const tabStop = focusIndex >= 0 ? focusIndex : active;
         wanted.forEach(([entry, index], position) => {
             let row = rows.get(entry);
@@ -492,7 +604,6 @@ export function createTimeline(options: TimelineOptions) {
             if (list.children[position] !== row.item) list.insertBefore(row.item, list.children[position] ?? null);
             sync(row, entry, index, n, tabStop);
         });
-        for (const row of spare) if (row.item.parentNode) row.item.remove();
     }
 
     function sync(row: Row, entry: Entry, index: number, total: number, tabStop: number) {
@@ -539,8 +650,10 @@ export function createTimeline(options: TimelineOptions) {
         const entry = entries[clamp(index, 0, entries.length - 1)];
         if (!entry) return;
         focused = entry;
+        refocusing = true;
         reveal(entries.indexOf(entry), false);
         rows.get(entry)?.button.focus({ preventScroll: true });
+        refocusing = false;
     }
 
     nav.addEventListener('pointerenter', event => {
@@ -563,7 +676,7 @@ export function createTimeline(options: TimelineOptions) {
         if (panel === 'closed' && (event.target as Element).matches(':focus-visible')) setPanel('open');
     });
     nav.addEventListener('focusout', event => {
-        if (nav.contains(event.relatedTarget as Node | null)) return;
+        if (refocusing || nav.contains(event.relatedTarget as Node | null)) return;
         focused = entries[active] ?? null;
         if (panel === 'dismissed' || (panel === 'open' && !inside)) setPanel('closed');
         else renderRows();
@@ -623,19 +736,18 @@ export function createTimeline(options: TimelineOptions) {
         if (scrollRoot) {
             scrollRoot.removeEventListener('scroll', onScroll);
             scrollRoot.removeEventListener('scrollend', onScrollEnd);
-            for (const type of CANCEL_EVENTS) scrollRoot.removeEventListener(type, cancelRelocation, true);
+            for (const type of SCROLL_CANCELS) scrollRoot.removeEventListener(type, cancelRelocation, true);
+            for (const type of PAGE_CANCELS) document.removeEventListener(type, cancelRelocation, true);
         }
         scrollRoot = next;
         clearPending();
         forget();
         themeSource = null;
-        olderExhausted = false;
-        if (olderTimer !== null) clearTimeout(olderTimer);
-        olderTimer = null;
         if (scrollRoot) {
             scrollRoot.addEventListener('scroll', onScroll, { passive: true });
             scrollRoot.addEventListener('scrollend', onScrollEnd, { passive: true });
-            for (const type of CANCEL_EVENTS) scrollRoot.addEventListener(type, cancelRelocation, { capture: true, passive: true });
+            for (const type of SCROLL_CANCELS) scrollRoot.addEventListener(type, cancelRelocation, { capture: true, passive: true });
+            for (const type of PAGE_CANCELS) document.addEventListener(type, cancelRelocation, { capture: true, passive: true });
         }
     }
 
@@ -693,8 +805,8 @@ export function createTimeline(options: TimelineOptions) {
         get visible() {
             return !nav.hidden;
         },
-        get count() {
-            return nav.hidden ? 0 : entries.length;
+        known(root: Element): number {
+            return root === scrollRoot && location.pathname === path ? entries.length : 0;
         },
         read(source: TimelineSource | null, reads: Reads) {
             if (destroyed) return;
@@ -706,8 +818,11 @@ export function createTimeline(options: TimelineOptions) {
             }
             if (location.pathname !== path) {
                 path = location.pathname;
+                const known = new Set(entries.map(entry => entry.id));
                 clearPending();
                 forget();
+                departing = { ids: new Set(source.turns.flatMap(turn => turn.key && known.has(turn.key) ? [turn.key] : [])),
+                    height: reads.scrollHeight(source.scrollRoot) };
             }
             setScrollRoot(source.scrollRoot);
             scrollInset = source.scrollInset;
@@ -733,8 +848,11 @@ export function createTimeline(options: TimelineOptions) {
             realign(reads);
         },
         readScroll(reads: Reads) {
-            if (destroyed || !shown || !scrollRoot) return;
+            if (destroyed || !scrollRoot) return;
+            settleDeparting(reads, scrollRoot);
+            if (!shown) return;
             scrolls = [];
+            dropRemoved(reads, scrollRoot, entries.findLast(entry => entry.element));
             if (olderCheck !== undefined) {
                 if (atTop(reads, scrollRoot) && entries[0] === olderCheck) olderExhausted = true;
                 olderCheck = undefined;
@@ -762,10 +880,17 @@ export function createTimeline(options: TimelineOptions) {
             if (nav.hidden) nav.hidden = false;
             if (older.hidden === olderShown) older.hidden = !olderShown;
             paintGeometry(geometry!);
-            if (focused && !entries.includes(focused)) focused = null;
+            if (focused && !entries.includes(focused)) {
+                // Removing the focused row would fire focusout in the middle of a render, so the current row takes the focus first.
+                if (rows.get(focused)?.button === document.activeElement) focusRow(wantedActive);
+                else focused = null;
+            }
             if (hovered && !entries.includes(hovered)) hovered = null;
             const changed = wantedActive !== active;
+            const resized = geometry!.view !== paintedView;
+            paintedView = geometry!.view;
             if (changed) setActive(wantedActive);
+            else if (resized && panel !== 'open') reveal(active, true);
             else renderRows();
             const root = scrollRoot;
             for (const command of scrolls) root?.scrollTo(command);

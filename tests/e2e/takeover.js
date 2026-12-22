@@ -190,15 +190,15 @@ function gemini(chrome, temp) {
 
     const turn = i => `<div class="conversation-container"><user-query><p class="query-text-line">Question ${i}</p></user-query>
         <model-response><div class="markdown"><p>${'Answer text. '.repeat(300)}</p></div></model-response></div>`;
-    const retire = page('retire', { store: { widthEnabled: false }, body: `<style>
+    const conversation = `<style>
             chat-window, user-query, model-response, infinite-scroller, input-container, input-area-v2 { display:block; }
             chat-window { width:640px; height:700px; display:flex; flex-direction:column; }
-            .chat-container { display:flex; flex-direction:column; flex:1; min-height:0; }
+            .chat-container { display:flex; width:100%; flex-direction:column; flex:1; min-height:0; }
             infinite-scroller.chat-history { overflow-y:scroll; flex:1; }
             .conversation-container { max-width:760px; margin:auto; }
         </style><chat-window><div class="chat-container"><infinite-scroller class="chat-history">${turn(1)}${turn(2)}${turn(3)}</infinite-scroller>
-        <input-container><div class="input-area-container"><input-area-v2>Composer</input-area-v2></div></input-container></div></chat-window>`,
-    scenario: `
+        <input-container><div class="input-area-container"><input-area-v2>Composer</input-area-v2></div></input-container></div></chat-window>`;
+    const retire = page('retire', { store: { widthEnabled: false }, body: conversation, scenario: `
         inject();
         await wait(200);
         const paddings = () => ['infinite-scroller', 'input-container'].map(name => document.querySelector(name).style.paddingInlineEnd);
@@ -207,6 +207,65 @@ function gemini(chrome, temp) {
         out.released = paddings();` });
     assert.ok(retire.held.every(value => parseFloat(value) > 0), `fixture: width off reserves a Timeline gutter: ${JSON.stringify(retire)}`);
     assert.deepEqual(retire.released, ['', ''], 'a retired instance releases the Timeline gutter it padded in');
+
+    const replaced = page('replaced', { body: conversation, scenario: `
+        const styles = () => [...document.querySelectorAll('.conversation-container, .input-area-container')].map(node => node.style.cssText);
+        inject();
+        await wait(200);
+        delete window.widerCoreContentLoaded;
+        inject();
+        await wait(200);
+        const own = document.querySelector('.conversation-container').cloneNode(true);
+        own.style.cssText = 'max-width: 700px !important;';
+        document.querySelector('infinite-scroller').append(own);
+        await wait(200);
+        out.widened = styles();
+        change({ widthEnabled:false, geminiMessageNavigationEnabled:false });
+        await wait();
+        out.original = [...styles(), fit()];` });
+    assert.ok(replaced.widened.every(style => style.includes('--wgx-fit')), `fixture: the second instance holds every width: ${JSON.stringify(replaced)}`);
+    assert.deepEqual(replaced.original, ['', '', '', 'max-width: 700px !important;', '', ''],
+        'width off after a second injection leaves the inline widths of the site');
+
+    const rewritten = page('rewritten', { store: { messageFontSize: 130 }, body: conversation, scenario: `
+        const text = document.querySelector('.markdown p');
+        const values = () => [root.style.getPropertyValue('--wgx-font-scale'), fit(), text.style.getPropertyValue('--wg-native-font-size')];
+        inject();
+        await wait(200);
+        out.before = values();
+        root.setAttribute('style', 'color-scheme: dark');
+        await wait(200);
+        out.root = [...values(), root.style.colorScheme];
+        text.setAttribute('style', 'text-align: left');
+        await wait(200);
+        out.text = [...values(), text.style.textAlign];` });
+    assert.ok(rewritten.before[0] === '1.3' && rewritten.before[1] && rewritten.before[2], `fixture: width and font size are applied: ${JSON.stringify(rewritten)}`);
+    assert.deepEqual(rewritten.root, [...rewritten.before, 'dark'], 'a site that rewrites the style of <html> gets the variables back');
+    assert.deepEqual(rewritten.text, [...rewritten.before, 'left'], 'a site that rewrites the style of a paragraph gets its variables back');
+}
+
+function chatgpt(chrome, temp) {
+    const turn = i => `<div data-turn-key="${i}"><div data-user-message-bubble><span>Question ${i}</span></div></div>
+        <div data-markdown-text-style="assistant-message"><p>${'Answer text. '.repeat(300)}</p></div>`;
+    const replaced = run(chrome, temp, 'chatgpt-replaced', {
+        site: 'chatgpt', store: { chatgptWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 100, unit: 'percent' } } },
+        body: `<main><div data-app-action-timeline-scroll style="height:700px; overflow:auto">
+            <div data-thread-user-message-navigation-content class="max-w-(--thread-body-max-width)">${[1, 2, 3].map(turn).join('')}</div>
+            <div data-pip-obstacle="thread-footer" class="max-w-(--thread-body-max-width)"><form data-chatgpt-composer><div contenteditable="true"></div></form></div>
+        </div></main>`,
+        scenario: `
+            const gutter = () => root.style.getPropertyValue('--wgx-gutter');
+            inject();
+            await wait(200);
+            delete window.widerCoreContentLoaded;
+            inject();
+            await wait(200);
+            out.held = gutter();
+            change({ chatgptMessageNavigationEnabled:false });
+            await wait();
+            out.released = gutter();` });
+    assert.ok(parseFloat(replaced.held) > 0, `fixture: the Timeline holds a gutter: ${JSON.stringify(replaced)}`);
+    assert.equal(replaced.released, '', 'ChatGPT: Timeline off after a second injection leaves no gutter');
 }
 
 function legacy(chrome, temp) {
@@ -259,6 +318,7 @@ function legacy(chrome, temp) {
 
 module.exports = function takeover(chrome, temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-takeover-'))) {
     gemini(chrome, temp);
+    chatgpt(chrome, temp);
     legacy(chrome, temp);
     console.log('Gemini lifecycle and 3.4.2 takeover checks passed');
 };

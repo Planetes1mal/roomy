@@ -6,6 +6,7 @@
     const os = require('os');
     const path = require('path');
     const http = require('http');
+    const { isDeepStrictEqual } = require('util');
     const { pathToFileURL } = require('url');
     const { withChrome, contrastRatio } = require('./browser.js');
     const { bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
@@ -28,11 +29,11 @@
     const ask = i => i === 3 ? 'Compare these two drafts\nand list what changed in the second one'
         : i === 5 ? '' : `Question ${i + 1}: ${['how wide should a reading column be', 'which colour pairs pass contrast', 'why does the line height matter'][i % 3]}`;
     const files = i => i === 2 ? ['notes.pdf', 'budget.xlsx'] : i === 5 ? ['diagram.png'] : [];
-    function page(count, { dark = false, answer = 520, font = 'sans-serif', unloaded = 0, lead = false, historyPage = 0 } = {}) {
+    function page(count, { dark = false, answer = 520, font = 'sans-serif', unloaded = 0, lead = false, historyPage = 0, dir = 'ltr', setup = '' } = {}) {
         const turns = Array.from({ length: count }, (_, i) => `
             <div data-role="user" data-turn-key="t${i}"><div class="bubble">${files(i).map(name => `<span class="file">${name}</span>`).join('')}<span class="ask">${ask(i)}</span></div></div>
             <div data-role="assistant"><div class="markdown"><p style="min-height:${answer}px">Answer ${i + 1}.</p></div></div>`).join('');
-        return `<!doctype html><html><head><meta charset="utf-8"><style>
+        return `<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><style>
             *, ::before, ::after { box-sizing: border-box; }
             body { margin: 0; font: 16px/26px ${font}; color: ${dark ? 'rgb(236, 236, 236)' : 'rgb(29, 32, 37)'}; background: ${dark ? 'rgb(24, 24, 27)' : '#ffffff'}; }
             main { display: flex; flex-direction: column; height: 100vh; }
@@ -49,12 +50,77 @@
             <main><div class="topbar"><button id="before">Before</button></div>
             <div class="scroll"><div class="column" data-conversation${historyPage ? ` data-history-page="${historyPage}"` : ''}>${unloaded ? `<div ${lead ? 'data-lead ' : ''}style="height:${unloaded}px"></div>` : ''}${turns}</div></div>
             <div class="composer-wrap"><div class="composer"><div contenteditable="true" aria-label="Message"></div></div></div></main>
+            ${tag(`window.chatItems = ${chatItems}; window.mountList = ${mountList}; window.rail = ${rail}; ${setup}`)}
             ${tag(`window.store = { referenceWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } };
                 window.chrome = { runtime: { id: 'timeline', onMessage: { addListener() {} } }, i18n: { getMessage: () => '' },
                     storage: { sync: { get(keys, cb) { cb(JSON.parse(JSON.stringify(window.store))); } }, onChanged: { addListener() {} } } };`)}
             ${tag(bundle)}
         </body></html>`;
     }
+
+    // These three run in the page. mountList is a site's message list: it mounts the rows near the viewport and estimates the others.
+    function chatItems(count, name = 'q', answer = () => 500) {
+        return Array.from({ length: count }, (_, i) => [
+            { height: 80, html: `<div data-role="user"><div class="bubble" data-turn-key="${name}${i}"><span class="ask">${name}${i}</span></div></div>` },
+            { height: answer(i), html: '<div data-role="assistant"><div class="markdown"><p>Answer</p></div></div>' }
+        ]).flat();
+    }
+    function mountList(items, overscan = Infinity) {
+        const scroll = document.querySelector('.scroll');
+        const column = document.querySelector('.column');
+        const [above, below] = [document.createElement('div'), document.createElement('div')];
+        // A list that is mounted again remembers the heights it measured.
+        const sizes = new Map(items.map(item => [item, mountList.sizes?.get(item) ?? 300]));
+        mountList.sizes = sizes;
+        const elements = new Map();
+        const element = item => {
+            if (!elements.has(item)) {
+                const row = document.createElement('div');
+                row.style.cssText = `display: flow-root; min-height: ${item.height}px`;
+                row.innerHTML = item.html;
+                elements.set(item, row);
+            }
+            return elements.get(item);
+        };
+        const render = () => {
+            for (let pass = 0; pass < 4; pass++) {
+                const top = scroll.scrollTop;
+                const starts = new Map();
+                let end = 0;
+                for (const item of items) {
+                    starts.set(item, end);
+                    end += sizes.get(item);
+                }
+                const near = items.filter(item => starts.get(item) + sizes.get(item) > top - overscan &&
+                    starts.get(item) < top + scroll.clientHeight + overscan);
+                const last = near.at(-1);
+                above.style.height = `${starts.get(near[0])}px`;
+                below.style.height = `${end - starts.get(last) - sizes.get(last)}px`;
+                const wanted = [above, ...near.map(element), below];
+                if (wanted.length !== column.children.length || wanted.some((node, i) => node !== column.children[i])) column.replaceChildren(...wanted);
+                const resized = near.filter(item => element(item).offsetHeight !== sizes.get(item));
+                if (!resized.length) return;
+                let moved = 0;
+                for (const item of resized) {
+                    const height = element(item).offsetHeight;
+                    if (starts.get(item) < top) moved += height - sizes.get(item);
+                    sizes.set(item, height);
+                }
+                scroll.scrollTop = top + moved;
+            }
+        };
+        scroll.style.overflowAnchor = 'none';
+        scroll.onscroll = render;
+        render();
+    }
+    function rail() {
+        const nav = document.querySelector('.wg-nav');
+        const shown = Boolean(nav && !nav.hidden);
+        return { rows: shown ? [...nav.querySelectorAll('.wg-nav-line')].map(line => line.textContent) : [],
+            gutter: document.documentElement.style.getPropertyValue('--wgx-gutter') };
+    }
+    const names = (name, count) => Array.from({ length: count }, (_, i) => name + i);
+
     function write(name, html) {
         const file = path.join(temp, `${name}.html`);
         fs.writeFileSync(file, html);
@@ -108,30 +174,42 @@
         }
     }
 
-    await withChrome({ screenshots }, async ({ open, send }) => {
-        async function tab(name, html, { reduced = true, width = 1280, height = 800, overHttp = false } = {}) {
-            if (overHttp) served.set(`/${name}`, html);
-            const view = await open(overHttp ? `${origin}/${name}` : write(name, html), { width, height });
-            await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] }, view.sessionId);
-            await view.ready(`document.querySelector('.wg-nav:not([hidden]) .wg-nav-tick')`, `${name}: the Timeline appears`);
-            await sleep(200);
-            const mouse = async (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, ...extra }, view.sessionId);
-            const state = () => view.evaluate(`document.querySelector('.wg-nav').dataset.state`);
-            const tick = index => view.evaluate(`(() => {
-                const nav = document.querySelector('.wg-nav').getBoundingClientRect();
-                const row = document.querySelector('.wg-nav-row[aria-posinset="${index + 1}"]');
-                if (!row) return null;
-                const box = row.getBoundingClientRect();
-                return { x: nav.right - 10, y: box.top + box.height / 2, left: nav.right - 200 };
-            })()`);
-            const key = async (name, code) => {
-                const text = name === 'Enter' ? '\r' : undefined;
-                await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key: name, code: name, windowsVirtualKeyCode: code, text }, view.sessionId);
-                await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code }, view.sessionId);
-            };
-            return { ...view, mouse, state, tick, key };
+    async function settles(view, expression, expected, message) {
+        let value;
+        for (let attempt = 0; attempt < 30; attempt++) {
+            value = await view.evaluate(expression);
+            if (isDeepStrictEqual(value, expected)) return;
+            await sleep(100);
         }
+        assert.fail(`${message}: ${JSON.stringify(value)}`);
+    }
 
+    const tabs = ({ open, send }) => async function tab(name, html, { reduced = true, width = 1280, height = 800, overHttp = false } = {}) {
+        if (overHttp) served.set(`/${name}`, html);
+        const view = await open(overHttp ? `${origin}/${name}` : write(name, html), { width, height });
+        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: reduced ? 'reduce' : 'no-preference' }] }, view.sessionId);
+        await view.ready(`document.querySelector('.wg-nav:not([hidden]) .wg-nav-tick')`, `${name}: the Timeline appears`);
+        await sleep(200);
+        const mouse = async (type, x, y, extra = {}) => send('Input.dispatchMouseEvent', { type, x, y, ...extra }, view.sessionId);
+        const state = () => view.evaluate(`document.querySelector('.wg-nav').dataset.state`);
+        const tick = index => view.evaluate(`(() => {
+            const nav = document.querySelector('.wg-nav').getBoundingClientRect();
+            const row = document.querySelector('.wg-nav-row[aria-posinset="${index + 1}"]');
+            if (!row) return null;
+            const box = row.getBoundingClientRect();
+            return { x: nav.right - 10, y: box.top + box.height / 2, left: nav.right - 200 };
+        })()`);
+        const key = async (name, code) => {
+            const text = name === 'Enter' ? '\r' : undefined;
+            await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key: name, code: name, windowsVirtualKeyCode: code, text }, view.sessionId);
+            await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code }, view.sessionId);
+        };
+        return { ...view, mouse, state, tick, key };
+    };
+
+    await withChrome({ screenshots }, async chrome => {
+        const { open, send } = chrome;
+        const tab = tabs(chrome);
         const view = await tab('eight', page(8));
         const total = await view.evaluate(`document.querySelectorAll('.wg-nav-tick').length`);
 
@@ -360,6 +438,289 @@
             assert(Math.abs(out.before - out.after) <= 0.5, `fixture: the pane ends where it started: ${JSON.stringify(out)}`);
             assert(Math.abs(out.rail - out.after) <= 1, `the rail's right edge meets the pane edge: ${JSON.stringify(out)}`);
             await slide.close();
+        });
+
+    });
+
+    await withChrome({ screenshots }, async chrome => {
+        const { open, send } = chrome;
+        const tab = tabs(chrome);
+        await check('a long answer that unmounts every question keeps the rows and the gutter', async () => {
+            const long = await tab('long-answer', page(0, { setup: `mountList(chatItems(6, 'q', i => i === 3 ? 6000 : 500), 300);` }), { width: 1000 });
+            const out = await long.evaluate(`(async () => {
+                const at = async top => {
+                    document.querySelector('.scroll').scrollTop = top;
+                    await new Promise(r => setTimeout(r, 100));
+                    return { mounted: document.querySelectorAll('.bubble').length, ...rail() };
+                };
+                for (let top = 0; top < 1200; top += 400) await at(top);
+                return { before: await at(1200), inside: await at(4500) };
+            })()`);
+            await long.close();
+            assert(out.before.mounted > 0 && out.inside.mounted === 0 && parseFloat(out.before.gutter) > 0,
+                `fixture: the list unmounts every question inside the long answer: ${JSON.stringify(out)}`);
+            assert.deepStrictEqual([out.inside.rows, out.inside.gutter], [names('q', 4), out.before.gutter], `inside the long answer: ${JSON.stringify(out)}`);
+        });
+
+        await check('rows keep the conversation order while the page corrects its height estimates', async () => {
+            const drift = await tab('drift', page(0, { setup: `mountList(chatItems(40, 'q', i => i ? 1200 : 100), 300);` }));
+            const out = await drift.evaluate(`(async () => {
+                const scroll = document.querySelector('.scroll');
+                const out = { mixed: [], lost: [] };
+                let known = [];
+                const go = async top => {
+                    scroll.scrollTop = top;
+                    await new Promise(r => setTimeout(r, 50));
+                    const rows = rail().rows.map(row => Number(row.slice(1)));
+                    if (rows.some((row, i) => i && row <= rows[i - 1])) out.mixed.push(rows.join());
+                    if (known.some(row => !rows.includes(row))) out.lost.push(rows.join());
+                    known = rows;
+                };
+                await go(1e6);
+                for (let i = 0; i < 14; i++) await go(scroll.scrollTop - 600);
+                await go(0);
+                for (let i = 0; i < 16; i++) await go(scroll.scrollTop + 3000);
+                return out;
+            })()`);
+            await drift.close();
+            assert.deepStrictEqual(out.mixed, [], `${out.mixed.length} positions list the questions out of order, first ${out.mixed[0]}`);
+            assert.deepStrictEqual(out.lost, [], `${out.lost.length} positions lose a known question, first ${out.lost[0]}`);
+        });
+
+        await check('removed questions leave the Timeline and release the gutter', async () => {
+            const edit = await tab('edit', page(0, { setup: 'window.items = chatItems(6); mountList(items);' }), { width: 1000 });
+            await settles(edit, 'rail().rows', names('q', 6), 'fixture: six questions');
+            await edit.evaluate(`window.items = [...items.slice(0, 2), ...chatItems(1, 'edited')], mountList(items)`);
+            await settles(edit, 'rail().rows', ['q0', 'edited0'], 'editing the second question replaces it and drops the later ones');
+            await edit.evaluate(`window.items = [...items, ...chatItems(4, 'new')], mountList(items), document.querySelector('.scroll').scrollTop = 1e6`);
+            await settles(edit, 'rail().rows', ['q0', 'edited0', ...names('new', 4)], 'fixture: four more questions');
+            await edit.evaluate(`mountList(items.slice(0, 6)), document.querySelector('.scroll').scrollTop = 1e6`);
+            await settles(edit, 'rail().rows', ['q0', 'edited0', 'new0'], 'questions removed at the end of the page');
+            await edit.evaluate(`mountList(items.slice(0, 2)), document.querySelector('.scroll').scrollTop = 1e6`);
+            await settles(edit, 'rail()', { rows: [], gutter: '' }, 'one question left');
+            await edit.close();
+        });
+
+        await check('the first question stays first and reachable while the user reads up from the end', async () => {
+            const view = await tab('read-up', page(0, { setup: `mountList(chatItems(20, 'q', i => [900, 2400, 300, 1700][i % 4]), 500);` }));
+            const out = await view.evaluate(`(async () => {
+                const scroll = document.querySelector('.scroll');
+                const rest = ms => new Promise(r => setTimeout(r, ms));
+                await rest(100);
+                scroll.scrollTop = 1e7;
+                await rest(100);
+                const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+                for (let i = 0; i < 400; i++) {
+                    scroll.scrollTop -= 150;
+                    await frame();
+                    const first = document.querySelector('.ask');
+                    if (first && Number(first.textContent.slice(1)) <= 8) break;
+                }
+                await rest(200);
+                const read = rail().rows;
+                [...document.querySelectorAll('.wg-nav-tick')].find(tick => tick.textContent === 'q0')?.click();
+                await rest(1500);
+                return { read, top: scroll.scrollTop, mounted: [...document.querySelectorAll('.ask')].map(ask => ask.textContent), rows: rail().rows };
+            })()`);
+            await view.close();
+            const numbers = out.read.map(row => Number(row.slice(1)));
+            assert(numbers.length > 5 && numbers[0] === 0, `fixture: the first question is known: ${JSON.stringify(out)}`);
+            assert.deepStrictEqual(numbers, [...numbers].sort((a, b) => a - b), 'the questions keep their order');
+            assert(out.mounted.includes('q0') && out.rows[0] === 'q0', `a click on the first question reaches it: ${JSON.stringify(out)}`);
+        });
+
+        await check('earlier messages that load above keep every known question', async () => {
+            // Every answer has the same height, so a loaded question starts exactly where a known one started before.
+            const view = await tab('history-above', page(0, { setup: `
+                window.items = [];
+                window.load = (count, name) => {
+                    items = [...chatItems(count, name), ...items];
+                    mountList.sizes ??= new Map();
+                    for (const item of items) mountList.sizes.set(item, item.height);
+                    mountList(items, 400);
+                };
+                load(12, 'q');
+                document.querySelector('.scroll').scrollTop = 1e7;` }));
+            const listed = await view.evaluate(`(async () => {
+                const scroll = document.querySelector('.scroll');
+                const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+                const listed = [];
+                await frame();
+                await frame();
+                while (listed.length < 5) {
+                    scroll.scrollTop -= 500;
+                    await frame();
+                    if (scroll.scrollTop > 50) continue;
+                    const { scrollHeight, scrollTop } = scroll;
+                    load(5, 'h' + listed.length + '-');
+                    scroll.scrollTop = scrollTop + scroll.scrollHeight - scrollHeight;
+                    listed.push(Number(document.querySelector('.wg-nav-row').getAttribute('aria-setsize')));
+                }
+                return listed;
+            })()`);
+            await view.close();
+            assert.deepStrictEqual(listed, [12, 17, 22, 27, 32], 'questions listed just before each load is read');
+        });
+
+        await check('a dropped row passes the keyboard focus to the current one', async () => {
+            const view = await tab('drop-focus', page(0, { setup: `window.failures = []; addEventListener('error', event => failures.push(event.message));
+                window.items = chatItems(12, 'q', () => 900); mountList(items, 600);` }));
+            await view.evaluate(`(async () => {
+                const scroll = document.querySelector('.scroll');
+                for (let top = 0; top < 20000; top += 700) { scroll.scrollTop = top; await new Promise(r => setTimeout(r, 25)); }
+                scroll.scrollTop = 0;
+                await new Promise(r => setTimeout(r, 200));
+                mountList(items.filter(item => !/q[67]</.test(item.html)), 600);
+                [...document.querySelectorAll('.wg-nav-tick')].find(tick => tick.textContent === 'q6').focus();
+            })()`);
+            await view.key('Enter', 13);
+            await view.ready(`!rail().rows.includes('q6')`, 'the question that no longer exists leaves the Timeline');
+            const focus = `({ failures, focused: Number(document.activeElement.closest('.wg-nav-row')?.getAttribute('aria-posinset') ?? 0) })`;
+            const before = await view.evaluate(focus);
+            await view.key('ArrowUp', 38);
+            const after = await view.evaluate(focus);
+            await view.close();
+            assert.deepStrictEqual(before.failures, [], 'dropping the focused row raises no error');
+            assert(before.focused > 1 && after.focused === before.focused - 1, `the arrow keys go on from the current row: ${JSON.stringify([before, after])}`);
+        });
+
+        await check('another conversation starts with its own rows and an earlier-messages button', async () => {
+            const chat = await tab('conversation-a', page(0, { setup: `mountList(chatItems(8, 'a'));` }), { overHttp: true });
+            // Resting at the top for 1.5 s tells the Timeline that conversation A has nothing earlier.
+            await sleep(1700);
+            await chat.evaluate(`history.pushState({}, '', '/conversation-b'); new Promise(r => setTimeout(() => {
+                mountList([{ height: 1500, html: '' }, ...chatItems(8, 'b')]);
+                document.querySelector('.scroll').scrollTop = 1e6;
+                r();
+            }, 300))`);
+            await settles(chat, `({ rows: rail().rows, older: !document.querySelector('.wg-nav-older').hidden })`, { rows: names('b', 8), older: true },
+                'conversation B, 300 ms after its URL');
+            await chat.close();
+        });
+
+        await check('a new chat keeps its first question after its URL appears', async () => {
+            const chat = await tab('new-chat', page(0, { setup: `mountList(chatItems(2, 'z'), 300);` }), { overHttp: true });
+            const show = count => chat.evaluate(`(() => {
+                mountList(items.slice(0, ${count}), 300);
+                document.querySelector('.scroll').scrollTop = 1e6;
+            })()`);
+            await chat.evaluate(`window.items = [...chatItems(1, 'n', () => 900), ...chatItems(1, 'later')]`);
+            await show(1);
+            await settles(chat, 'rail().rows', [], 'fixture: one question has no Timeline');
+            await chat.evaluate(`history.pushState({}, '', '/c/new'); new Promise(r => setTimeout(r, 200))`);
+            await show(2);
+            await sleep(200);
+            await chat.evaluate(`document.querySelector('.markdown p').style.minHeight = '4000px'`);
+            await chat.evaluate(`document.querySelector('.scroll').scrollTop += 1; new Promise(r => setTimeout(r, 200))`);
+            await chat.evaluate(`document.querySelector('.scroll').scrollTop = 1e6; new Promise(r => setTimeout(r, 200))`);
+            assert.strictEqual(await chat.evaluate(`document.querySelectorAll('.ask').length`), 0, 'fixture: the long answer unmounts the first question');
+            await show(4);
+            await settles(chat, 'rail().rows', ['n0', 'later0'], 'the second question of a new chat');
+            await chat.close();
+        });
+
+        await check('editing a question below a long answer drops the replaced ones', async () => {
+            const edit = await tab('edit-below', page(0, { setup: `window.items = chatItems(6, 'q', i => i === 1 ? 3000 : 500); mountList(items, 300);` }), { width: 1000 });
+            const out = await edit.evaluate(`(async () => {
+                const scroll = document.querySelector('.scroll');
+                const rest = () => new Promise(r => setTimeout(r, 100));
+                const wait = async top => { scroll.scrollTop = top; await rest(); };
+                for (let top = 0; top < 8000; top += 400) await wait(top);
+                const before = rail().rows;
+                while (![...document.querySelectorAll('.ask')].every(ask => ask.textContent === 'q2') || !document.querySelector('.ask')) await wait(scroll.scrollTop - 100);
+                const top = scroll.scrollTop;
+                const heights = scroll.scrollHeight;
+                mountList([...items.slice(0, 4), ...chatItems(1, 'edited')], 300);
+                scroll.scrollTop = top;
+                await rest(); await rest();
+                return { before, shorter: scroll.scrollHeight < heights, mounted: [...document.querySelectorAll('.ask')].map(ask => ask.textContent), rows: rail().rows };
+            })()`);
+            await edit.close();
+            assert(out.shorter && out.mounted.join() === 'edited0' && out.before.length === 6, `fixture: only the edited question is mounted: ${JSON.stringify(out)}`);
+            assert.deepStrictEqual(out.rows, ['q0', 'q1', 'edited0'], JSON.stringify(out));
+        });
+
+        await check('removed questions leave the Timeline when the user scrolls to the end', async () => {
+            const gone = await tab('scroll-to-end', page(0, { setup: 'window.items = chatItems(6, "q", () => 1500); mountList(items);' }), { width: 1000 });
+            await gone.evaluate(`mountList(items.slice(0, 4)); document.querySelector('.scroll').scrollTop = 0; new Promise(r => setTimeout(r, 700))`);
+            await gone.evaluate(`document.querySelector('.scroll').scrollTop = 1e6`);
+            await settles(gone, 'rail().rows', ['q0', 'q1'], 'after resting at the end');
+            await gone.close();
+        });
+
+        await check('arrow keys keep the focus through 60 questions', async () => {
+            const keys = await tab('sixty', page(60, { answer: 300 }));
+            await keys.evaluate(`document.querySelector('[contenteditable]').focus()`);
+            await keys.key('Tab', 9);
+            const reached = [];
+            for (const [name, code] of [['ArrowDown', 40], ['ArrowUp', 38]]) {
+                for (let i = 0; i < 59; i++) await keys.key(name, code);
+                reached.push(await keys.evaluate(`document.activeElement.closest('li')?.getAttribute('aria-posinset') ?? null`));
+            }
+            await keys.close();
+            assert.deepStrictEqual(reached, ['60', '1'], `59 steps down, then 59 up: ${JSON.stringify(reached)}`);
+        });
+
+        await check('a right-to-left page keeps the rail geometry and each question its own direction', async () => {
+            const setup = `mountList(chatItems(8)); document.querySelectorAll('.ask')[1].textContent = '\u0633\u0624\u0627\u0644 \u0639\u0646 \u0627\u0644\u0639\u0631\u0636';`;
+            const read = async dir => {
+                const view = await tab(`direction-${dir}`, page(0, { dir, setup }));
+                const point = await view.tick(0);
+                const box = `(selector => { const r = document.querySelector(selector).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })`;
+                const closed = await view.evaluate(`['.wg-nav', '.wg-nav-mark'].map(${box})`);
+                await view.mouse('mouseMoved', point.x, point.y);
+                await view.ready(`document.querySelector('.wg-nav').dataset.state === 'open'`, 'the panel opens');
+                const open = await view.evaluate(`['.wg-nav-surface', '.wg-nav-tick', '.wg-nav-mark'].map(${box})`);
+                const directions = await view.evaluate(`[...document.querySelectorAll('.wg-nav-line')].slice(0, 2).map(line => getComputedStyle(line).direction)`);
+                await view.close();
+                return { closed, open, directions };
+            };
+            const [ltr, rtl] = [await read('ltr'), await read('rtl')];
+            assert.deepStrictEqual(rtl, ltr, `right-to-left ${JSON.stringify(rtl)}, left-to-right ${JSON.stringify(ltr)}`);
+            assert.deepStrictEqual(ltr.directions, ['ltr', 'rtl'], `an English and an Arabic question: ${JSON.stringify(ltr.directions)}`);
+        });
+
+        await check('a smaller window keeps the current tick in view', async () => {
+            const small = await tab('resize', page(40, { answer: 300 }));
+            const place = `(() => {
+                const view = document.querySelector('.wg-nav-viewport').getBoundingClientRect();
+                const tick = document.querySelector('.wg-nav-tick[aria-current]')?.getBoundingClientRect();
+                return { short: view.height < 400, inside: Boolean(tick && tick.top >= view.top - 1 && tick.bottom <= view.bottom + 1) };
+            })()`;
+            await small.evaluate(`document.querySelector('.scroll').scrollTop = document.querySelectorAll('.bubble')[20].offsetTop - 40`);
+            await settles(small, place, { short: false, inside: true }, 'fixture: a question in the middle is current');
+            await small.resize(1280, 420);
+            await settles(small, place, { short: true, inside: true }, 'after the window became 420 px high');
+            await small.close();
+        });
+
+        await check('a click or key outside the conversation ends a jump', async () => {
+            const jump = await tab('cancel', page(8));
+            await jump.evaluate(`window.end = () => document.querySelector('.scroll').scrollTo({ top: 1e6, behavior: 'instant' });
+                document.querySelector('#before').onclick = end;
+                document.querySelector('[contenteditable]').onkeydown = event => { event.preventDefault(); end(); };`);
+            const pull = async act => {
+                await jump.evaluate('end()');
+                const { x, y } = await jump.tick(2);
+                for (const type of ['mousePressed', 'mouseReleased']) await jump.mouse(type, x, y, { button: 'left', clickCount: 1 });
+                await settles(jump, `Math.round(document.querySelectorAll('[data-role="user"]')[2].getBoundingClientRect().top -
+                    document.querySelector('.scroll').getBoundingClientRect().top)`, 72, 'fixture: the jump reaches the third question');
+                await act();
+                return jump.evaluate(`(async () => {
+                    const scroll = document.querySelector('.scroll');
+                    const chosen = scroll.scrollTop;
+                    [...document.querySelectorAll('.markdown')].at(-1).insertAdjacentHTML('beforeend', '<p style="height:200px">More</p>');
+                    await new Promise(r => setTimeout(r, 200));
+                    return scroll.scrollTop - chosen;
+                })()`);
+            };
+            const click = await pull(() => jump.click('#before'));
+            const key = await pull(async () => {
+                await jump.evaluate(`document.querySelector('[contenteditable]').focus()`);
+                await jump.key('Enter', 13);
+            });
+            await jump.close();
+            assert.deepStrictEqual({ click, key }, { click: 0, key: 0 }, `the page moved back while the answer grew: ${JSON.stringify({ click, key })}`);
         });
 
         async function measureScrolling(attempt) {
