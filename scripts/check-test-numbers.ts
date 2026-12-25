@@ -11,7 +11,6 @@ const SCOPE = 'tests/e2e/';
 const SUITES_REWRITTEN_FOR_POPUP_REDESIGN = new Set(['tests/e2e/popup-sites.js', 'tests/e2e/popup-language.js', 'tests/e2e/package-load.js']);
 const SUITES_REWRITTEN_FOR_TIMELINE_PANEL = new Set(['tests/e2e/navigation-surfaces.js']);
 const SKIPPED = new Set([...SUITES_REWRITTEN_FOR_POPUP_REDESIGN, ...SUITES_REWRITTEN_FOR_TIMELINE_PANEL]);
-// Limits of the Chrome process that each page used to start. withPages in browser.js runs all pages in one Chrome.
 const RETIRED_PROCESS_LIMITS = new Map([
     ['tests/e2e/sites.js', new Map([['1024', 2], ['120000', 1], ['800', 1]])],
     ['tests/e2e/message-width.js', new Map([['1000', 2], ['1024', 2], ['2000', 2], ['4', 1], ['90000', 1]])],

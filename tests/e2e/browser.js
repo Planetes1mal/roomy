@@ -10,8 +10,7 @@ const { pathToFileURL } = require('node:url');
 
 const RETRY = /Execution context was destroyed|Cannot find context|Inspected target navigated/;
 
-// Milliseconds of page time between two looks for the report.
-const VIRTUAL_STEP = 1000;
+const VIRTUAL_STEP_MS = 1000;
 
 class CommandTimeout extends Error {}
 
@@ -90,8 +89,6 @@ function launchChrome(args) {
     return { send, close, nextEvent };
 }
 
-// Runs local pages in one Chrome, as `--dump-dom --virtual-time-budget` does with a new Chrome for each page.
-// Every page gets its own profile and window. load() returns the text of the element with the id `report`, or null.
 async function withPages({ args = [] }, run) {
     const browser = launchChrome(['--disable-extensions', ...args]);
     const { send, nextEvent } = browser;
@@ -99,13 +96,12 @@ async function withPages({ args = [] }, run) {
         const { browserContextId } = await send('Target.createBrowserContext', {}, undefined, 90000);
         const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true, width, height });
         const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
-        // The clock stands still until the page replaces about:blank, so the page gets the whole budget.
         await send('Emulation.setVirtualTimePolicy', { policy: 'pause' }, sessionId);
         await send('Page.navigate', { url: pathToFileURL(file).href }, sessionId);
         let text = null;
-        for (let spent = 0; spent < budget && text === null; spent += VIRTUAL_STEP) {
+        for (let spent = 0; spent < budget && text === null; spent += VIRTUAL_STEP_MS) {
             await Promise.all([nextEvent('Emulation.virtualTimeBudgetExpired', sessionId), send('Emulation.setVirtualTimePolicy',
-                { policy: 'pauseIfNetworkFetchesPending', budget: VIRTUAL_STEP, maxVirtualTimeTaskStarvationCount: 9999 }, sessionId)]);
+                { policy: 'pauseIfNetworkFetchesPending', budget: VIRTUAL_STEP_MS, maxVirtualTimeTaskStarvationCount: 9999 }, sessionId)]);
             const { result } = await send('Runtime.evaluate', { returnByValue: true,
                 expression: `document.getElementById(${JSON.stringify(report)})?.textContent ?? null` }, sessionId);
             text = result.value;
