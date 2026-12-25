@@ -31,7 +31,6 @@ function launchChrome(args) {
         pending.clear();
     }
     const closed = new Promise(resolve => child.once('close', (code, signal) => {
-        // macOS 27 quits an app that shows no window for about 32 s, and headless Chrome counts as one.
         const quitByMacOS = process.platform === 'darwin' && code === 0 && Date.now() - started > 30000;
         disconnect(new Error(`Chrome exited (code ${code}, signal ${signal})` + (quitByMacOS
             ? '. macOS quits a headless Chrome after about 32 s. Split the check into shorter withChrome calls.' : '')));
@@ -87,7 +86,7 @@ function launchChrome(args) {
         const [params] = await once(events, sessionId + ':' + method, { signal });
         return params;
     }
-    return { send, close, nextEvent };
+    return { send, close, nextEvent, get connected() { return !disconnected.signal.aborted; } };
 }
 
 async function withChrome({ extension, args = [], screenshots }, check) {
@@ -105,7 +104,7 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             try {
                 id = await load();
             } catch (error) {
-                if (!(error instanceof CommandTimeout)) throw error;
+                if (browser.connected && !(error instanceof CommandTimeout)) throw error;
                 console.warn(`${error.message} during startup. Starting Chrome once more with a fresh profile.`);
                 await browser.close(true);
                 browser = launchChrome(args);
