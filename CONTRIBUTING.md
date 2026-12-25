@@ -114,6 +114,7 @@ For documentation changes, run `node scripts/test.js --quick`. If the change aff
 - Keep the loaded flag `widerCoreContentLoaded`, the takeover events, and the storage keys. Older Roomy versions in open tabs and on synced devices use them.
 - Reuse the existing checks. Add a regression case when a reproduced bug needs one. Wording and documentation changes need no new tests.
 - If you add a browser test, register it in `scripts/ci.ts` and add `!tests/e2e/<name>.js` to the root `.gitignore`.
+- To measure local pages in a browser test, load them with `withPages` from `tests/e2e/browser.js`. It runs all pages in one Chrome, and each page gets its own profile and window. A new Chrome for each page costs about three times the CPU time.
 - If you add a public file that the patterns in `tests/repository-files.test.js` do not cover, add a pattern in the same pull request.
 
 In the pull request, explain the change that users see, link its issue, and list the checks and manual checks you ran. For a manual check, give the site, the browser, the OS, the extension version, and the steps. For a visible layout change, add images from before and after the change, with personal content removed.

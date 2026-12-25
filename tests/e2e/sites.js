@@ -5,8 +5,7 @@
     const fs = require('fs');
     const os = require('os');
     const path = require('path');
-    const { pathToFileURL } = require('url');
-    const { execFile, spawnSync } = require('child_process');
+    const { withPages } = require('./browser.js');
     const repo = path.resolve(__dirname, '../..');
     const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-sites-'));
@@ -313,17 +312,13 @@
         return { expected, extra, page, styles, install };
     }
 
-    const chromeArgs = (file, [w, h], profile) => ['--headless=new', '--no-first-run', '--no-default-browser-check',
-        '--disable-extensions', '--force-prefers-reduced-motion', `--window-size=${w},${h}`,
-        `--user-data-dir=${path.join(temp, profile)}`, '--dump-dom', '--virtual-time-budget=10000', pathToFileURL(file).href];
-    const chromeOptions = { encoding: 'utf8', windowsHide: true, timeout: 120000, maxBuffer: 16 * 1024 * 1024 };
-    function parseReport(label, result) {
-        const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-        assert(match, `${label}: no browser report (${result.status}): ${result.stderr?.slice(0, 800)}`);
-        return JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
+    async function loadReport(load, label, file, [width, height]) {
+        const text = await load(file, { width, height, budget: 10000, report: 'results' });
+        assert(text, `${label}: no browser report`);
+        return JSON.parse(text);
     }
 
-    function run(target, windowWidth) {
+    async function run(load, target, windowWidth) {
         const { expected, extra, page, styles, install } = fixture(target);
         if (extra && extra.scenario) expected.extraScenario = extra.scenario;
         const tests = script(extra?.pageScenario || scenario(target.id, expected));
@@ -332,13 +327,11 @@
         fs.writeFileSync(file, html);
         const [defaultWidth, h] = expected.viewport || [1600, 1000];
         const w = windowWidth || defaultWidth;
-        const result = spawnSync(chrome, chromeArgs(file, [w, h], `profile-${target.id}`), chromeOptions);
-        if (result.error) throw result.error;
-        const report = parseReport(target.id, result);
-        fs.writeFileSync(path.join(temp, `${target.id}${windowWidth ? '-' + w : ''}.json`), JSON.stringify(report, null, 4));
-        assert(!report.error, `${target.id}: ${report.error}`);
+        const result = await loadReport(load, target.id, file, [w, h]);
+        fs.writeFileSync(path.join(temp, `${target.id}${windowWidth ? '-' + w : ''}.json`), JSON.stringify(result, null, 4));
+        assert(!result.error, `${target.id}: ${result.error}`);
         const motionPage = extra?.runMotion && page.replace('</head>', styles + install(true) + '</head>');
-        return { report, expected, extra, motionPage };
+        return { report: result, expected, extra, motionPage };
     }
 
     function check(id, r, expected) {
@@ -543,7 +536,7 @@
         }]
     };
 
-    function checkVariant(target, { edits, measure, check }, index) {
+    async function checkVariant(load, target, { edits, measure, check }, index) {
         const { expected, page, styles, install } = fixture(target);
         const html = edits.reduce((text, [from, to]) => {
             assert(text.includes(from), `${target.id}: the fixture still has ${from}`);
@@ -567,9 +560,7 @@
         const file = path.join(temp, `variant-${target.id}-${index}.html`);
         const tests = script(`window.addEventListener('load', () => (${measureVariant})(${JSON.stringify(target.id)}, ${measure}));`);
         fs.writeFileSync(file, html.replace('</head>', () => `${styles}</head>`).replace('</body>', () => `${install(true)}${tests}</body>`));
-        const result = spawnSync(chrome, chromeArgs(file, expected.viewport, `profile-variant-${target.id}-${index}`), chromeOptions);
-        if (result.error) throw result.error;
-        const { error, errors, samples } = parseReport(`${target.id} variant`, result);
+        const { error, errors, samples } = await loadReport(load, `${target.id} variant`, file, expected.viewport);
         assert(!error, `${target.id} variant: ${error}`);
         assert.deepStrictEqual(errors, [], `${target.id} variant: no page errors`);
         check(samples, expected);
@@ -650,36 +641,23 @@
         });
     }
 
-    async function inParallel(jobs) {
-        const results = [];
-        let next = 0;
-        await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, async (_, slot) => {
-            while (next < jobs.length) {
-                const index = next++;
-                results[index] = await jobs[index](`profile-broken-${slot}`);
-            }
-        }));
-        return results;
-    }
-
-    async function checkBrokenSelectors() {
+    async function checkBrokenSelectors(load) {
         const started = Date.now();
         const fixtures = selected.map(target => ({ target, ...fixture(target) }));
-        const load = (fx, name) => async profile => {
+        const loadBroken = async (fx, name) => {
             const label = `${fx.target.id}: broken ${name || 'control'}`;
             const file = path.join(temp, `broken-${fx.target.id}-${name || 'control'}.html`);
             const tests = [fx.extra?.brokenSetup || '', `window.breakSelector = selectors => (${breakSelector})(selectors, ${JSON.stringify(name)});`]
                 .map(script).join('');
             fs.writeFileSync(file, fx.page.replace('</head>', () => `${fx.styles}</head>`)
                 .replace('</body>', () => `${tests}${fx.install(true)}${script(`(${brokenScenario})(${JSON.stringify(fx.target.id)});`)}</body>`));
-            const result = await new Promise(resolve => execFile(chrome, chromeArgs(file, fx.expected.viewport || [1600, 1000], profile), chromeOptions,
-                (error, stdout, stderr) => resolve({ stdout, stderr, status: error ? error.code : 0 })));
-            const report = parseReport(label, result);
-            assert(!report.error, `${label}: ${report.error}`);
-            assert.deepStrictEqual(report.errors, [], `${label}: no page errors`);
-            return report;
+            const result = await loadReport(load, label, file, fx.expected.viewport || [1600, 1000]);
+            assert(!result.error, `${label}: ${result.error}`);
+            assert.deepStrictEqual(result.errors, [], `${label}: no page errors`);
+            return result;
         };
-        const controls = await inParallel(fixtures.map(fx => load(fx, null)));
+        const controls = [];
+        for (const fx of fixtures) controls.push(await loadBroken(fx, null));
         const runs = [];
         fixtures.forEach((fx, index) => {
             const control = controls[index];
@@ -697,7 +675,8 @@
                 else runs.push({ fx, entry });
             }
         });
-        const reports = await inParallel(runs.map(({ fx, entry }) => load(fx, entry.name)));
+        const reports = [];
+        for (const { fx, entry } of runs) reports.push(await loadBroken(fx, entry.name));
         runs.forEach(({ fx, entry }, index) => {
             const r = reports[index];
             const label = text => `${fx.target.id}: broken ${entry.name}: ${text}`;
@@ -720,20 +699,24 @@
         console.log(`Checked ${runs.length} broken selectors in ${((Date.now() - started) / 1000).toFixed(1)} s`);
     }
 
-    for (const target of selected) {
-        const { report, expected, extra, motionPage } = run(target);
-        if (!extra?.pageScenario) check(target.id, report, expected);
-        if (extra && extra.check) extra.check(report, expected, { assert, near });
-        for (const viewport of expected.sidebarViewports || []) {
-            const overhead = expected.viewport[0] - report.capped.viewport;
-            const desktop = run(target, viewport + overhead);
-            assert.strictEqual(desktop.report.capped.viewport, viewport, 'actual CSS layout viewport');
-            extra.check(desktop.report, expected, { assert, near });
+    const motions = [];
+    await withPages({ args: ['--force-prefers-reduced-motion'] }, async load => {
+        for (const target of selected) {
+            const { report, expected, extra, motionPage } = await run(load, target);
+            if (!extra?.pageScenario) check(target.id, report, expected);
+            if (extra && extra.check) extra.check(report, expected, { assert, near });
+            for (const viewport of expected.sidebarViewports || []) {
+                const overhead = expected.viewport[0] - report.capped.viewport;
+                const desktop = await run(load, target, viewport + overhead);
+                assert.strictEqual(desktop.report.capped.viewport, viewport, 'actual CSS layout viewport');
+                extra.check(desktop.report, expected, { assert, near });
+            }
+            for (const [index, variant] of (variants[target.id] || []).entries()) await checkVariant(load, target, variant, index);
+            if (motionPage) motions.push(() => extra.runMotion(chrome, temp, motionPage, report, expected));
+            console.log(`Passed generic site checks for ${target.id}`);
         }
-        variants[target.id]?.forEach((variant, index) => checkVariant(target, variant, index));
-        if (motionPage) await extra.runMotion(chrome, temp, motionPage, report, expected);
-        console.log(`Passed generic site checks for ${target.id}`);
-    }
-    await checkBrokenSelectors();
+        await checkBrokenSelectors(load);
+    });
+    for (const runMotion of motions) await runMotion();
     console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')} (${temp}).`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -11,6 +11,9 @@ const SCOPE = 'tests/e2e/';
 const SUITES_REWRITTEN_FOR_POPUP_REDESIGN = new Set(['tests/e2e/popup-sites.js', 'tests/e2e/popup-language.js', 'tests/e2e/package-load.js']);
 const SUITES_REWRITTEN_FOR_TIMELINE_PANEL = new Set(['tests/e2e/navigation-surfaces.js']);
 const SKIPPED = new Set([...SUITES_REWRITTEN_FOR_POPUP_REDESIGN, ...SUITES_REWRITTEN_FOR_TIMELINE_PANEL]);
+const RETIRED_PROCESS_LIMITS = new Map([
+    ['tests/e2e/sites.js', new Map([['1024', 2], ['120000', 1], ['800', 1]])]
+]);
 const NUMBER = /(?<![\w$])(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/gi;
 
 function git(args: string[]): string {
@@ -34,8 +37,9 @@ export function compareTestNumbers(): string[] {
         }
         const before = counts(git(['show', `${base}:${file}`]));
         const after = counts(readFileSync(join(root, file), 'utf8'));
+        const retired = RETIRED_PROCESS_LIMITS.get(file);
         const changes = [...before.keys()].sort()
-            .map(literal => [literal, (after.get(literal) ?? 0) - (before.get(literal) ?? 0)] as const)
+            .map(literal => [literal, (after.get(literal) ?? 0) + (retired?.get(literal) ?? 0) - (before.get(literal) ?? 0)] as const)
             .filter(([, delta]) => delta < 0)
             .map(([literal, delta]) => `${literal} ${delta}`);
         if (changes.length) problems.push(`${file} (base ${base}): ${changes.join(', ')}`);

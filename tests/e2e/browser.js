@@ -6,8 +6,11 @@ const os = require('os');
 const path = require('path');
 const { spawn } = require('child_process');
 const { EventEmitter, once } = require('node:events');
+const { pathToFileURL } = require('node:url');
 
 const RETRY = /Execution context was destroyed|Cannot find context|Inspected target navigated/;
+
+const VIRTUAL_STEP_MS = 1000;
 
 class CommandTimeout extends Error {}
 
@@ -84,6 +87,33 @@ function launchChrome(args) {
         return params;
     }
     return { send, close, nextEvent };
+}
+
+async function withPages({ args = [] }, run) {
+    const browser = launchChrome(['--disable-extensions', ...args]);
+    const { send, nextEvent } = browser;
+    async function load(file, { width, height, budget, report }) {
+        const { browserContextId } = await send('Target.createBrowserContext', {}, undefined, 90000);
+        const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true, width, height });
+        const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+        await send('Emulation.setVirtualTimePolicy', { policy: 'pause' }, sessionId);
+        await send('Page.navigate', { url: pathToFileURL(file).href }, sessionId);
+        let text = null;
+        for (let spent = 0; spent < budget && text === null; spent += VIRTUAL_STEP_MS) {
+            await Promise.all([nextEvent('Emulation.virtualTimeBudgetExpired', sessionId), send('Emulation.setVirtualTimePolicy',
+                { policy: 'pauseIfNetworkFetchesPending', budget: VIRTUAL_STEP_MS, maxVirtualTimeTaskStarvationCount: 9999 }, sessionId)]);
+            const { result } = await send('Runtime.evaluate', { returnByValue: true,
+                expression: `document.getElementById(${JSON.stringify(report)})?.textContent ?? null` }, sessionId);
+            text = result.value;
+        }
+        await send('Target.disposeBrowserContext', { browserContextId });
+        return text;
+    }
+    try {
+        return await run(load);
+    } finally {
+        await browser.close();
+    }
 }
 
 async function withChrome({ extension, args = [], screenshots }, check) {
@@ -216,4 +246,4 @@ function contrastRatio(foreground, background) {
     return (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
 }
 
-module.exports = { withChrome, contrastRatio };
+module.exports = { withChrome, withPages, contrastRatio };
