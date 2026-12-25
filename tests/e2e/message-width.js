@@ -1,14 +1,11 @@
-(function () {
+require('./browser.js').withPages({}, async function (load) {
     'use strict';
 
     const assert = require('assert');
     const fs = require('fs');
     const os = require('os');
     const path = require('path');
-    const { pathToFileURL } = require('url');
-    const { spawnSync } = require('child_process');
     const repo = path.resolve(__dirname, '../..');
-    const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-message-width-'));
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
@@ -310,10 +307,11 @@
             });
         `)}</body></html>`;
     const file = path.join(temp, 'fixture.html');
-    const runChrome = (profile, size = '2000,1200') => spawnSync(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check',
-        '--disable-extensions', `--window-size=${size}`, `--user-data-dir=${path.join(temp, profile)}`,
-        '--dump-dom', '--virtual-time-budget=1000', pathToFileURL(file).href],
-    { encoding:'utf8', windowsHide:true, timeout:90000, maxBuffer:4 * 1024 * 1024 });
+    const measure = async (width = 2000, height = 1200) => {
+        const text = await load(file, { width, height, budget: 1000, report: 'results' });
+        assert(text, `No browser report at ${width}x${height}`);
+        return JSON.parse(text);
+    };
     fs.writeFileSync(file, `<!doctype html><style>
         input-container, input-area-v2, share-viewer, share-turn-viewer { display:block; }
         input-container { position:relative; }
@@ -374,11 +372,7 @@
                 document.body.append(output);
             });
         `)}`);
-    const startup = runChrome('startup');
-    if (startup.error) throw startup.error;
-    const startupReport = startup.stdout.match(/<pre id="results">([^<]+)<\/pre>/);
-    assert(startupReport, `No Gemini startup report (${startup.status})`);
-    const {insets, rtlInsets, ...startupSizes} = JSON.parse(startupReport[1]);
+    const {insets, rtlInsets, ...startupSizes} = await measure();
     assert.deepStrictEqual(insets, [28, 28], 'the 100% new-chat composer stays inside both Gemini insets');
     assert.deepStrictEqual(startupSizes, {font:28, composer:1200, wrapped:1200, shared:1200},
         'Gemini scales the initial reply and widens late composers and shared turns without opening the popup');
@@ -386,20 +380,7 @@
         'a full-width right-to-left question starts at the right edge on a right-to-left page and on a left-to-right page');
 
     fs.writeFileSync(file, html);
-    let result = runChrome('profile');
-    if (result.error && result.error.code === 'ETIMEDOUT') {
-        console.error('Chrome timed out; retrying once with a fresh profile.');
-        result = runChrome('profile-retry');
-    }
-    const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-    if (result.error || !match) {
-        console.error(`Chrome report failure: status=${result.status}, signal=${result.signal}`);
-        console.error(`stdout (first 1000 chars): ${result.stdout?.slice(0, 1000) || '(empty)'}`);
-        console.error(`stderr (first 2000 chars): ${result.stderr?.slice(0, 2000) || '(empty)'}`);
-    }
-    if (result.error) throw result.error;
-    assert(match, `No browser report (${result.status})`);
-    const report = JSON.parse(match[1]);
+    const report = await measure();
     fs.writeFileSync(path.join(temp, 'results.json'), JSON.stringify(report, null, 4));
     console.log(`Synthetic fixture and measurements: ${temp}`);
     const failures = [];
@@ -458,14 +439,10 @@
     assert.strictEqual(report.siteOwned, '810px', 'pause must not overwrite a newer native inline value');
     assert.strictEqual(failures.length, 0, `Width regressions:\n${failures.join('\n')}`);
     const imageReports = [report];
-    for (const size of ['1470,956', '2560,1440']) {
-        const result = runChrome(`images-${size}`, size);
-        if (result.error) throw result.error;
-        const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-        assert(match, `No generated-image browser report at ${size} (${result.status})`);
-        const measured = JSON.parse(match[1]);
+    for (const size of [[1470, 956], [2560, 1440]]) {
+        const measured = await measure(...size);
         fs.writeFileSync(path.join(temp, `images-${size}.json`), JSON.stringify(measured.generated, null, 4));
-        assert(Math.abs(measured.generated[0].viewport - Number(size.split(',')[0])) <= 40,
+        assert(Math.abs(measured.generated[0].viewport - size[0]) <= 40,
             `actual image test viewport ${measured.generated[0].viewport} for window ${size}`);
         imageReports.push(measured);
     }
@@ -496,4 +473,4 @@
     }
     console.log(`Passed ${report.rows.length} message-width scenarios, plus pause/resume and inline restoration.`);
     console.log('Passed generated-image native size, wide code/table siblings, and pause restoration.');
-})();
+}).catch(error => { console.error(error); process.exitCode = 1; });
