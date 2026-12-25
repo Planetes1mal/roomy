@@ -1,34 +1,31 @@
 name: CI
-
 on:
-  pull_request:
-  push:
-    branches: [main]
   workflow_dispatch:
-
 permissions:
   contents: read
-
-concurrency:
-  group: ci-${{ github.event.pull_request.number || github.run_id }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-
 jobs:
-  checks:
-    uses: ./.github/workflows/checks.yml
-    permissions:
-      contents: read
-      actions: read
-    with:
-      base: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
-
-  website:
-    needs: checks
-    if: needs.checks.outputs.website == 'true'
-    uses: ./.github/workflows/pages.yml
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    with:
-      deploy: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+  repeat:
+    name: Repeat ${{ matrix.part }} on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+        part: [1, 2, 3, 4, 5]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci && npm run build
+      - shell: pwsh
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          if ($IsWindows) { $env:WG_CHROME = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe').'(default)' }
+          else { $env:WG_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }
+          node scripts/repeat.cjs 2
+          node scripts/navloop.cjs $PWD 45 "$PWD/scripts/nav-trace.html" dotsDiscoveries

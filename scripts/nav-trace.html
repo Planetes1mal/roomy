@@ -1,0 +1,3741 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+        *, ::before, ::after { box-sizing:border-box; }
+        body { margin:0; font:16px/26px sans-serif; }
+        .route[hidden-route] { display:none; }
+        .max-w-\(--thread-body-max-width\) {
+            --thread-body-inline-padding:16px;
+            --thread-content-max-width:var(--thread-content-responsive-max-width, 640px);
+            --thread-body-max-width:calc(var(--thread-content-max-width) + var(--thread-body-inline-padding) * 2);
+            max-width:var(--thread-body-max-width); width:100%; margin:auto; padding-inline:16px;
+        }
+        [data-app-action-timeline-scroll] { display:flex; flex-direction:column-reverse; overflow-y:auto; height:600px; }
+        [data-user-message-bubble] { display:flex; justify-content:flex-end; }
+        [data-user-message-bubble] > div { max-width:70%; padding:10px 16px; background:#eee; line-height:24px; }
+        [data-markdown-text-style] p { margin:0 0 16px; min-height:150px; }
+        .thread-pane { --thread-content-responsive-max-width:640px; display:flex; flex-direction:column; height:640px; }
+        .thread-pane .thread-pane { --thread-content-responsive-max-width:inherit; height:auto; }
+        .messages-scroll { overflow-y:auto; height:560px; scrollbar-gutter:stable both-edges; }
+        html[data-theme="dark"] body, html[data-theme="dark"] .thread-pane { background:rgb(14, 14, 14); color:rgb(236, 236, 236); }
+        [data-markdown-copy="code-block"] code { display:block; font-size:12px; line-height:20px; white-space:pre; font-family:monospace; }
+        [data-markdown-copy="exclude"] { font-size:14px; }
+        section[data-pip-obstacle="quick-chat"] { position:fixed; right:20px; bottom:20px; width:572px; height:420px; display:flex; flex-direction:column; background:#fff; }
+        .thread-scroll-container { overflow-y:auto; flex:1; }
+        .max-w-\[var\(--thread-content-max-width\)\] { max-width:var(--thread-content-max-width); width:100%; margin-inline:auto;
+            padding-inline:20px; display:flex; flex-direction:column; }
+        #quick-portal { position:fixed; inset:0; z-index:50; transform:translateZ(0); pointer-events:none; }
+        #quick-portal > section { pointer-events:auto; }
+        #quick [data-thread-user-message-navigation-content] { padding-inline-end:16px; }
+        .message-row { display:flex; margin:4px 0; }
+        .message-row.self { justify-content:flex-end; }
+        .message-bubble-wrap { position:relative; max-width:min(88%, 100% - 73px); }
+        .message-row.self .message-inline-actions { position:absolute; inset:0 auto 0 -65px; width:56px; }
+        .message-row:not(.self) .message-inline-actions { position:absolute; inset:0 -65px 0 auto; width:56px; }
+        .message-row [data-markdown-text-style] p { margin:0; line-height:22px; }
+        .message-row [data-markdown-text-style] { min-height:220px; }
+        [data-page-document-selection] [role="textbox"] { font:14px/22.75px sans-serif; }
+    </style><style>/* src/content/timeline.css */
+.wg-nav {
+  --wg-nav-accent: #2f63c8;
+  position: fixed;
+  z-index: 30;
+  width: 24px;
+  box-sizing: border-box;
+  color: var(--wg-nav-ink, #1f2937);
+  font: 400 13px/18px system-ui, sans-serif;
+  direction: ltr;
+  text-align: left;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wg-nav[data-tone=dark] {
+  --wg-nav-accent: #8cb4ff;
+}
+.wg-nav.wg-nav--hosted {
+  position: absolute;
+}
+.wg-nav[hidden],
+.wg-nav-older[hidden],
+.wg-nav-files[hidden] {
+  display: none !important;
+}
+.wg-nav-surface {
+  position: absolute;
+  top: -8px;
+  right: 0;
+  bottom: -8px;
+  width: var(--wg-nav-panel, 24px);
+  box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--wg-nav-ink, #1f2937) 10%, transparent);
+  border-radius: 14px;
+  background: var(--wg-nav-surface, #ffffff);
+  box-shadow: 0 16px 40px -14px rgb(0 0 0 / 0.28), 0 2px 6px rgb(0 0 0 / 0.04);
+  opacity: 0;
+  transform: translateX(6px) scale(0.96);
+  transform-origin: right center;
+  pointer-events: none;
+  transition: opacity var(--wg-nav-menu-out), transform var(--wg-nav-menu-out);
+}
+.wg-nav[data-tone=dark] .wg-nav-surface {
+  border-color: rgb(255 255 255 / 0.08);
+  background: color-mix(in srgb, var(--wg-nav-surface, #202124) 92%, #ffffff);
+  box-shadow: 0 18px 44px -12px rgb(0 0 0 / 0.65);
+}
+.wg-nav[data-state=open] .wg-nav-surface {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity var(--wg-nav-fade-in), transform var(--wg-nav-menu-in);
+}
+.wg-nav-older {
+  all: unset;
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  padding-right: 5px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.wg-nav-older > span {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 45%, transparent);
+}
+.wg-nav-older:hover > span {
+  background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 80%, transparent);
+}
+.wg-nav-older:focus-visible,
+.wg-nav-tick:focus-visible {
+  outline: 2px solid var(--wg-nav-accent);
+  outline-offset: -2px;
+}
+.wg-nav-viewport {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--wg-nav-panel, 24px);
+  overflow: hidden;
+  clip-path: inset(0 0 0 calc(100% - 24px));
+}
+.wg-nav[data-state=open] .wg-nav-viewport {
+  clip-path: inset(0 0 0 0);
+}
+.wg-nav-viewport[data-more] {
+  mask-image:
+    linear-gradient(
+      transparent,
+      #000000 14px,
+      #000000 calc(100% - 14px),
+      transparent);
+}
+.wg-nav-list {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wg-nav-row {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 30px;
+  padding: 0 0 0 6px;
+  box-sizing: border-box;
+}
+.wg-nav-tick {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  padding-left: 10px;
+  border-radius: 8px;
+  color: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 74%, transparent);
+  cursor: pointer;
+}
+.wg-nav[data-state=open] .wg-nav-tick.wg-nav-hover {
+  background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 7%, transparent);
+  color: var(--wg-nav-ink, #1f2937);
+}
+.wg-nav-tick[aria-current] {
+  color: var(--wg-nav-accent);
+  font-weight: 600;
+}
+.wg-nav-tick[aria-current] :is(.wg-nav-muted, .wg-nav-files) {
+  color: inherit;
+}
+.wg-nav-text {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  opacity: 0;
+  transition: opacity var(--wg-nav-menu-out);
+}
+.wg-nav[data-state=open] .wg-nav-text {
+  opacity: 1;
+  transition: opacity var(--wg-nav-fade-in);
+}
+.wg-nav-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.wg-nav-muted,
+.wg-nav-files {
+  color: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 70%, transparent);
+  font-weight: 400;
+}
+.wg-nav-files {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 1px;
+  font-size: 11px;
+}
+.wg-nav-files > svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.6;
+}
+.wg-nav-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wg-nav-mark {
+  flex: none;
+  width: 16px;
+  height: 3px;
+  margin-right: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 30%, transparent);
+  transform: scaleX(0.6);
+  transform-origin: right center;
+  transition: transform var(--wg-nav-indicator);
+}
+.wg-nav-tick.wg-nav-hover .wg-nav-mark {
+  background: color-mix(in srgb, var(--wg-nav-ink, #1f2937) 62%, transparent);
+  transform: scaleX(0.8);
+}
+.wg-nav-tick[aria-current] .wg-nav-mark {
+  background: var(--wg-nav-accent);
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .wg-nav-surface,
+  .wg-nav[data-state=open] .wg-nav-surface {
+    transform: none;
+    transition-property: opacity;
+  }
+  .wg-nav-mark {
+    transition: none;
+  }
+}
+
+/* src/content/core/core.css */
+:where(html.wider-width-active, html.wider-nav-gutter) [data-wgx-width=maxWidth] {
+  max-width: calc(min(var(--wgx-width, 1000px), var(--wgx-available, 100%) - var(--wgx-pad, 0px) - var(--wgx-gutter, 0px) * 2) + var(--wgx-box, 0px)) !important;
+}
+:where(html.wider-width-active, html.wider-nav-gutter) [data-wgx-width=width] {
+  width: calc(min(var(--wgx-width, 1000px), var(--wgx-available, 100%) - var(--wgx-pad, 0px) - var(--wgx-gutter, 0px) * 2) + var(--wgx-box, 0px)) !important;
+  max-width: none !important;
+}
+:where(html[data-wgx-reading~=font]) [data-wgx-font] {
+  font-size: calc(var(--wgx-font) * var(--wgx-font-scale, 1)) !important;
+}
+:where(html:is([data-wgx-reading~=font], [data-wgx-reading~=line], [data-wgx-reading~=custom])) [data-wgx-line=fixed] {
+  line-height: calc(var(--wgx-line) * var(--wgx-font-scale, 1)) !important;
+}
+:where(html[data-wgx-reading~=line]) [data-wgx-line=prose] {
+  line-height: calc((var(--wgx-line) - var(--wgx-line-cut, 0px) * var(--wgx-density, 0)) * var(--wgx-font-scale, 1)) !important;
+}
+:where(html[data-wgx-reading~=space]) [data-wgx-space] {
+  margin-top: min(var(--wgx-mt), calc(var(--wgx-mt) * var(--wgx-space-scale, 1))) !important;
+  margin-bottom: min(var(--wgx-mb), calc(var(--wgx-mb) * var(--wgx-space-scale, 1))) !important;
+}
+:where(html[data-wgx-reading~=custom]) [data-wgx-line=prose] {
+  line-height: var(--wgx-manual-line) !important;
+}
+:where(html[data-wgx-reading~=custom]) [data-wgx-space] {
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+}
+:where(html[data-wgx-reading~=custom]) [data-wgx-space=after] {
+  margin-top: var(--wgx-manual-gap) !important;
+}
+:where(html.wider-width-active[data-wgx-full]) [data-wgx-full-path]:not(:has(textarea, [contenteditable=true])) {
+  width: 100% !important;
+  max-width: 100% !important;
+}
+:where(html.wider-width-active[data-wgx-full]) [data-wgx-full-path=bubble] {
+  text-align: start !important;
+}
+
+/* src/content/sites/chatgpt.css */
+:where(html.wider-width-active, html.wider-nav-gutter) [data-wgx-width] {
+  --thread-content-responsive-max-width: min(var(--wgx-width, 1000px), calc(var(--wgx-available, 100%) - var(--thread-body-inline-padding, 0px) * 2 - var(--wgx-gutter, 0px) * 2)) !important;
+}
+:where(html.wider-width-active) [class~="max-w-[var(--thread-content-max-width)]"][data-wgx-width] {
+  box-sizing: content-box !important;
+  width: auto !important;
+  max-width: var(--wgx-width, 1000px) !important;
+}
+:where(html.wider-width-active, html.wider-nav-gutter) :is(section[data-web-mobile-conversation], [data-composer-positioner])[data-wgx-width] {
+  max-width: calc(min(var(--wgx-width, 1000px), 100% - var(--mobile-thread-content-margin-inline, 0px) * 2 - var(--wgx-gutter, 0px) * 2) + var(--mobile-thread-content-margin-inline, 0px) * 2) !important;
+}
+:where(html.wider-width-active) [data-wgx-width] [data-d-component=table]:has(> [data-d-table-viewport]) {
+  width: 100% !important;
+  margin-inline: 0 !important;
+}
+:where(html.wider-width-active) [data-wgx-width] [data-d-component=table] > [data-d-table-viewport] {
+  box-sizing: border-box;
+  max-width: 100%;
+  padding-inline: 0 !important;
+}
+:where(html.wider-width-active[data-wgx-full]) [data-wgx-full-path=actions]:not(:has(textarea, [contenteditable=true])) {
+  max-width: calc(100% - 73px) !important;
+}
+
+/* entry.css */
+</style></head><body>
+        <div class="route" id="ordinary" hidden-route><main data-app-shell-main-surface="shell"><div data-app-action-timeline-scroll>
+            <div data-pip-obstacle="thread-footer" class="max-w-(--thread-body-max-width)"><form data-chatgpt-composer><div role="textbox" contenteditable="true"></div></form></div>
+            <div data-thread-user-message-navigation-content class="max-w-(--thread-body-max-width)" id="transcript">
+                <div data-user-message-bubble="true"><div class="flex flex-col items-end">
+        <div class="relative w-full min-w-0"><div data-search-result-target><div>
+        <div class="whitespace-pre-wrap">First ordinary question</div></div></div></div></div></div>
+        <div data-markdown-text-style="assistant-message"><p>Ordinary answer one</p><p>Ordinary answer one</p><p>Ordinary answer one</p></div>
+                <div data-user-message-bubble="true"><div class="flex flex-col items-end">
+        <div class="relative w-full min-w-0"><div data-search-result-target><div>
+        <div class="whitespace-pre-wrap">Second ordinary question</div></div></div></div></div></div>
+        <div data-markdown-text-style="assistant-message"><p>Ordinary answer two</p><p>Ordinary answer two</p><p>Ordinary answer two</p></div>
+                <div data-user-message-bubble="true"><div class="flex flex-col items-end">
+        <div class="relative w-full min-w-0"><div data-search-result-target><div>
+        <div class="whitespace-pre-wrap">Third ordinary question</div></div></div></div></div></div>
+        <div data-markdown-text-style="assistant-message"><p>Ordinary answer three</p><p>Ordinary answer three</p><p>Ordinary answer three</p></div>
+            </div>
+        </div></main></div>
+        <div class="route" id="dots"><div class="messaging-root messaging-embedded"><div class="workspace"><main class="thread-pane">
+            <div class="conversation-viewport"><div class="messages-scroll" data-role="messages-scroll">
+                <div class="message-list max-w-(--thread-body-max-width)" id="dots-list">
+                    <article class="message-row " data-message-id="d1">
+        <div class="message-bubble-wrap"><div class="message-content-line"><div class="message-content-stack">
+        <div class="message-content"><div class="message-body" data-message-id="d1"><div class="message-surface"><div class="message-bubble"><div class="message-text">
+        <div data-markdown-text-style="assistant-message"><p class="Paragraph-kKnbIo">Dot says hello</p></div></div></div></div>
+        <div class="message-inline-actions" aria-label="Message actions"><button type="button" aria-label="Reply">R</button></div>
+        </div></div></div></div></div></article>
+                    <article class="message-row self" data-message-id="d2">
+        <div class="message-bubble-wrap"><div class="message-content-line"><div class="message-content-stack">
+        <div class="message-content"><div class="message-body" data-message-id="d2"><div class="message-surface"><div class="message-bubble"><div class="message-text">
+        <div data-markdown-text-style="assistant-message"><p class="Paragraph-kKnbIo">First dots question</p></div></div></div></div>
+        <div class="message-inline-actions" aria-label="Message actions"><button type="button" aria-label="Reply">R</button></div>
+        </div></div></div></div></div></article>
+                    <article class="message-row " data-message-id="d3">
+        <div class="message-bubble-wrap"><div class="message-content-line"><div class="message-content-stack">
+        <div class="message-content"><div class="message-body" data-message-id="d3"><div class="message-surface"><div class="message-bubble"><div class="message-text">
+        <div data-markdown-text-style="assistant-message"><p class="Paragraph-kKnbIo">Dot answers</p></div></div></div></div>
+        <div class="message-inline-actions" aria-label="Message actions"><button type="button" aria-label="Reply">R</button></div>
+        </div></div></div></div></div></article>
+                    <article class="message-row self" data-message-id="d4">
+        <div class="message-bubble-wrap"><div class="message-content-line"><div class="message-content-stack">
+        <div class="message-content"><div class="message-body" data-message-id="d4"><div class="mt-2"><span>Call ended</span></div><div role="status">Read</div>
+        <div class="message-inline-actions" aria-label="Message actions"><button type="button" aria-label="Reply">R</button></div>
+        </div></div></div></div></div></article>
+                    <article class="message-row self" data-message-id="d5">
+        <div class="message-bubble-wrap"><div class="message-content-line"><div class="message-content-stack">
+        <div class="message-content"><div class="message-body" data-message-id="d5"><div class="message-surface"><div class="message-bubble"><div class="message-text">
+        <div data-markdown-text-style="assistant-message"><p class="Paragraph-kKnbIo">Second dots question</p></div></div></div></div>
+        <div class="message-inline-actions" aria-label="Message actions"><button type="button" aria-label="Reply">R</button></div>
+        </div></div></div></div></div></article>
+                    <article class="message-row " data-message-id="d6">
+        <div class="message-bubble-wrap"><div class="message-content-line"><div class="message-content-stack">
+        <div class="message-content"><div class="message-body" data-message-id="d6"><div class="message-surface"><div class="message-bubble"><div class="message-text"><div data-markdown-text-style="assistant-message"><p>Code follows</p><div data-markdown-copy="code-block"><div data-markdown-copy="exclude"><div id="code-label">JavaScript</div><button aria-label="Enable word wrap">W</button></div><div id="code-scroll" style="overflow:auto"><code id="dots-code"><span><span class="hljs-keyword">const</span> sample = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";</span></code></div></div></div></div></div></div>
+        <div class="message-inline-actions" aria-label="Message actions"><button type="button" aria-label="Reply">R</button></div>
+        </div></div></div></div></div></article>
+                    <article class="message-row self" data-message-id="d7">
+        <div class="message-bubble-wrap"><div class="message-content-line"><div class="message-content-stack">
+        <div class="message-content"><div class="message-body" data-message-id="d7"><div class="message-surface"><div class="message-bubble"><div class="message-text">
+        <div data-markdown-text-style="assistant-message"><p class="Paragraph-kKnbIo">Third dots question</p></div></div></div></div>
+        <div class="message-inline-actions" aria-label="Message actions"><button type="button" aria-label="Reply">R</button></div>
+        </div></div></div></div></div></article>
+                </div>
+            </div></div>
+            <div class="conversation-footer" id="dots-footer"><div data-role="composer" id="dots-composer-host"><div data-codex-composer-root>
+                <div class="relative max-w-(--thread-body-max-width)" id="dots-composer"><div role="textbox" contenteditable="true"></div></div>
+            </div></div></div>
+            <div class="reply-chain-panel" role="dialog" id="reply-panel" hidden-route></div>
+        </main></div></div></div>
+        <div class="route" id="gpts" hidden-route><main><div data-pip-obstacle="app-shell-header"></div><div>Store</div></main></div>
+        <div class="route" id="images" hidden-route><main><div data-pip-obstacle="app-shell-header"></div><div>Library</div>
+            <div class="max-w-(--thread-body-max-width)"><div><form data-chatgpt-composer data-composer-placement="thread"><div role="textbox" contenteditable="true"></div></form></div></div>
+        </main></div>
+        <div class="route" id="home" hidden-route><main data-streamed-home-composer>
+            <div class="max-w-(--thread-body-max-width)" style="--thread-content-responsive-max-width:768px"><div data-home-feed-composer>
+                <form data-chatgpt-composer data-thread-find-composer data-composer-placement="home" id="home-form">
+                    <div role="textbox" contenteditable="true"></div>
+                </form>
+            </div></div>
+        </main></div>
+        <div class="route" id="project" hidden-route><main><div style="--thread-content-max-width:42rem"><div>
+            <div class="max-w-[var(--thread-content-max-width)]" id="project-owner"><div><div>Project</div>
+                <form data-chatgpt-composer data-composer-placement="home" id="project-form"><div role="textbox" contenteditable="true"></div></form>
+            </div><div><ol><li>Project chat</li></ol></div></div>
+        </div></div></main></div>
+        <div class="route" id="page" hidden-route><div data-page-document-selection="true" role="presentation">
+            <div role="textbox" aria-label="Page document" contenteditable="true">
+                <div data-page-block-row data-page-block-type="paragraph"><div data-page-block-viewport><p id="page-p">Document text</p></div></div>
+            </div></div>
+            <div id="quick-portal"><section role="dialog" data-pip-obstacle="quick-chat" data-quick-chat-drag-handle="true" id="quick" hidden-route class="route">
+                <div class="thread-scroll-container" id="quick-scroll"><div data-thread-user-message-navigation-content="true" class="relative flex flex-1 flex-col">
+                    <div class="flex flex-col px-4"><div data-chatgpt-conversation-turn="true"><h4 class="sr-only">You said:</h4>
+                        <div data-user-message-bubble="true"><div><div class="text-size-chat whitespace-pre-wrap" id="quick-user">Page chat question</div></div></div></div>
+                    <div data-chatgpt-conversation-turn="true"><div data-markdown-text-style="assistant-message"><p id="quick-p">Page chat answer.</p></div></div>
+                    <div data-chatgpt-conversation-turn="true"><div data-user-message-bubble="true"><div><div class="text-size-chat whitespace-pre-wrap">Second page question</div></div></div></div>
+                    <div data-chatgpt-conversation-turn="true"><div data-markdown-text-style="assistant-message"><p>Second page answer.</p></div></div></div>
+                </div></div>
+                <div data-pip-obstacle="thread-footer"><form data-composer-placement="thread" data-thread-find-composer="true">
+                    <div role="textbox" contenteditable="true" aria-label="Work with ChatGPT"></div></form></div>
+            </section></div>
+        </div>
+        <script>window.initialStore = { chatgptWidthSettings:{ widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } },
+            chatgptReadingSettings:{ messageFontSize:125 } };
+        window.store = window.initialStore;
+        window.chrome = {
+            runtime:{ id:'nav-surfaces', onMessage:{ addListener(fn){ window.deliver = fn; } } },
+            i18n:{ getMessage: () => '' },
+            storage:{ sync:{ get(keys, cb){ cb(JSON.parse(JSON.stringify(window.store))); } },
+                onChanged:{ addListener(fn){ window.deliverStorage = fn; } } }
+        };
+        const wait = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms));
+        const q = selector => document.querySelector(selector);
+        const qa = selector => [...document.querySelectorAll(selector)];
+        const rect = selector => q(selector).getBoundingClientRect();
+        const px = (selector, property) => parseFloat(getComputedStyle(q(selector))[property]);
+        const status = () => { let r; window.deliver({ action:'getLayoutStatus' }, {}, v => { r = v; }); return r; };
+        async function save(key, value) {
+            window.store[key] = value;
+            window.deliverStorage({ [key]:{ newValue:value } }, 'sync');
+            await wait();
+        }
+        function report(value) {
+            const pre = document.createElement('pre');
+            pre.id = 'results';
+            pre.textContent = JSON.stringify(value);
+            document.body.appendChild(pre);
+        }
+        window.addEventListener('unhandledrejection', event => report({ error:String(event.reason && event.reason.stack || event.reason) }));
+        window.addEventListener('error', event => { window.pageErrors = (window.pageErrors || []).concat(event.message + ' @' + event.lineno); });
+    </script>
+        <script>(() => {
+  // src/content/runtime/adapter.ts
+  var UNKNOWN = { kind: "unknown" };
+  var NOT_APPLICABLE = { kind: "notApplicable" };
+  var NATIVE = { mode: "native" };
+  function owners(...list) {
+    const [first, ...rest] = list;
+    return first ? { mode: "owners", owners: [first, ...rest] } : { mode: "none" };
+  }
+  function placement(input) {
+    return {
+      scroll: input.scroll ?? null,
+      footer: input.footer ?? null,
+      pane: input.pane ?? null,
+      host: input.host ?? null,
+      fullGutter: input.fullGutter ?? false,
+      width: input.width,
+      label: input.label ?? null,
+      sealed: input.sealed ?? false,
+      insets: input.insets ?? null,
+      container: input.container ?? null,
+      turn: input.turn ?? null,
+      padding: input.padding ?? null,
+      timeline: input.timeline ?? true,
+      lead: input.lead ?? null,
+      historyPage: input.historyPage ?? null
+    };
+  }
+  function chat(input) {
+    return { kind: "chat", root: input.root, column: input.column ?? input.root, ...placement(input) };
+  }
+  function home(input) {
+    const root = input.root ?? null;
+    return { kind: "home", root, column: input.column ?? root, ...placement(input) };
+  }
+  function isPlaced(surface) {
+    return surface.kind === "chat" || surface.kind === "home";
+  }
+  function widthOwners(surface) {
+    return isPlaced(surface) && surface.width.mode === "owners" ? surface.width.owners : [];
+  }
+  function widthSupported(surface) {
+    return isPlaced(surface) && (surface.width.mode === "owners" || surface.width.mode === "inline");
+  }
+  function defineAdapter(adapter) {
+    return adapter;
+  }
+
+  // src/content/runtime/reads.ts
+  function createReads(applied, native) {
+    let open = false;
+    let rects = /* @__PURE__ */ new Map();
+    let styles = /* @__PURE__ */ new Map();
+    const guard = () => {
+      if (!open) throw new Error("Roomy: layout read outside the read phase");
+    };
+    const invalidate = () => {
+      rects = /* @__PURE__ */ new Map();
+      styles = /* @__PURE__ */ new Map();
+    };
+    const style = (element) => {
+      guard();
+      let value = styles.get(element);
+      if (!value) {
+        value = getComputedStyle(element);
+        styles.set(element, value);
+      }
+      return value;
+    };
+    const rect = (element) => {
+      guard();
+      let value = rects.get(element);
+      if (!value) {
+        value = element.getBoundingClientRect();
+        rects.set(element, value);
+      }
+      return value;
+    };
+    const reads = {
+      rect,
+      computed: (element, property) => style(element).getPropertyValue(property),
+      clientWidth(element) {
+        guard();
+        return element.clientWidth;
+      },
+      clientHeight(element) {
+        guard();
+        return element.clientHeight;
+      },
+      clientLeft(element) {
+        guard();
+        return element.clientLeft;
+      },
+      clientTop(element) {
+        guard();
+        return element.clientTop;
+      },
+      scrollTop(element) {
+        guard();
+        return element.scrollTop;
+      },
+      scrollHeight(element) {
+        guard();
+        return element.scrollHeight;
+      },
+      viewportWidth() {
+        guard();
+        return innerWidth;
+      },
+      animations(element) {
+        guard();
+        return element.getAnimations();
+      },
+      isVisible(element) {
+        if (!element || element.closest("[inert], [hidden]")) return false;
+        const { width, height } = rect(element);
+        return width > 0 && height > 0 && style(element).visibility !== "hidden";
+      },
+      applied,
+      native(sample, scroller, layer) {
+        guard();
+        const top = scroller ? scroller.scrollTop : 0;
+        invalidate();
+        try {
+          return native(sample, layer);
+        } finally {
+          invalidate();
+          if (scroller && Math.abs(scroller.scrollTop - top) > 0.5) scroller.scrollTo({ top, behavior: "instant" });
+        }
+      }
+    };
+    return {
+      reads,
+      get isOpen() {
+        return open;
+      },
+      open() {
+        invalidate();
+        open = true;
+      },
+      close() {
+        open = false;
+      }
+    };
+  }
+  function findVisible(reads, selector, scope = document, accept = () => true) {
+    for (const element of scope.querySelectorAll(selector)) {
+      if (accept(element) && reads.isVisible(element)) return element;
+    }
+    return null;
+  }
+  function scrollOwner(reads, node2, limit) {
+    for (let element = node2.parentElement; element && element !== (limit ? limit.parentElement : null); element = element.parentElement) {
+      const overflow = reads.computed(element, "overflow-y");
+      if ((overflow === "auto" || overflow === "scroll") && reads.scrollHeight(element) > reads.clientHeight(element)) return element;
+    }
+    return null;
+  }
+  function contentWidth(reads, element) {
+    return reads.clientWidth(element) - (parseFloat(reads.computed(element, "padding-left")) || 0) - (parseFloat(reads.computed(element, "padding-right")) || 0);
+  }
+
+  // src/content/sites/chatgpt.ts
+  var NATIVE_WIDTH = '[class~="max-w-(--thread-body-max-width)"]';
+  var PROJECT_WIDTH = '[class~="max-w-[var(--thread-content-max-width)]"]';
+  var HOME_COMPOSER = 'form[data-composer-placement="home"]';
+  var USER_BUBBLE = ':is([data-user-message-bubble], [data-message-author-role="user"] .user-message-bubble-color, [data-message-author-role="user"] .whitespace-pre-wrap, article.message-row.self .message-surface > .message-bubble)';
+  var selectors = {
+    overlay: '[role="dialog"], [role="menu"], dialog, [data-composer-overlay-floating-ui]',
+    floatingOverlay: "[data-composer-overlay-floating-ui]",
+    dotsList: ".messaging-root .thread-pane .message-list",
+    dotsPane: ".thread-pane",
+    dotsComposerPane: "main.thread-pane",
+    dotsComposer: `[data-codex-composer-root] ${NATIVE_WIDTH}, .conversation-footer .composer-wrap ${NATIVE_WIDTH}:has([contenteditable="true"])`,
+    dotsScroll: '[data-role="messages-scroll"]',
+    dotsUserRow: "article.message-row.self:has(.message-surface)",
+    transcript: "main [data-thread-user-message-navigation-content]",
+    transcriptScroll: "[data-app-action-timeline-scroll]",
+    footer: '[data-pip-obstacle="thread-footer"]',
+    quickChat: 'section[data-pip-obstacle="quick-chat"]',
+    quickTranscript: "[data-thread-user-message-navigation-content]",
+    loggedOut: "section[data-web-mobile-conversation][data-conversation-id]",
+    loggedOutFooter: "[data-swipable-detail-footer]",
+    loggedOutComposer: "[data-composer-positioner]",
+    loggedOutScroll: "[data-swipable-detail-body]",
+    home: `main :is(${NATIVE_WIDTH}, ${PROJECT_WIDTH}):has(${HOME_COMPOSER})`,
+    defaultHome: "main[data-default-home] [data-composer-positioner]",
+    pageDocument: "[data-page-document-selection]",
+    conversationShell: `[data-app-action-timeline-scroll], [data-pip-obstacle="thread-footer"], [data-user-message-bubble], [data-message-author-role], .messaging-root, ${HOME_COMPOSER}`,
+    assistantBody: ':is([data-markdown-text-style="assistant-message"], [data-message-author-role="assistant"] .markdown, [data-assistant-markdown])',
+    userBubble: USER_BUBBLE,
+    bubbleButton: "button[data-user-message-bubble]",
+    blockCode: '[data-markdown-copy="code-block"] code',
+    writingEditor: '[data-testid="chatgpt-writing-block"] [contenteditable]',
+    bubbleWrap: ".message-bubble-wrap",
+    turnOwner: "[data-turn-key], [data-message-id]",
+    turnText: ".message-text",
+    markers: `[data-thread-user-message-navigation-content], [data-pip-obstacle], form[data-chatgpt-composer], ${HOME_COMPOSER}, .messaging-root, .message-list, [data-role="messages-scroll"], [data-codex-composer-root], .composer-wrap, [data-page-document-selection], main, [data-web-mobile-conversation], [data-composer-positioner]`
+  };
+  var DOTS_PAGE = /^\/dots(\/|$)/;
+  var SPACE_PAGE = /^\/space(\/|$)/;
+  var QUICK_INSETS = { topInset: 8, bottomInset: 8, scrollInset: 16 };
+  function widthOwners2(reads, column, others) {
+    const parent = column.parentElement;
+    const available = parent ? reads.clientWidth(parent) : null;
+    const rest = others.filter((element) => element !== null).map((element) => ({ element, strategy: "variable", available }));
+    return owners({ element: column, strategy: "variable", available: null }, ...rest);
+  }
+  var chatgpt_default = defineAdapter({
+    id: "chatgpt",
+    selectors,
+    discover(reads, ctx) {
+      const timeline = ctx.settings.dotsTimeline === true || !DOTS_PAGE.test(location.pathname);
+      const nativeOwner = (node2) => node2.matches(NATIVE_WIDTH) && !node2.closest(selectors.overlay);
+      const dotsList = findVisible(reads, selectors.dotsList, document, nativeOwner);
+      if (dotsList) {
+        const pane = dotsList.closest(selectors.dotsPane);
+        const composerPane = pane.closest(selectors.dotsComposerPane) ?? pane;
+        const composer = findVisible(reads, selectors.dotsComposer, composerPane, nativeOwner);
+        return chat({
+          root: dotsList,
+          scroll: dotsList.closest(selectors.dotsScroll) ?? pane,
+          label: "dots",
+          sealed: true,
+          turn: selectors.dotsUserRow,
+          timeline,
+          width: widthOwners2(reads, dotsList, [composer])
+        });
+      }
+      const transcript = findVisible(reads, selectors.transcript, document, nativeOwner);
+      if (transcript) {
+        const scroll = transcript.closest(selectors.transcriptScroll);
+        const footer = scroll && findVisible(reads, selectors.footer, scroll, nativeOwner);
+        return chat({
+          root: transcript,
+          scroll: scroll ?? transcript.parentElement,
+          footer,
+          timeline,
+          width: footer ? widthOwners2(reads, transcript, [footer]) : owners()
+        });
+      }
+      const quickChat = findVisible(reads, selectors.quickChat);
+      if (quickChat) {
+        const root = findVisible(reads, selectors.quickTranscript, quickChat);
+        const footer = findVisible(reads, selectors.footer, quickChat);
+        if (!root) return home({ host: quickChat, footer, label: "quickChat", width: NATIVE });
+        const scroll = scrollOwner(reads, root, quickChat) ?? root.parentElement;
+        return chat({
+          root,
+          scroll,
+          footer,
+          host: quickChat,
+          label: "quickChat",
+          width: NATIVE,
+          insets: QUICK_INSETS,
+          timeline,
+          container: quickChat !== scroll ? quickChat : quickChat.parentElement,
+          padding: { targets: [root], sides: "end", priority: "" }
+        });
+      }
+      const loggedOut = findVisible(reads, selectors.loggedOut);
+      if (loggedOut) {
+        const footer = findVisible(reads, selectors.loggedOutFooter);
+        const composer = footer && findVisible(reads, selectors.loggedOutComposer, footer);
+        return chat({
+          root: loggedOut,
+          scroll: loggedOut.closest(selectors.loggedOutScroll) ?? loggedOut.parentElement,
+          footer,
+          timeline,
+          width: widthOwners2(reads, loggedOut, [composer])
+        });
+      }
+      const owner = findVisible(reads, selectors.home, document, (node2) => !node2.closest(selectors.overlay)) ?? findVisible(reads, selectors.defaultHome);
+      if (owner) return home({ width: owners({ element: owner, strategy: "variable", available: null }) });
+      if (findVisible(reads, selectors.pageDocument) || SPACE_PAGE.test(location.pathname) || !findVisible(reads, selectors.conversationShell)) return NOT_APPLICABLE;
+      return UNKNOWN;
+    },
+    reading: {
+      assistantRoot: selectors.assistantBody,
+      userBubble: selectors.userBubble,
+      exclude: selectors.floatingOverlay,
+      fontTarget: `${selectors.blockCode}, ${selectors.writingEditor}`,
+      fixedLine: selectors.blockCode,
+      fullWidthActions: selectors.bubbleWrap
+    },
+    isExcluded(node2, hit, surface) {
+      if (hit.matches(selectors.bubbleButton) || hit === node2 && hit.matches(selectors.writingEditor)) return hit.parentElement ?? false;
+      return !(isPlaced(surface) && surface.label === "quickChat" && hit === surface.host);
+    },
+    turnKey(element) {
+      const owner = element.closest(selectors.turnOwner);
+      return owner && (owner.getAttribute("data-turn-key") || owner.getAttribute("data-message-id"));
+    },
+    turnText: selectors.turnText,
+    watch: {
+      markers: selectors.markers,
+      attributes: [
+        "data-thread-user-message-navigation-content",
+        "data-pip-obstacle",
+        "data-composer-placement",
+        "data-app-action-timeline-scroll",
+        "data-chatgpt-composer",
+        "data-composer-overlay-floating-ui"
+      ],
+      timing: "frame"
+    }
+  });
+
+  // src/shared/sites.ts
+  var CORE_LOADED_FLAG = "widerCoreContentLoaded";
+  var CORE_TAKEOVER_EVENT = "wider-core-takeover";
+  var LEGACY_TAKEOVER_EVENTS = ["wider-gemini-takeover", "wider-chatgpt-takeover"];
+  var SITES = [
+    {
+      id: "gemini",
+      name: "Gemini",
+      url: "https://gemini.google.com/",
+      matches: ["https://gemini.google.com/*"],
+      access: "required",
+      since: "1.0.0",
+      storage: "gemini-legacy",
+      capabilities: ["width", "navigation", "reading", "userFullWidth", "codeWrap"],
+      adapter: { ts: "src/content/sites/gemini.ts", css: "src/content/sites/gemini.css" }
+    },
+    {
+      id: "chatgpt",
+      name: "ChatGPT",
+      url: "https://chatgpt.com/",
+      matches: ["https://chatgpt.com/*"],
+      access: "optional",
+      since: "3.0.0",
+      storage: "default",
+      capabilities: ["width", "navigation", "reading", "userFullWidth", "dotsTimeline"],
+      adapter: { ts: "src/content/sites/chatgpt.ts", css: "src/content/sites/chatgpt.css" }
+    },
+    {
+      id: "claude",
+      name: "Claude",
+      url: "https://claude.ai/",
+      matches: ["https://claude.ai/*"],
+      access: "optional",
+      since: "3.1.0",
+      storage: "default",
+      capabilities: ["width", "navigation", "reading", "userFullWidth"],
+      adapter: { ts: "src/content/sites/claude.ts", css: "src/content/sites/claude.css" }
+    },
+    {
+      id: "deepseek",
+      name: "DeepSeek",
+      url: "https://chat.deepseek.com/",
+      matches: ["https://chat.deepseek.com/*"],
+      access: "optional",
+      since: "3.2.0",
+      storage: "default",
+      capabilities: ["width", "reading", "userFullWidth"],
+      adapter: { ts: "src/content/sites/deepseek.ts", css: "src/content/sites/deepseek.css" }
+    },
+    {
+      id: "googleaimode",
+      name: "Google AI Mode",
+      url: "https://www.google.com/",
+      openUrl: "https://www.google.com/search?udm=50",
+      matches: ["https://www.google.com/*"],
+      paths: ["/", "/search"],
+      modeUrl: (url) => url.pathname === "/search" && url.searchParams.get("udm") === "50",
+      access: "optional",
+      since: "3.3.0",
+      storage: "default",
+      capabilities: ["width"],
+      adapter: { ts: "src/content/sites/googleaimode.ts", css: "src/content/sites/googleaimode.css" }
+    },
+    {
+      id: "notebooklm",
+      name: "Gemini Notebook",
+      url: "https://notebook.google.com/",
+      matches: ["https://notebook.google.com/*"],
+      access: "optional",
+      since: "3.4.0",
+      storage: "default",
+      capabilities: ["width", "navigation"],
+      adapter: { ts: "src/content/sites/notebooklm.ts", css: "src/content/sites/notebooklm.css" }
+    },
+    {
+      id: "grok",
+      name: "Grok",
+      url: "https://grok.com/",
+      matches: ["https://grok.com/*"],
+      access: "optional",
+      since: "4.0.0",
+      storage: "default",
+      capabilities: ["width", "navigation", "reading", "userFullWidth"],
+      adapter: { ts: "src/content/sites/grok.ts", css: "src/content/sites/grok.css" }
+    }
+  ];
+  var byId = new Map(SITES.map((site) => [site.id, site]));
+  function get(id) {
+    return id && byId.get(id) || null;
+  }
+  function hasCapability(site, capability) {
+    return get(site)?.capabilities.includes(capability) ?? false;
+  }
+  function getStorageKeys(id) {
+    const site = get(id);
+    const legacy = site !== null && site.storage === "gemini-legacy";
+    return {
+      enabled: `${id}Enabled`,
+      navigation: `${id}MessageNavigationEnabled`,
+      width: legacy ? null : `${id}WidthSettings`,
+      reading: legacy ? null : `${id}ReadingSettings`,
+      intro: `${id}IntroPending`
+    };
+  }
+
+  // src/shared/settings.ts
+  var UNIT_PX = "px";
+  var UNIT_PERCENT = "percent";
+  var PRESET_COUNT = 5;
+  var DENSITY_KEYS = ["messageCompactness", "messageSpacingCustom", "messageLineHeight", "messageParagraphSpacing"];
+  var READING_KEYS = [...DENSITY_KEYS, "messageFontSize", "userFullWidth"];
+  var PX_RANGE = { min: 300, max: 5e3, step: 50 };
+  var PERCENT_RANGE = { min: 10, max: 100, step: 1 };
+  var DENSITY_DEFAULT_LINE_HEIGHT = 1.42;
+  var DENSITY_DEFAULT_PARAGRAPH_SPACING = 12;
+  var DENSITY_APPLIED_MAX_LINE_HEIGHT = 1.4;
+  var DENSITY_APPLIED_MIN_LINE_HEIGHT = 1.24;
+  var DENSITY_APPLIED_MAX_PARAGRAPH_SPACING = 11;
+  var DENSITY_APPLIED_MIN_PARAGRAPH_SPACING = 2;
+  var FONT_SIZE_RANGE = { min: 75, max: 200, step: 5 };
+  var UI_LANGUAGES = ["auto", "en", "zh_CN", "zh_TW", "ko", "ja", "es"];
+  var UI_THEMES = ["auto", "light", "dark"];
+  var DEFAULT_PRESETS_BY_UNIT = {
+    [UNIT_PX]: [
+      { id: "p1", nameKey: "btnNarrow", value: 800, unit: UNIT_PX },
+      { id: "p2", nameKey: "btnDefault", value: 1e3, unit: UNIT_PX },
+      { id: "p3", nameKey: "btnWider", value: 1200, unit: UNIT_PX },
+      { id: "p4", nameKey: "btnUltra", value: 1350, unit: UNIT_PX },
+      { id: "p5", nameKey: "btnInsane", value: 2e3, unit: UNIT_PX }
+    ],
+    [UNIT_PERCENT]: [
+      { id: "p1", nameKey: "btnNarrow", value: 50, unit: UNIT_PERCENT },
+      { id: "p2", nameKey: "btnDefault", value: 70, unit: UNIT_PERCENT },
+      { id: "p3", nameKey: "btnWider", value: 80, unit: UNIT_PERCENT },
+      { id: "p4", nameKey: "btnUltra", value: 90, unit: UNIT_PERCENT },
+      { id: "p5", nameKey: "btnInsane", value: 100, unit: UNIT_PERCENT }
+    ]
+  };
+  var DEFAULTS = {
+    widthEnabled: true,
+    widthMin: 700,
+    widthMax: 2e3,
+    widthPercentMin: 50,
+    widthPercentMax: 100,
+    chatWidthSetting: { value: 1e3, unit: UNIT_PX },
+    presetsByUnit: DEFAULT_PRESETS_BY_UNIT,
+    presets: DEFAULT_PRESETS_BY_UNIT[UNIT_PX],
+    codeWrap: false,
+    userFullWidth: false,
+    messageCompactness: 0,
+    messageLineHeight: DENSITY_DEFAULT_LINE_HEIGHT,
+    messageParagraphSpacing: DENSITY_DEFAULT_PARAGRAPH_SPACING,
+    messageSpacingCustom: false,
+    messageFontSize: 100,
+    uiLanguage: "auto",
+    uiTheme: "auto"
+  };
+  var DEFAULT_WIDTH_BY_UNIT = { [UNIT_PX]: DEFAULTS.chatWidthSetting.value, [UNIT_PERCENT]: 70 };
+  function asRecord(value) {
+    return value && typeof value === "object" ? value : null;
+  }
+  function clampNumber(value, min, max) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return min;
+    return Math.min(Math.max(number, min), max);
+  }
+  function roundForUnit(value, unit) {
+    if (unit === UNIT_PERCENT) return Math.round(value);
+    return Math.round(value / PX_RANGE.step) * PX_RANGE.step;
+  }
+  function normalizeUnit(unit) {
+    return unit === UNIT_PERCENT ? UNIT_PERCENT : UNIT_PX;
+  }
+  function normalizeRangeValue(value, fallback, range) {
+    if (typeof value !== "number" || !Number.isFinite(value)) return fallback;
+    return clampNumber(value, range.min, range.max);
+  }
+  function normalizeRanges(result) {
+    let widthMin = normalizeRangeValue(result.widthMin, DEFAULTS.widthMin, PX_RANGE);
+    let widthMax = normalizeRangeValue(result.widthMax, DEFAULTS.widthMax, PX_RANGE);
+    let widthPercentMin = normalizeRangeValue(
+      result.widthPercentMin,
+      DEFAULTS.widthPercentMin,
+      PERCENT_RANGE
+    );
+    let widthPercentMax = normalizeRangeValue(
+      result.widthPercentMax,
+      DEFAULTS.widthPercentMax,
+      PERCENT_RANGE
+    );
+    if (widthMin >= widthMax) {
+      widthMin = DEFAULTS.widthMin;
+      widthMax = DEFAULTS.widthMax;
+    }
+    if (widthPercentMin >= widthPercentMax) {
+      widthPercentMin = DEFAULTS.widthPercentMin;
+      widthPercentMax = DEFAULTS.widthPercentMax;
+    }
+    return { widthMin, widthMax, widthPercentMin, widthPercentMax };
+  }
+  function getRangeForUnit(ranges, unit) {
+    const normalizedUnit = normalizeUnit(unit);
+    if (normalizedUnit === UNIT_PERCENT) {
+      return {
+        min: ranges.widthPercentMin,
+        max: ranges.widthPercentMax,
+        step: PERCENT_RANGE.step
+      };
+    }
+    return {
+      min: ranges.widthMin,
+      max: ranges.widthMax,
+      step: PX_RANGE.step
+    };
+  }
+  function normalizeWidthSetting(input, ranges) {
+    let unit = UNIT_PX;
+    let value = DEFAULTS.chatWidthSetting.value;
+    const record = asRecord(input);
+    if (record) {
+      unit = normalizeUnit(record.unit);
+      value = record.value;
+    } else if (typeof input === "number") {
+      value = input;
+    }
+    const range = getRangeForUnit(ranges, unit);
+    const clamped = clampNumber(value, range.min, range.max);
+    return {
+      value: clampNumber(roundForUnit(clamped, unit), range.min, range.max),
+      unit
+    };
+  }
+  function normalizeLastWidths(input) {
+    const record = asRecord(input) ?? {};
+    return Object.fromEntries([UNIT_PX, UNIT_PERCENT].filter((unit) => Number.isFinite(record[unit])).map((unit) => [unit, record[unit]]));
+  }
+  function normalizePreset(preset, index, ranges, forcedUnit) {
+    const unit = forcedUnit ? normalizeUnit(forcedUnit) : normalizeUnit(asRecord(preset)?.unit);
+    const defaults = DEFAULT_PRESETS_BY_UNIT[unit];
+    const fallback = defaults[index] || defaults[0];
+    const source = asRecord(preset) ?? fallback;
+    const valueSource = typeof source.value === "number" ? source.value : source.width;
+    const setting = normalizeWidthSetting({
+      value: typeof valueSource === "number" ? valueSource : fallback.value,
+      unit
+    }, ranges);
+    return {
+      id: source.id || fallback.id,
+      nameKey: source.nameKey || fallback.nameKey,
+      name: source.name,
+      value: setting.value,
+      unit: setting.unit
+    };
+  }
+  function normalizePresets(presets, ranges, unit) {
+    const normalizedUnit = normalizeUnit(unit);
+    const defaults = DEFAULT_PRESETS_BY_UNIT[normalizedUnit];
+    if (!Array.isArray(presets) || presets.length !== PRESET_COUNT) {
+      return defaults.map((preset, index) => normalizePreset(preset, index, ranges, normalizedUnit));
+    }
+    return presets.map((preset, index) => {
+      const sourceUnit = preset?.unit ?? normalizedUnit;
+      const source = sourceUnit === normalizedUnit ? preset : defaults[index];
+      return normalizePreset(source, index, ranges, normalizedUnit);
+    });
+  }
+  function normalizePresetGroups(source, ranges) {
+    const record = asRecord(source);
+    const groups = record && typeof record.presetsByUnit === "object" ? asRecord(record.presetsByUnit) : null;
+    return {
+      [UNIT_PX]: normalizePresets(groups ? groups[UNIT_PX] : record?.presets, ranges, UNIT_PX),
+      [UNIT_PERCENT]: normalizePresets(groups ? groups[UNIT_PERCENT] : void 0, ranges, UNIT_PERCENT)
+    };
+  }
+  function deriveDensityFromCompactness(compactness) {
+    const normalizedCompactness = Math.round(clampNumber(compactness, 0, 100));
+    if (normalizedCompactness === 0) {
+      return {
+        messageCompactness: normalizedCompactness,
+        messageLineHeight: DENSITY_DEFAULT_LINE_HEIGHT,
+        messageParagraphSpacing: DENSITY_DEFAULT_PARAGRAPH_SPACING
+      };
+    }
+    const ratio = normalizedCompactness / 100;
+    const lineHeightRange = DENSITY_APPLIED_MAX_LINE_HEIGHT - DENSITY_APPLIED_MIN_LINE_HEIGHT;
+    const paragraphRange = DENSITY_APPLIED_MAX_PARAGRAPH_SPACING - DENSITY_APPLIED_MIN_PARAGRAPH_SPACING;
+    const lineHeight = Number((DENSITY_APPLIED_MAX_LINE_HEIGHT - ratio * lineHeightRange).toFixed(2));
+    const paragraphSpacing = Math.round(DENSITY_APPLIED_MAX_PARAGRAPH_SPACING - ratio * paragraphRange);
+    return {
+      messageCompactness: normalizedCompactness,
+      messageLineHeight: clampNumber(lineHeight, 1.15, 1.8),
+      messageParagraphSpacing: clampNumber(paragraphSpacing, 0, 24)
+    };
+  }
+  function normalizeDensity(result) {
+    const messageCompactness = Math.round(clampNumber(result.messageCompactness, 0, 100));
+    const derived = deriveDensityFromCompactness(messageCompactness);
+    const custom = result.messageSpacingCustom === true;
+    if (!custom) {
+      return {
+        ...derived,
+        messageSpacingCustom: false
+      };
+    }
+    return {
+      messageCompactness,
+      messageLineHeight: Number(clampNumber(result.messageLineHeight, 1.15, 1.8).toFixed(2)),
+      messageParagraphSpacing: Math.round(clampNumber(result.messageParagraphSpacing, 0, 24)),
+      messageSpacingCustom: true
+    };
+  }
+  function normalizeFontSize(value) {
+    if (typeof value !== "number" || !Number.isFinite(value)) return DEFAULTS.messageFontSize;
+    return Math.round(clampNumber(value, FONT_SIZE_RANGE.min, FONT_SIZE_RANGE.max));
+  }
+  function normalizeUiLanguage(value) {
+    return UI_LANGUAGES.indexOf(value) !== -1 ? value : DEFAULTS.uiLanguage;
+  }
+  function normalizeUiTheme(value) {
+    return UI_THEMES.includes(value) ? value : DEFAULTS.uiTheme;
+  }
+  function getWidthCssValue(setting) {
+    const record = asRecord(setting);
+    const normalizedUnit = normalizeUnit(record?.unit);
+    const value = record && typeof record.value === "number" ? record.value : DEFAULTS.chatWidthSetting.value;
+    return normalizedUnit === UNIT_PERCENT ? `${value}vw` : `${value}px`;
+  }
+  function getLegacyChatWidth(setting) {
+    const record = asRecord(setting);
+    if (record && record.unit === UNIT_PX && typeof record.value === "number") {
+      return record.value;
+    }
+    return DEFAULTS.chatWidthSetting.value;
+  }
+  function normalizeStorage(result) {
+    const source = asRecord(result) ?? {};
+    const ranges = normalizeRanges(source);
+    const widthSource = source.chatWidthSetting !== void 0 ? source.chatWidthSetting : source.chatWidth;
+    const chatWidthSetting = normalizeWidthSetting(widthSource, ranges);
+    const presetsByUnit = normalizePresetGroups(source, ranges);
+    const presets = presetsByUnit[chatWidthSetting.unit];
+    const density = normalizeDensity(source);
+    const codeWrap = source.codeWrap !== void 0 ? source.codeWrap === true : DEFAULTS.codeWrap;
+    const userFullWidth = source.userFullWidth !== void 0 ? source.userFullWidth === true : DEFAULTS.userFullWidth;
+    return {
+      ...ranges,
+      widthEnabled: source.widthEnabled !== false,
+      chatWidthSetting,
+      lastWidthByUnit: normalizeLastWidths(source.lastWidthByUnit),
+      legacyChatWidth: getLegacyChatWidth(chatWidthSetting),
+      presetsByUnit,
+      presets,
+      codeWrap,
+      userFullWidth,
+      messageFontSize: normalizeFontSize(source.messageFontSize),
+      uiLanguage: normalizeUiLanguage(source.uiLanguage),
+      uiTheme: normalizeUiTheme(source.uiTheme),
+      ...density
+    };
+  }
+  function normalizeWidthFields(source) {
+    const settings = normalizeStorage(source);
+    return {
+      widthEnabled: settings.widthEnabled,
+      chatWidthSetting: settings.chatWidthSetting,
+      lastWidthByUnit: settings.lastWidthByUnit,
+      widthMin: settings.widthMin,
+      widthMax: settings.widthMax,
+      widthPercentMin: settings.widthPercentMin,
+      widthPercentMax: settings.widthPercentMax,
+      presetsByUnit: settings.presetsByUnit
+    };
+  }
+  function normalizeReadingSettings(source) {
+    const reading = asRecord(source) ?? {};
+    return {
+      ...normalizeDensity(reading),
+      messageFontSize: normalizeFontSize(reading.messageFontSize),
+      userFullWidth: reading.userFullWidth === true
+    };
+  }
+
+  // src/shared/codecs.ts
+  var SITE_IDS = SITES.map((site) => site.id);
+  var keysById = Object.fromEntries(SITE_IDS.map((id) => [id, getStorageKeys(id)]));
+  var keyMap = (name) => Object.fromEntries(SITE_IDS.map((id) => [id, keysFor(id)[name]]));
+  var SITE_ENABLED_KEYS = keyMap("enabled");
+  var NAVIGATION_KEYS = keyMap("navigation");
+  var SITE_WIDTH_KEYS = keyMap("width");
+  var SITE_READING_KEYS = keyMap("reading");
+  var SITE_INTRO_KEYS = keyMap("intro");
+  var CHATGPT_WIDTH_KEY = SITE_WIDTH_KEYS.chatgpt;
+  var CHATGPT_READING_KEY = SITE_READING_KEYS.chatgpt;
+  var CHATGPT_INTRO_KEY = SITE_INTRO_KEYS.chatgpt;
+  var SITE_MATCHES = Object.fromEntries(SITES.map((site) => [site.id, [...site.matches]]));
+  var GEMINI_WIDTH_KEYS = [
+    "widthEnabled",
+    "chatWidth",
+    "chatWidthSetting",
+    "lastWidthByUnit",
+    "widthMin",
+    "widthMax",
+    "widthPercentMin",
+    "widthPercentMax",
+    "presetsByUnit",
+    "presets"
+  ];
+  var RANGE_KEYS = ["widthMin", "widthMax", "widthPercentMin", "widthPercentMax"];
+  function geminiMessagePatch(request) {
+    const enabled = typeof request.enabled === "boolean" ? { widthEnabled: request.enabled } : {};
+    switch (request.action) {
+      case "updateWidthSetting": {
+        const ranges = asRecord(request.ranges) ?? {};
+        return { chatWidthSetting: request.setting, ...Object.fromEntries(RANGE_KEYS.filter((key) => Object.hasOwn(ranges, key)).map((key) => [key, ranges[key]])), ...enabled };
+      }
+      case "updateWidth":
+        return { chatWidthSetting: { value: request.width, unit: UNIT_PX } };
+      case "updateWidthEnabled":
+        return enabled;
+      case "updateCodeWrap":
+        return { codeWrap: request.enabled === true };
+      case "updateUserFullWidth":
+        return { userFullWidth: request.enabled === true };
+      case "updateDensity": {
+        const settings = asRecord(request.settings) ?? {};
+        return { ...normalizeDensity(settings), messageFontSize: normalizeFontSize(settings.messageFontSize) };
+      }
+      default:
+        return null;
+    }
+  }
+  var CODECS = {
+    default: {
+      storageKeys: (keys) => [keys.enabled, keys.navigation, keys.width, keys.reading],
+      widthSource: (stored, keys) => stored[keys.width],
+      readingSource: (stored, keys) => stored[keys.reading],
+      widthPayload: (width, keys) => ({ [keys.width]: width }),
+      readingPatch: (next, changed, edit, keys) => ({ [keys.reading]: next }),
+      messagePatch: () => null,
+      changes: (values) => values
+    },
+    "gemini-legacy": {
+      storageKeys: (keys) => [keys.enabled, keys.navigation, ...GEMINI_WIDTH_KEYS, ...READING_KEYS, "codeWrap"],
+      widthSource: (stored) => stored,
+      readingSource: (stored) => stored,
+      widthPayload: (width) => ({
+        ...width,
+        chatWidth: getLegacyChatWidth(width.chatWidthSetting),
+        presets: width.presetsByUnit[UNIT_PX]
+      }),
+      readingPatch(next, changed, edit) {
+        const keys = new Set(changed);
+        if (DENSITY_KEYS.some((key) => keys.has(key))) DENSITY_KEYS.forEach((key) => keys.add(key));
+        const patch = Object.fromEntries([...keys].map((key) => [key, next[key]]));
+        if (Object.hasOwn(edit, "codeWrap")) patch.codeWrap = edit.codeWrap === true;
+        return patch;
+      },
+      messagePatch: geminiMessagePatch,
+      changes: (values, changed) => Object.hasOwn(changed, "chatWidth") && !Object.hasOwn(changed, "chatWidthSetting") ? { ...values, chatWidthSetting: { value: asRecord(changed.chatWidth)?.newValue, unit: UNIT_PX } } : values
+    }
+  };
+  function codecFor(site) {
+    return CODECS[get(site)?.storage ?? ""] || CODECS.default;
+  }
+  function keysFor(site) {
+    return keysById[site] || getStorageKeys(site);
+  }
+  function normalizeSiteWidthSettings(result, site) {
+    const source = asRecord(result) ?? {};
+    return normalizeWidthFields(codecFor(site).widthSource(source, keysFor(site)));
+  }
+  function getSiteWidthStoragePayload(settings, site) {
+    return codecFor(site).widthPayload(normalizeWidthFields(settings), keysFor(site));
+  }
+  function getReadingSource(stored, site) {
+    const source = asRecord(stored) ?? {};
+    return codecFor(site).readingSource(source, keysFor(site));
+  }
+  function getContentMessagePatch(site, request) {
+    const record = asRecord(request);
+    return record ? codecFor(site).messagePatch(record) : null;
+  }
+  function getStorageChangePatch(site, values, changed) {
+    return codecFor(site).changes(values, changed);
+  }
+  function dotsTimelineKey(site) {
+    return `${site}DotsTimelineEnabled`;
+  }
+  function getSiteStorageKeys(site) {
+    const keys = codecFor(site).storageKeys(keysFor(site));
+    return hasCapability(site, "dotsTimeline") ? [...keys, dotsTimelineKey(site)] : keys;
+  }
+  function getSiteKeys(site) {
+    return { ...keysFor(site) };
+  }
+  function normalizeSiteSettings(stored, site) {
+    const source = asRecord(stored) ?? {};
+    const keys = keysFor(site);
+    const settings = {
+      site,
+      siteEnabled: source[keys.enabled] !== false,
+      navigationEnabled: hasCapability(site, "navigation") ? source[keys.navigation] !== false : void 0,
+      ...normalizeSiteWidthSettings(source, site),
+      ...normalizeReadingSettings(getReadingSource(source, site))
+    };
+    if (hasCapability(site, "dotsTimeline")) settings.dotsTimeline = source[dotsTimelineKey(site)] === true;
+    if (hasCapability(site, "codeWrap")) settings.codeWrap = (asRecord(getReadingSource(source, site)) || {}).codeWrap === true;
+    return settings;
+  }
+
+  // src/shared/markers.ts
+  var CLASSES = {
+    siteActive: "wider-core-active",
+    widthActive: "wider-width-active",
+    navGutter: "wider-nav-gutter"
+  };
+  var ATTRIBUTES = {
+    site: "data-wgx-site",
+    width: "data-wgx-width",
+    reading: "data-wgx-reading",
+    full: "data-wgx-full",
+    fullPath: "data-wgx-full-path",
+    font: "data-wgx-font",
+    line: "data-wgx-line",
+    space: "data-wgx-space",
+    gap: "data-wgx-gap",
+    codeWrap: "data-wgx-code-wrap",
+    own: "data-wgx-own"
+  };
+  var VARIABLES = {
+    width: "--wgx-width",
+    fit: "--wgx-fit",
+    available: "--wgx-available",
+    gutter: "--wgx-gutter",
+    pad: "--wgx-pad",
+    box: "--wgx-box",
+    font: "--wgx-font",
+    line: "--wgx-line",
+    lineCut: "--wgx-line-cut",
+    marginTop: "--wgx-mt",
+    marginBottom: "--wgx-mb",
+    gap: "--wgx-gap",
+    fontScale: "--wgx-font-scale",
+    density: "--wgx-density",
+    spaceScale: "--wgx-space-scale",
+    manualLine: "--wgx-manual-line",
+    manualGap: "--wgx-manual-gap"
+  };
+  var CURRENT = {
+    rootClasses: [CLASSES.siteActive, CLASSES.widthActive, CLASSES.navGutter],
+    bodyClasses: [],
+    rootProperties: [
+      VARIABLES.width,
+      VARIABLES.fit,
+      VARIABLES.gutter,
+      VARIABLES.fontScale,
+      VARIABLES.density,
+      VARIABLES.spaceScale,
+      VARIABLES.manualLine,
+      VARIABLES.manualGap
+    ],
+    attributes: [
+      ATTRIBUTES.site,
+      ATTRIBUTES.width,
+      ATTRIBUTES.reading,
+      ATTRIBUTES.full,
+      ATTRIBUTES.fullPath,
+      ATTRIBUTES.font,
+      ATTRIBUTES.line,
+      ATTRIBUTES.space
+    ],
+    nodeProperties: [
+      VARIABLES.available,
+      VARIABLES.pad,
+      VARIABLES.box,
+      VARIABLES.font,
+      VARIABLES.line,
+      VARIABLES.lineCut,
+      VARIABLES.marginTop,
+      VARIABLES.marginBottom
+    ]
+  };
+  var LEGACY = {
+    gemini: {
+      rootClasses: [...CURRENT.rootClasses, "wider-gemini-active", "wider-gemini-width-enabled"],
+      bodyClasses: [
+        ...CURRENT.bodyClasses,
+        "code-wrap-enabled",
+        "wider-gemini-user-full-width",
+        "wider-gemini-density-enabled",
+        "wider-gemini-font-enabled",
+        "wider-gemini-spacing-custom"
+      ],
+      rootProperties: [
+        ...CURRENT.rootProperties,
+        "--gemini-chat-width",
+        "--gemini-density-progress",
+        "--gemini-density-spacing-scale",
+        "--gemini-font-scale",
+        "--gemini-message-line-height",
+        "--gemini-message-paragraph-spacing"
+      ],
+      attributes: [...CURRENT.attributes, "data-wg-typography", "data-wg-line", "data-wg-spacing", "data-wg-gap"],
+      nodeProperties: [
+        ...CURRENT.nodeProperties,
+        "--wg-native-font-size",
+        "--wg-native-line-height",
+        "--wg-line-reduction",
+        "--wg-native-margin-top",
+        "--wg-native-margin-bottom",
+        "--wg-native-row-gap"
+      ]
+    },
+    chatgpt: {
+      rootClasses: [...CURRENT.rootClasses, "wider-chatgpt-width-active", "wider-chatgpt-nav-gutter"],
+      bodyClasses: [],
+      rootProperties: [
+        ...CURRENT.rootProperties,
+        "--wg-chatgpt-width",
+        "--wg-chatgpt-nav-gutter",
+        "--wgc-font-scale",
+        "--wgc-density",
+        "--wgc-space-scale",
+        "--wgc-manual-line",
+        "--wgc-manual-gap"
+      ],
+      attributes: [
+        ...CURRENT.attributes,
+        "data-wgc-width",
+        "data-wgc-reading",
+        "data-wgc-full",
+        "data-wgc-full-path",
+        "data-wgc-font",
+        "data-wgc-line",
+        "data-wgc-space"
+      ],
+      nodeProperties: [...CURRENT.nodeProperties, "--wg-chatgpt-available-width", "--wgc-font", "--wgc-line", "--wgc-line-cut", "--wgc-mt", "--wgc-mb"]
+    },
+    core: CURRENT
+  };
+
+  // src/shared/protocol.ts
+  var PROTOCOL_VERSION = 2;
+  var LAYOUT_PORT = "layoutStatus";
+
+  // src/ui/curves.ts
+  var OUT = "cubic-bezier(0.16, 1, 0.3, 1)";
+  var IN = "cubic-bezier(0.7, 0, 0.84, 0)";
+  var MOTION = {
+    indicator: {
+      duration: 550,
+      easing: "linear(0, 0.1195, 0.3552, 0.5913, 0.7781, 0.9047, 0.9789, 1.0152, 1.0275, 1.0271, 1.0212, 1.0142, 1.0083, 1.004, 1.0013, 0.9999, 1, 1)"
+    },
+    foldOpen: {
+      duration: 700,
+      easing: "linear(0, 0.0791, 0.2369, 0.4041, 0.5522, 0.6723, 0.7649, 0.8339, 0.884, 0.9198, 0.945, 0.9625, 0.9746, 0.9829, 0.9885, 0.9923, 0.9949, 0.9966, 0.9977, 0.9985, 0.999, 1, 1)"
+    },
+    foldClose: {
+      duration: 500,
+      easing: "linear(0, 0.1495, 0.3955, 0.6061, 0.7562, 0.8542, 0.9148, 0.9512, 0.9724, 0.9846, 0.9914, 0.9953, 0.9974, 0.9986, 0.9992, 1, 1)"
+    },
+    menuIn: {
+      duration: 450,
+      easing: "linear(0, 0.1652, 0.4457, 0.6838, 0.8434, 0.935, 0.9808, 1, 1.0058, 1.006, 1.0044, 1.0027, 1.0014, 1.0007, 1)"
+    },
+    menuOut: { duration: 110, easing: IN },
+    fadeIn: { duration: 220, easing: OUT, delay: 60 },
+    fadeOut: { duration: 120, easing: IN },
+    morph: {
+      duration: 750,
+      easing: "linear(0, 0.0615, 0.1992, 0.3623, 0.5209, 0.6594, 0.7716, 0.8572, 0.9191, 0.9613, 0.9882, 1.004, 1.012, 1.0149, 1.0148, 1.0131, 1.0108, 1.0083, 1.006, 1.0042, 1.0027, 1.0016, 1.0008, 1.0003, 1)"
+    }
+  };
+  var css = (curve) => `${curve.duration}ms ${curve.easing}${curve.delay ? ` ${curve.delay}ms` : ""}`;
+
+  // src/content/runtime/timeline.ts
+  var RAIL_WIDTH = 24;
+  var MIN_TURNS = 2;
+  var ROW = 30;
+  var OLDER_SIZE = 24;
+  var OLDER_SETTLE_MS = 1500;
+  var OVERSCAN = 4;
+  var PANEL_MAX = 320;
+  var PANEL_NARROW = 280;
+  var OPEN_MS = 90;
+  var CLOSE_MS = 260;
+  var LINE_MAX = 200;
+  var RELOCATE_MS = 250;
+  var RELOCATE_TRIES = 4;
+  var SETTLE_MS = 5e3;
+  var REMOVED_MS = 500;
+  var SETTLE_FALLBACK_MS = 1e3;
+  var SCROLL_CANCELS = ["wheel", "touchstart"];
+  var PAGE_CANCELS = ["keydown", "pointerdown"];
+  var SVG = "http://www.w3.org/2000/svg";
+  var CLIP = "M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5 5a4.2 4.2 0 0 0 6 6l4.2-4.2";
+  var finite = (animation) => animation.playState === "running" && animation.effect?.getComputedTiming().endTime !== Infinity;
+  function moving(reads, root) {
+    for (let element = root; element; element = element.parentElement) {
+      if (reads.animations(element).some(finite)) return true;
+    }
+    return false;
+  }
+  var clamp = (value, min, max) => Math.min(Math.max(value, min), max);
+  var px = (value) => `${Math.round(value * 100) / 100}px`;
+  var transparent = (color) => !color || color === "transparent" || /^rgba\(.*,\s*0\)$/.test(color);
+  function firstLine(text2) {
+    for (const raw of text2.split("\n")) {
+      const line = raw.replace(/\s+/g, " ").trim();
+      if (line) return line.slice(0, LINE_MAX);
+    }
+    return "";
+  }
+  function lightInk(color) {
+    const values = (color.match(/[\d.]+%?/g) ?? []).map((value) => value.endsWith("%") ? parseFloat(value) / 100 : parseFloat(value));
+    if (/^ok(lch|lab)\(/.test(color)) return (values[0] ?? 0) > 0.6;
+    const scale = color.startsWith("color(") ? 1 : 255;
+    const [r = 0, g = 0, b = 0] = values.slice(0, 3).map((value) => value / scale);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
+  }
+  function put(element, property, value) {
+    if (element.style.getPropertyValue(property) !== value) element.style.setProperty(property, value);
+  }
+  function mark(element, name, value) {
+    if (element.getAttribute(name) === value) return;
+    if (value === null) element.removeAttribute(name);
+    else element.setAttribute(name, value);
+  }
+  function text(element, value) {
+    if (element.textContent !== value) element.textContent = value;
+  }
+  function node(tag, className) {
+    const element = document.createElement(tag);
+    element.className = className;
+    return element;
+  }
+  function createTimeline(options) {
+    const motion = () => matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : options.jump;
+    const labels = {
+      timeline: chrome.i18n.getMessage("navigationLabel") || "Timeline",
+      older: chrome.i18n.getMessage("navigationEarlier") || "Earlier messages",
+      attachment: chrome.i18n.getMessage("navigationAttachment") || "Attachment",
+      attachments: (n) => (chrome.i18n.getMessage("navigationAttachments") || "Attachments: {n}").replace("{n}", String(n))
+    };
+    const nav = node("nav", "wg-nav");
+    nav.setAttribute("aria-label", labels.timeline);
+    nav.setAttribute(ATTRIBUTES.own, "");
+    nav.dataset.state = "closed";
+    nav.hidden = true;
+    for (const [name, curve] of [
+      ["menu-in", MOTION.menuIn],
+      ["menu-out", MOTION.menuOut],
+      ["fade-in", MOTION.fadeIn],
+      ["indicator", MOTION.indicator]
+    ]) nav.style.setProperty(`--wg-nav-${name}`, css(curve));
+    const surface = node("div", "wg-nav-surface");
+    surface.setAttribute("aria-hidden", "true");
+    const older = node("button", "wg-nav-older");
+    older.type = "button";
+    older.tabIndex = -1;
+    older.setAttribute("aria-label", labels.older);
+    older.append(node("span", ""), node("span", ""), node("span", ""));
+    older.hidden = true;
+    const viewport = node("div", "wg-nav-viewport");
+    const list = node("ol", "wg-nav-list");
+    viewport.append(list);
+    nav.append(surface, older, viewport);
+    let entries = [];
+    let measured = null;
+    let pending = null;
+    let settle = null;
+    let ending = null;
+    let path = location.pathname;
+    let departing = null;
+    let scrollRoot = null;
+    let scrollInset = 0;
+    let lead = null;
+    let historyPage = null;
+    let container = document.documentElement;
+    let theme = null;
+    let themeSource = null;
+    let geometry = null;
+    let paintedView = 0;
+    let shown = false;
+    let following = false;
+    let olderShown = false;
+    let olderExhausted = false;
+    let olderTimer = null;
+    let olderCheck;
+    let realignWanted = false;
+    let scrolls = [];
+    let active = -1;
+    let wantedActive = -1;
+    let focused = null;
+    let hovered = null;
+    let panel = "closed";
+    let intent;
+    let inside = false;
+    let refocusing = false;
+    let listTop = 0;
+    let frame = null;
+    const rows = /* @__PURE__ */ new Map();
+    const spare = [];
+    const rowOf = /* @__PURE__ */ new WeakMap();
+    let destroyed = false;
+    function makeRow() {
+      const item = node("li", "wg-nav-row");
+      const button = node("button", "wg-nav-tick");
+      button.type = "button";
+      button.tabIndex = -1;
+      const body = node("span", "wg-nav-text");
+      const files = node("span", "wg-nav-files");
+      const icon = document.createElementNS(SVG, "svg");
+      icon.setAttribute("viewBox", "0 0 16 16");
+      icon.setAttribute("aria-hidden", "true");
+      const pathNode = document.createElementNS(SVG, "path");
+      pathNode.setAttribute("d", CLIP);
+      icon.append(pathNode);
+      const count = node("span", "wg-nav-count");
+      count.setAttribute("aria-hidden", "true");
+      const hint = node("span", "wg-nav-sr");
+      files.append(icon, count, hint);
+      const line = node("span", "wg-nav-line");
+      line.dir = "auto";
+      body.append(files, line);
+      const tick = node("span", "wg-nav-mark");
+      tick.setAttribute("aria-hidden", "true");
+      button.append(body, tick);
+      item.append(button);
+      const row = { item, button, files, count, hint, line, entry: null };
+      rowOf.set(button, row);
+      return row;
+    }
+    function fill(row, entry) {
+      row.entry = entry;
+      const files = entry.attachments.length;
+      if (row.files.hidden !== !files) row.files.hidden = !files;
+      text(row.count, files > 1 ? String(files) : "");
+      text(row.hint, files ? `${labels.attachments(files)} ` : "");
+      text(row.line, entry.line || entry.attachments.join(", ") || labels.attachment);
+      if (row.line.classList.contains("wg-nav-muted") === Boolean(entry.line)) row.line.classList.toggle("wg-nav-muted", !entry.line);
+    }
+    function measure(reads, root) {
+      const rootTop = reads.rect(root).top;
+      const scrolled = reads.scrollTop(root);
+      const height = reads.scrollHeight(root);
+      const grown = measured ? height - measured.height : 0;
+      let pivot = null;
+      let added = Infinity;
+      for (const entry of entries) {
+        if (!entry.element || !entry.element.isConnected) continue;
+        const offset = reads.rect(entry.element).top - rootTop + scrolled;
+        if (entry.offset !== null) pivot = Math.min(pivot ?? Infinity, entry.offset);
+        else added = Math.min(added, offset);
+        entry.offset = offset;
+      }
+      const side = scrollRange(reads, root)[0] < 0 ? -1 : 1;
+      pivot ??= side > 0 ? Math.min(scrolled - grown, added - 3) : scrolled + grown;
+      for (const entry of entries) {
+        if (entry.element || entry.offset === null) continue;
+        if ((entry.offset - pivot) * side > 0) entry.offset += grown * side;
+      }
+      measured = { height, width: reads.clientWidth(root) };
+    }
+    function ensureMeasured(reads, root) {
+      if (!measured || measured.height !== reads.scrollHeight(root) || measured.width !== reads.clientWidth(root) || entries.some((entry) => entry.offset === null)) measure(reads, root);
+    }
+    function merge(reads, root, mounted) {
+      const previous = new Map(entries.map((entry) => [entry.id, entry]));
+      const current = mounted.map((turn) => {
+        const id = turn.key || turn.element;
+        const entry = previous.get(id) ?? { id, key: turn.key, element: null, line: "", attachments: [], offset: null, next: null };
+        entry.element = turn.element;
+        entry.line = firstLine(turn.text);
+        if (entry.attachments.join("\n") !== turn.attachments.join("\n")) entry.attachments = turn.attachments;
+        return entry;
+      });
+      if (!current.length && reads.scrollHeight(root) <= reads.clientHeight(root)) entries = [];
+      const places = new Map(current.map((entry, index) => [entry.id, index]));
+      settleDeparting(reads, root);
+      if (departing && current.length) {
+        const { ids } = departing;
+        const kept = current.filter((entry) => ids.has(entry.id)).length;
+        if (!kept) entries = entries.filter((entry) => !ids.has(entry.id));
+        if (kept < current.length) departing = null;
+      }
+      const known = withoutReplaced(reads, root, current, previous, places);
+      const remembered = known.filter((entry) => entry.key && !places.has(entry.id) && entry.offset !== null);
+      for (const entry of remembered) entry.element = null;
+      entries = current.concat(remembered);
+      measure(reads, root);
+      entries = arrange(known, current, places);
+      dropRemoved(reads, root, current.at(-1));
+    }
+    function settleDeparting(reads, root) {
+      if (departing && reads.scrollHeight(root) > departing.height && entries.some((entry) => entry.element?.isConnected && departing.ids.has(entry.id))) departing = null;
+    }
+    function withoutReplaced(reads, root, current, previous, places) {
+      let known = entries;
+      const origin2 = reads.scrollTop(root) - reads.rect(root).top;
+      const lastKnown = current.findLastIndex((entry) => previous.has(entry.id));
+      const loaded = lastKnown < 0 && measured !== null && reads.scrollHeight(root) > measured.height;
+      current.forEach((entry, index) => {
+        if (!loaded && index > lastKnown && !previous.has(entry.id)) {
+          const top = reads.rect(entry.element).top + origin2;
+          const cut = known.findIndex((item) => !places.has(item.id) && item.offset !== null && Math.abs(item.offset - top) <= 2);
+          if (cut >= 0) known = known.filter((item, at) => at < cut || places.has(item.id));
+        }
+        const next = current[index + 1] ?? null;
+        if (next && entry.next && entry.next !== next && !previous.has(next.id) && !places.has(entry.next.id)) {
+          const cut = known.indexOf(entry.next);
+          if (cut >= 0) known = known.filter((item, at) => at < cut || places.has(item.id));
+        }
+        if (next) entry.next = next;
+      });
+      return known;
+    }
+    function arrange(known, current, places) {
+      const end = current.length - 1;
+      const before = [];
+      const after = [];
+      const following2 = [];
+      let next = null;
+      for (let index = known.length - 1; index >= 0; index--) {
+        following2[index] = next;
+        next = places.get(known[index].id) ?? next;
+      }
+      let previous = null;
+      known.forEach((entry, index) => {
+        const place2 = places.get(entry.id);
+        if (place2 !== void 0) {
+          previous = place2;
+          return;
+        }
+        if (!entry.key || entry.offset === null) return;
+        const upcoming = following2[index];
+        const closes = previous === end;
+        const opens = upcoming === 0;
+        if (previous === null && upcoming === null || closes && opens) {
+          if (end < 0 || entry.offset < current[0].offset) before.push(entry);
+          else if (entry.offset > current[end].offset) after.push(entry);
+        } else if (opens || previous === null) {
+          before.push(entry);
+        } else if (closes || upcoming === null) {
+          after.push(entry);
+        }
+      });
+      if (end >= 0) {
+        let limit = current[0].offset;
+        for (const entry of before.toReversed()) limit = entry.offset = Math.min(entry.offset, limit - 1);
+        limit = current[end].offset;
+        for (const entry of after) limit = entry.offset = Math.max(entry.offset, limit + 1);
+      }
+      return [...before, ...current, ...after];
+    }
+    function dropRemoved(reads, root, last) {
+      const index = last ? entries.indexOf(last) : -1;
+      const ended = index >= 0 && index < entries.length - 1 && !pending && reads.scrollTop(root) >= scrollRange(reads, root)[1] - 1;
+      if (!ended) {
+        clearTimeout(ending?.timer);
+        ending = null;
+      } else if (ending?.last !== last) {
+        clearTimeout(ending?.timer);
+        ending = { last, at: performance.now(), timer: setTimeout(() => options.request("content"), REMOVED_MS) };
+      } else if (performance.now() - ending.at >= REMOVED_MS - 1) {
+        entries = entries.slice(0, index + 1);
+        ending = null;
+      }
+    }
+    function forget() {
+      entries = [];
+      measured = null;
+      pending = null;
+      clearSettle();
+      clearTimeout(ending?.timer);
+      ending = null;
+      olderExhausted = false;
+      olderCheck = void 0;
+      if (olderTimer !== null) clearTimeout(olderTimer);
+      olderTimer = null;
+    }
+    function scrollRange(reads, root) {
+      const range = reads.scrollHeight(root) - reads.clientHeight(root);
+      return reads.computed(root, "flex-direction") === "column-reverse" ? [-range, 0] : [0, range];
+    }
+    function atTop(reads, root) {
+      return reads.scrollTop(root) <= scrollRange(reads, root)[0] + 1;
+    }
+    function updateOlder(reads, root) {
+      const top = atTop(reads, root);
+      if (top && !olderExhausted && olderTimer === null) {
+        const first2 = entries[0] ?? null;
+        olderTimer = setTimeout(() => {
+          olderTimer = null;
+          olderCheck = first2;
+          options.request("scroll");
+        }, OLDER_SETTLE_MS);
+      }
+      ensureMeasured(reads, root);
+      const first = entries[0];
+      const start = lead?.isConnected ? reads.rect(lead).bottom - reads.rect(root).top + reads.scrollTop(root) : scrollRange(reads, root)[0];
+      const above = first && first.offset !== null ? first.offset - start : 0;
+      const paged = historyPage !== null && entries.length >= historyPage;
+      olderShown = !olderExhausted && !top && (paged || above > reads.clientHeight(root) / 2);
+    }
+    function updateActive(reads) {
+      const root = scrollRoot;
+      if (!root || !entries.length) return;
+      updateOlder(reads, root);
+      const target = pending?.entry ?? (settle?.moving ? settle.entry : null);
+      if (target && entries.includes(target)) {
+        wantedActive = entries.indexOf(target);
+        return;
+      }
+      ensureMeasured(reads, root);
+      const line = reads.scrollTop(root) + scrollInset + 8;
+      let low = 0;
+      let high = entries.length - 1;
+      let index = 0;
+      while (low <= high) {
+        const mid = low + high >> 1;
+        if (entries[mid].offset <= line) {
+          index = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+      if (reads.scrollTop(root) >= scrollRange(reads, root)[1] - 1) {
+        const lastMounted = entries.findLastIndex((entry) => entry.element);
+        if (lastMounted >= 0) index = lastMounted;
+      }
+      wantedActive = index;
+    }
+    function scrollTarget(reads, root, element, behavior) {
+      const delta = reads.rect(element).top - reads.rect(root).top - scrollInset;
+      const [min, max] = scrollRange(reads, root);
+      return { top: clamp(reads.scrollTop(root) + delta, min, max), behavior };
+    }
+    function clearPending() {
+      if (pending) clearTimeout(pending.timer);
+      pending = null;
+      clearSettle();
+    }
+    function settleOn(reads, root, entry, element, moving2) {
+      clearSettle();
+      settle = {
+        entry,
+        element,
+        height: reads.scrollHeight(root),
+        moving: moving2,
+        deadline: performance.now() + SETTLE_MS,
+        fallback: setTimeout(onScrollEnd, moving2 ? SETTLE_FALLBACK_MS : 0)
+      };
+    }
+    function clearSettle() {
+      if (settle) clearTimeout(settle.fallback);
+      settle = null;
+    }
+    function onScrollEnd() {
+      if (!settle) return;
+      clearTimeout(settle.fallback);
+      settle.moving = false;
+      realignWanted = true;
+      options.request("scroll");
+    }
+    function realign(reads) {
+      realignWanted = false;
+      const root = scrollRoot;
+      if (!settle || settle.moving || !root) return;
+      if (performance.now() > settle.deadline || !settle.element.isConnected) {
+        clearSettle();
+        return;
+      }
+      const height = reads.scrollHeight(root);
+      if (height === settle.height) return;
+      settle.height = height;
+      const delta = reads.rect(settle.element).top - reads.rect(root).top - scrollInset;
+      if (Math.abs(delta) > 2) scrolls.push(scrollTarget(reads, root, settle.element, "auto"));
+    }
+    function resolvePending(reads) {
+      const root = scrollRoot;
+      const entry = pending?.entry;
+      const element = entry?.element;
+      if (!root || !entry || !element || !element.isConnected) return;
+      clearPending();
+      scrolls.push(scrollTarget(reads, root, element, "auto"));
+      settleOn(reads, root, entry, element, false);
+    }
+    function relocate() {
+      const root = scrollRoot;
+      const current = pending;
+      if (!root || !current) return;
+      const [min, max] = options.withReads((reads) => scrollRange(reads, root));
+      root.scrollTo({ top: clamp(current.entry.offset - scrollInset, min, max), behavior: "auto" });
+      current.timer = setTimeout(() => {
+        if (!pending) return;
+        options.request("content");
+        current.timer = setTimeout(() => {
+          if (!pending) return;
+          if (++current.tries < RELOCATE_TRIES && entries.includes(current.entry)) {
+            relocate();
+            return;
+          }
+          clearPending();
+          entries = entries.filter((entry) => entry !== current.entry);
+          options.request("content");
+        }, RELOCATE_MS);
+      }, RELOCATE_MS);
+    }
+    function cancelRelocation(event) {
+      if ((pending || settle) && !nav.contains(event.target)) clearPending();
+    }
+    function scrollToTurn(index) {
+      const entry = entries[index];
+      const root = scrollRoot;
+      if (!entry || !root) return;
+      clearPending();
+      const element = entry.element;
+      if (element && element.isConnected) {
+        const target = options.withReads((reads) => {
+          const command = scrollTarget(reads, root, element, motion());
+          settleOn(reads, root, entry, element, command.behavior === "smooth");
+          return command;
+        });
+        root.scrollTo(target);
+        setActive(index);
+        return;
+      }
+      if (!entry.key) {
+        options.request("content");
+        return;
+      }
+      pending = { entry, tries: 0, timer: void 0 };
+      relocate();
+      setActive(index);
+    }
+    function setActive(index) {
+      wantedActive = index;
+      if (index === active) return;
+      active = index;
+      if (!nav.contains(document.activeElement)) focused = entries[active] ?? null;
+      if (panel === "open" && inside) renderRows();
+      else reveal(active, panel !== "open");
+    }
+    function viewHeight() {
+      return geometry?.view ?? 0;
+    }
+    function reveal(index, center) {
+      const view = viewHeight();
+      if (index >= 0 && view) {
+        const top = index * ROW;
+        let target = listTop;
+        if (center) target = top - view / 2 + ROW / 2;
+        else if (top < listTop + ROW) target = top - ROW;
+        else if (top + ROW > listTop + view - ROW) target = top + 2 * ROW - view;
+        listTop = clamp(Math.round(target), 0, Math.max(0, entries.length * ROW - view));
+      }
+      renderRows();
+    }
+    function renderRows() {
+      const n = entries.length;
+      const view = viewHeight();
+      listTop = clamp(listTop, 0, Math.max(0, n * ROW - view));
+      put(list, "height", px(n * ROW));
+      put(list, "transform", `translateY(${px(-listTop)})`);
+      const first = Math.max(0, Math.floor(listTop / ROW) - OVERSCAN);
+      const last = Math.min(n - 1, Math.ceil((listTop + view) / ROW) + OVERSCAN);
+      const wanted = [];
+      for (let index = first; index <= last; index++) wanted.push([entries[index], index]);
+      const focusIndex = focused ? entries.indexOf(focused) : -1;
+      if (focusIndex >= 0 && focusIndex < first) wanted.unshift([focused, focusIndex]);
+      if (focusIndex > last) wanted.push([focused, focusIndex]);
+      const keep = new Set(wanted.map(([entry]) => entry));
+      for (const [entry, row] of rows) {
+        if (keep.has(entry)) continue;
+        rows.delete(entry);
+        spare.push(row);
+      }
+      for (const row of spare) if (row.item.parentNode) row.item.remove();
+      const tabStop = focusIndex >= 0 ? focusIndex : active;
+      wanted.forEach(([entry, index], position) => {
+        let row = rows.get(entry);
+        if (!row) {
+          row = spare.pop() ?? makeRow();
+          rows.set(entry, row);
+        }
+        if (list.children[position] !== row.item) list.insertBefore(row.item, list.children[position] ?? null);
+        sync(row, entry, index, n, tabStop);
+      });
+    }
+    function sync(row, entry, index, total, tabStop) {
+      fill(row, entry);
+      put(row.item, "transform", `translateY(${px(index * ROW)})`);
+      mark(row.item, "aria-posinset", String(index + 1));
+      mark(row.item, "aria-setsize", String(total));
+      mark(row.button, "aria-current", index === active ? "location" : null);
+      const tabIndex = index === tabStop ? 0 : -1;
+      if (row.button.tabIndex !== tabIndex) row.button.tabIndex = tabIndex;
+      if (row.button.classList.contains("wg-nav-hover") !== (entry === hovered)) row.button.classList.toggle("wg-nav-hover", entry === hovered);
+    }
+    function setHover(entry) {
+      if (entry === hovered) return;
+      const previous = hovered && rows.get(hovered);
+      hovered = entry;
+      previous?.button.classList.remove("wg-nav-hover");
+      if (entry) rows.get(entry)?.button.classList.add("wg-nav-hover");
+    }
+    function clearIntent() {
+      clearTimeout(intent);
+      intent = void 0;
+    }
+    function keyboardFocus() {
+      const current = document.activeElement;
+      return Boolean(current && nav.contains(current) && current.matches(":focus-visible"));
+    }
+    function setPanel(next) {
+      clearIntent();
+      if (next === panel) return;
+      panel = next;
+      mark(nav, "data-state", next === "open" ? "open" : "closed");
+      if (next === "open") return;
+      setHover(null);
+      if (!nav.contains(document.activeElement)) focused = entries[active] ?? null;
+      reveal(active, true);
+    }
+    function focusRow(index) {
+      const entry = entries[clamp(index, 0, entries.length - 1)];
+      if (!entry) return;
+      focused = entry;
+      refocusing = true;
+      reveal(entries.indexOf(entry), false);
+      rows.get(entry)?.button.focus({ preventScroll: true });
+      refocusing = false;
+    }
+    nav.addEventListener("pointerenter", (event) => {
+      if (event.pointerType === "touch") return;
+      inside = true;
+      clearIntent();
+      if (panel === "closed") intent = setTimeout(() => setPanel("open"), OPEN_MS);
+    });
+    nav.addEventListener("pointerleave", (event) => {
+      if (event.pointerType === "touch") return;
+      inside = false;
+      clearIntent();
+      setHover(null);
+      if (panel === "dismissed") setPanel("closed");
+      else if (panel === "open" && !keyboardFocus()) intent = setTimeout(() => setPanel("closed"), CLOSE_MS);
+    });
+    nav.addEventListener("focusin", (event) => {
+      const row = rowOf.get(event.target);
+      if (row?.entry) focused = row.entry;
+      if (panel === "closed" && event.target.matches(":focus-visible")) setPanel("open");
+    });
+    nav.addEventListener("focusout", (event) => {
+      if (refocusing || nav.contains(event.relatedTarget)) return;
+      focused = entries[active] ?? null;
+      if (panel === "dismissed" || panel === "open" && !inside) setPanel("closed");
+      else renderRows();
+    });
+    nav.addEventListener("pointerdown", (event) => {
+      if (nav.classList.contains("wg-nav--hosted")) event.stopPropagation();
+    });
+    list.addEventListener("click", (event) => {
+      const row = rowOf.get(event.target.closest(".wg-nav-tick"));
+      if (!row?.entry) return;
+      focused = row.entry;
+      scrollToTurn(entries.indexOf(row.entry));
+    });
+    list.addEventListener("pointermove", (event) => {
+      const row = rowOf.get(event.target.closest(".wg-nav-tick"));
+      setHover(row?.entry ?? null);
+    });
+    nav.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        if (panel === "open") {
+          event.preventDefault();
+          setPanel("dismissed");
+        }
+        return;
+      }
+      const current = event.target === older ? -1 : focused ? entries.indexOf(focused) : active;
+      const page = Math.max(1, Math.floor(viewHeight() / ROW) - 1);
+      const moves = {
+        ArrowUp: current - 1,
+        ArrowDown: current + 1,
+        Home: 0,
+        End: entries.length - 1,
+        PageUp: current - page,
+        PageDown: current + page
+      };
+      if (!Object.hasOwn(moves, event.key)) return;
+      event.preventDefault();
+      if (panel !== "open") setPanel("open");
+      const next = moves[event.key];
+      if (next < 0 && !older.hidden) older.focus({ preventScroll: true });
+      else focusRow(next);
+    });
+    viewport.addEventListener("wheel", (event) => {
+      const view = viewHeight();
+      if (panel !== "open" || entries.length * ROW <= view) return;
+      event.preventDefault();
+      const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? ROW : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? view : 1;
+      listTop += event.deltaY * unit;
+      renderRows();
+    }, { passive: false });
+    older.addEventListener("click", () => {
+      const root = scrollRoot;
+      if (!root) return;
+      clearPending();
+      const [min] = options.withReads((reads) => scrollRange(reads, root));
+      root.scrollTo({ top: min, behavior: motion() });
+    });
+    const onScroll = () => options.request("scroll");
+    function setScrollRoot(next) {
+      if (next === scrollRoot) return;
+      if (scrollRoot) {
+        scrollRoot.removeEventListener("scroll", onScroll);
+        scrollRoot.removeEventListener("scrollend", onScrollEnd);
+        for (const type of SCROLL_CANCELS) scrollRoot.removeEventListener(type, cancelRelocation, true);
+        for (const type of PAGE_CANCELS) document.removeEventListener(type, cancelRelocation, true);
+      }
+      scrollRoot = next;
+      clearPending();
+      forget();
+      themeSource = null;
+      if (scrollRoot) {
+        scrollRoot.addEventListener("scroll", onScroll, { passive: true });
+        scrollRoot.addEventListener("scrollend", onScrollEnd, { passive: true });
+        for (const type of SCROLL_CANCELS) scrollRoot.addEventListener(type, cancelRelocation, { capture: true, passive: true });
+        for (const type of PAGE_CANCELS) document.addEventListener(type, cancelRelocation, { capture: true, passive: true });
+      }
+    }
+    function readTheme(reads, root) {
+      if (!themeSource || !themeSource.isConnected || !themeSource.contains(root) || transparent(reads.computed(themeSource, "background-color"))) {
+        themeSource = null;
+        for (let element = root; element; element = element.parentElement) {
+          if (!transparent(reads.computed(element, "background-color"))) {
+            themeSource = element;
+            break;
+          }
+        }
+      }
+      const ink = reads.computed(root, "color");
+      const tone = lightInk(ink) ? "dark" : "light";
+      const fallback = tone === "dark" ? "rgb(32, 33, 36)" : "rgb(255, 255, 255)";
+      return { ink, tone, surface: themeSource ? reads.computed(themeSource, "background-color") : fallback };
+    }
+    function origin(reads) {
+      if (nav.hidden || nav.parentNode !== container) {
+        if (container === document.documentElement) return { left: 0, top: 0 };
+        const box = reads.rect(container);
+        return { left: box.left + reads.clientLeft(container), top: box.top + reads.clientTop(container) };
+      }
+      const rect = reads.rect(nav);
+      return { left: rect.left - (parseFloat(nav.style.left) || 0), top: rect.top - (parseFloat(nav.style.top) || 0) };
+    }
+    function place(bounds) {
+      const olderSpace = olderShown ? OLDER_SIZE : 0;
+      const available = Math.max(ROW, bounds.bottom - bounds.top - olderSpace);
+      const view = Math.min(entries.length * ROW, Math.floor(available / ROW) * ROW);
+      const height = view + olderSpace;
+      const width = bounds.right - bounds.left;
+      return {
+        left: bounds.right - RAIL_WIDTH,
+        top: bounds.top + Math.max(0, (bounds.bottom - bounds.top - height) / 2),
+        height,
+        view,
+        panel: Math.max(RAIL_WIDTH, width < PANEL_NARROW ? width - 8 : Math.min(PANEL_MAX, width - 32))
+      };
+    }
+    function paintGeometry(next) {
+      put(nav, "left", px(next.left));
+      put(nav, "top", px(next.top));
+      put(nav, "height", px(next.height));
+      put(nav, "--wg-nav-panel", px(next.panel));
+      put(viewport, "height", px(next.view));
+      mark(viewport, "data-more", entries.length * ROW > next.view ? "" : null);
+    }
+    return {
+      get visible() {
+        return !nav.hidden;
+      },
+      known(root) {
+        return root === scrollRoot && location.pathname === path ? entries.length : 0;
+      },
+      read(source, reads) {
+        if (destroyed) return;
+        scrolls = [];
+        following = false;
+        if (!source || source.bounds.right - source.contentRight < RAIL_WIDTH - 1) {
+          shown = false;
+          return;
+        }
+        if (location.pathname !== path) {
+          path = location.pathname;
+          const known = new Set(entries.map((entry) => entry.id));
+          clearPending();
+          forget();
+          departing = {
+            ids: new Set(source.turns.flatMap((turn) => turn.key && known.has(turn.key) ? [turn.key] : [])),
+            height: reads.scrollHeight(source.scrollRoot)
+          };
+        }
+        setScrollRoot(source.scrollRoot);
+        scrollInset = source.scrollInset;
+        lead = source.lead;
+        historyPage = source.historyPage;
+        const first = entries[0];
+        merge(reads, source.scrollRoot, source.turns);
+        if (first && entries.indexOf(first) > 0) olderExhausted = false;
+        if (entries.length < MIN_TURNS) {
+          shown = false;
+          return;
+        }
+        container = source.container ?? document.documentElement;
+        theme = readTheme(reads, source.scrollRoot);
+        const at = origin(reads);
+        shown = true;
+        updateActive(reads);
+        frame = {
+          left: source.bounds.left - at.left,
+          right: source.bounds.right - at.left,
+          top: source.bounds.top - at.top,
+          bottom: source.bounds.bottom - at.top
+        };
+        geometry = place(frame);
+        following = moving(reads, source.scrollRoot);
+        resolvePending(reads);
+        realign(reads);
+      },
+      readScroll(reads) {
+        if (destroyed || !scrollRoot) return;
+        settleDeparting(reads, scrollRoot);
+        if (!shown) return;
+        scrolls = [];
+        dropRemoved(reads, scrollRoot, entries.findLast((entry) => entry.element));
+        if (olderCheck !== void 0) {
+          if (atTop(reads, scrollRoot) && entries[0] === olderCheck) olderExhausted = true;
+          olderCheck = void 0;
+        }
+        const before = olderShown;
+        updateActive(reads);
+        if (before !== olderShown && frame) geometry = place(frame);
+        if (realignWanted) realign(reads);
+      },
+      paint() {
+        if (destroyed) return;
+        if (!shown) {
+          if (!nav.hidden) {
+            setPanel("closed");
+            nav.hidden = true;
+          }
+          return;
+        }
+        const hosted = container !== document.documentElement;
+        if (nav.parentNode !== container) container.append(nav);
+        if (nav.classList.contains("wg-nav--hosted") !== hosted) nav.classList.toggle("wg-nav--hosted", hosted);
+        put(nav, "--wg-nav-ink", theme.ink);
+        put(nav, "--wg-nav-surface", theme.surface);
+        mark(nav, "data-tone", theme.tone);
+        if (nav.hidden) nav.hidden = false;
+        if (older.hidden === olderShown) older.hidden = !olderShown;
+        paintGeometry(geometry);
+        if (focused && !entries.includes(focused)) {
+          if (rows.get(focused)?.button === document.activeElement) focusRow(wantedActive);
+          else focused = null;
+        }
+        if (hovered && !entries.includes(hovered)) hovered = null;
+        const changed = wantedActive !== active;
+        const resized = geometry.view !== paintedView;
+        paintedView = geometry.view;
+        if (changed) setActive(wantedActive);
+        else if (resized && panel !== "open") reveal(active, true);
+        else renderRows();
+        const root = scrollRoot;
+        for (const command of scrolls) root?.scrollTo(command);
+        scrolls = [];
+        if (following) options.request("effect");
+      },
+      destroy() {
+        destroyed = true;
+        clearIntent();
+        if (olderTimer !== null) clearTimeout(olderTimer);
+        setScrollRoot(null);
+        nav.remove();
+        rows.clear();
+      }
+    };
+  }
+
+  // src/content/runtime/reading.ts
+  var OVERLAY = '[role="dialog"], [role="menu"], dialog';
+  var BASE_FONT_TARGET = "p, li, h1, h2, h3, h4, h5, h6, blockquote, td, th, pre code";
+  var PROSE_LINE = "p, li, h1, h2, h3, h4, h5, h6, blockquote";
+  var BASE_FIXED_LINE = "pre, td, th";
+  var BLOCK_SPACING = "p, ul, ol, blockquote, h1, h2, h3, h4, h5, h6, hr";
+  var BASE_EXCLUDED = "form, button, textarea, [contenteditable], .katex, svg, canvas, iframe";
+  var MAX_PATH = 10;
+  var join = (...parts) => parts.filter(Boolean).join(", ");
+  function readingRules(profile, exclusion = null) {
+    const assistantRoot = profile?.assistantRoot ?? null;
+    const userBubble = profile?.userBubble ?? null;
+    const roots = join(assistantRoot, userBubble);
+    const fontTarget = join(BASE_FONT_TARGET, profile?.fontTarget);
+    const fixedLine = join(BASE_FIXED_LINE, profile?.fixedLine);
+    return {
+      assistantRoot,
+      userBubble,
+      messageRoot: roots ? `:is(${roots})` : null,
+      fontTarget,
+      fixedLine,
+      target: join(fontTarget, fixedLine, BLOCK_SPACING),
+      excluded: join(OVERLAY, profile?.exclude, BASE_EXCLUDED),
+      fullWidthBoundary: profile?.fullWidthBoundary ?? null,
+      fullWidthActions: profile?.fullWidthActions ?? null,
+      exclusion
+    };
+  }
+  function isExcluded(rules, node2) {
+    for (let current = node2; ; ) {
+      const hit = current.closest(rules.excluded);
+      if (!hit) return false;
+      const verdict = rules.exclusion ? rules.exclusion(current, hit) : true;
+      if (typeof verdict === "boolean") return verdict;
+      current = verdict;
+    }
+  }
+  function outerBubble(rules, node2) {
+    if (!rules.userBubble) return null;
+    let bubble = node2.closest(rules.userBubble);
+    while (bubble?.parentElement?.closest(rules.userBubble)) bubble = bubble.parentElement.closest(rules.userBubble);
+    return bubble;
+  }
+  var plain = (value) => ({ value, priority: "" });
+  function tokensFor(settings) {
+    const progress = settings.messageCompactness / 100;
+    const tokens = [];
+    if (settings.messageFontSize !== 100) tokens.push("font");
+    if (settings.messageSpacingCustom) tokens.push("custom");
+    else if (progress > 0) tokens.push("line", "space");
+    else if (settings.messageFontSize !== 100) tokens.push("line");
+    return tokens.length ? tokens.join(" ") : null;
+  }
+  function rootVariables(settings) {
+    const progress = settings.messageCompactness / 100;
+    return /* @__PURE__ */ new Map([
+      [VARIABLES.fontScale, plain(String(settings.messageFontSize / 100))],
+      [VARIABLES.density, plain(String(progress))],
+      [VARIABLES.spaceScale, plain(String(1 - 0.875 * progress))],
+      [VARIABLES.manualLine, plain(String(settings.messageLineHeight))],
+      [VARIABLES.manualGap, plain(`${settings.messageParagraphSpacing}px`)]
+    ]);
+  }
+  function createReading(rules) {
+    let scope = null;
+    let measured = /* @__PURE__ */ new WeakSet();
+    let applied = null;
+    let tokens = null;
+    let active = false;
+    let pending = [];
+    function collect(scopes, root) {
+      const nodes = /* @__PURE__ */ new Set();
+      const bubbles = /* @__PURE__ */ new Set();
+      const add = (node2) => {
+        if (!node2 || !node2.isConnected || !root.contains(node2) || isExcluded(rules, node2)) return;
+        if (rules.userBubble && node2.closest(rules.userBubble) || rules.assistantRoot && node2.matches(rules.target) && node2.closest(rules.assistantRoot)) nodes.add(node2);
+      };
+      const addBubble = (node2) => {
+        const bubble = outerBubble(rules, node2);
+        if (!bubble || bubbles.has(bubble)) return;
+        bubbles.add(bubble);
+        const walker = document.createTreeWalker(bubble, NodeFilter.SHOW_TEXT);
+        for (let text2 = walker.nextNode(); text2; text2 = walker.nextNode()) {
+          if (text2.textContent?.trim()) add(text2.parentElement);
+        }
+      };
+      for (const item of scopes) {
+        if (!item.isConnected || !root.contains(item)) continue;
+        if (rules.userBubble && item.closest(rules.userBubble)) {
+          addBubble(item);
+          continue;
+        }
+        if (rules.userBubble) item.querySelectorAll(rules.userBubble).forEach(addBubble);
+        if (!rules.assistantRoot) continue;
+        const inside = item.closest(rules.assistantRoot);
+        add(item);
+        item.querySelectorAll(inside ? rules.target : `${rules.assistantRoot} :is(${rules.target})`).forEach(add);
+        if (inside) {
+          for (const sibling of [item.previousElementSibling, item.nextElementSibling]) {
+            if (sibling) measured.delete(sibling);
+            add(sibling);
+          }
+        }
+      }
+      return { nodes: [...nodes].filter((node2) => !measured.has(node2)), bubbles: [...bubbles] };
+    }
+    function sample(reads, nodes, scroller) {
+      const metrics = reads.native(() => nodes.map((node2) => ({
+        node: node2,
+        display: reads.computed(node2, "display"),
+        font: parseFloat(reads.computed(node2, "font-size")),
+        line: parseFloat(reads.computed(node2, "line-height")),
+        top: parseFloat(reads.computed(node2, "margin-top")),
+        bottom: parseFloat(reads.computed(node2, "margin-bottom"))
+      })), scroller, "reading");
+      const marks = [];
+      for (const { node: node2, display, font, line, top, bottom } of metrics) {
+        measured.add(node2);
+        if (!(node2 instanceof HTMLElement)) continue;
+        const styles = /* @__PURE__ */ new Map();
+        const attributes = /* @__PURE__ */ new Map();
+        const user = !rules.assistantRoot || !node2.closest(rules.assistantRoot);
+        if ((user || node2.matches(rules.fontTarget)) && font > 0) {
+          styles.set(VARIABLES.font, plain(`${font}px`));
+          attributes.set(ATTRIBUTES.font, "");
+        }
+        if (line > 0 && (user || node2.matches(`${PROSE_LINE}, ${rules.fixedLine}`))) {
+          const prose = user || node2.matches(PROSE_LINE);
+          styles.set(VARIABLES.line, plain(`${line}px`));
+          if (prose) styles.set(VARIABLES.lineCut, plain(`${line - Math.min(line, Math.max(font * 1.15, line * 0.82))}px`));
+          attributes.set(ATTRIBUTES.line, prose ? "prose" : "fixed");
+        }
+        if (!user && node2.matches(BLOCK_SPACING) && display !== "inline" && display !== "contents" && Number.isFinite(top) && Number.isFinite(bottom)) {
+          styles.set(VARIABLES.marginTop, plain(`${top}px`));
+          styles.set(VARIABLES.marginBottom, plain(`${bottom}px`));
+          attributes.set(ATTRIBUTES.space, node2.previousElementSibling ? "after" : "first");
+        }
+        if (styles.size || attributes.size) marks.push({ element: node2, styles, attributes });
+      }
+      return marks;
+    }
+    return {
+      get scope() {
+        return scope;
+      },
+      hasMessages() {
+        return Boolean(scope && rules.messageRoot && scope.querySelector(rules.messageRoot));
+      },
+      intake(records) {
+        if (!scope || !active) return false;
+        let changed = false;
+        for (const record of records) {
+          if (record.type !== "childList" || !scope.contains(record.target)) continue;
+          for (const node2 of record.addedNodes) {
+            if (node2 instanceof Element) pending.push(node2);
+            else if (node2.nodeType === Node.TEXT_NODE && node2.parentElement) pending.push(node2.parentElement);
+          }
+          if (record.removedNodes.length && record.target instanceof Element) {
+            for (const child of record.target.children) measured.delete(child);
+            pending.push(record.target);
+          }
+          changed = true;
+        }
+        return changed;
+      },
+      read(input, reads) {
+        if (!rules.messageRoot) return { kind: "none" };
+        if (!input.siteActive) {
+          pending = [];
+          if (!active && !scope) return { kind: "none" };
+          return { kind: "stop" };
+        }
+        const { settings, surface } = input;
+        const next = surface.kind === "chat" ? surface.root : null;
+        const reset = next !== scope || !active;
+        const apply = reset || settings !== applied;
+        const scopes = reset ? [] : pending;
+        pending = [];
+        if (reset) measured = /* @__PURE__ */ new WeakSet();
+        if (next && (reset || apply && tokens === null)) scopes.push(next);
+        scope = next;
+        active = true;
+        applied = settings;
+        const sampling = settings.messageFontSize !== 100 || settings.messageCompactness !== 0 || settings.messageSpacingCustom;
+        const fullWidth = settings.userFullWidth && input.widthActive;
+        let marks = [];
+        let bubbles = [];
+        if (scope && scopes.length && (sampling || fullWidth)) {
+          const found = collect(scopes, scope);
+          if (fullWidth) bubbles = found.bubbles;
+          if (sampling && found.nodes.length) {
+            marks = sample(reads, found.nodes, surface.kind === "chat" ? surface.scroll ?? document.scrollingElement : null);
+          }
+        }
+        if (apply) tokens = tokensFor(settings);
+        return {
+          kind: "apply",
+          reset,
+          marks,
+          bubbles,
+          root: apply ? { tokens, full: settings.userFullWidth, variables: rootVariables(settings) } : null
+        };
+      },
+      write(plan, writes) {
+        if (plan.kind === "stop") {
+          scope = null;
+          active = false;
+          applied = null;
+          tokens = null;
+          measured = /* @__PURE__ */ new WeakSet();
+        }
+        writeReading(plan, writes);
+      }
+    };
+  }
+  function writeReading(plan, writes) {
+    const root = document.documentElement;
+    if (plan.kind === "none") return;
+    if (plan.kind === "stop") {
+      writes.attribute(root, ATTRIBUTES.reading, null);
+      writes.attribute(root, ATTRIBUTES.full, null);
+      writes.release("readingRoot");
+      writes.release("reading");
+      return;
+    }
+    if (plan.reset) writes.release("reading");
+    if (plan.marks.length) {
+      writes.styles("reading", new Map(plan.marks.filter((mark2) => mark2.styles.size).map((mark2) => [mark2.element, mark2.styles])), "keep");
+      writes.attributes("reading", new Map(plan.marks.map((mark2) => [mark2.element, mark2.attributes])), "keep");
+    }
+    if (plan.root) {
+      writes.styles("readingRoot", /* @__PURE__ */ new Map([[root, plan.root.variables]]));
+      writes.attribute(root, ATTRIBUTES.reading, plan.root.tokens);
+      writes.attribute(root, ATTRIBUTES.full, plan.root.full ? "" : null);
+    }
+  }
+  function fullPaths(reads, rules, column, columnWidth, bubbles, fresh) {
+    const paths = /* @__PURE__ */ new Map();
+    if (!(columnWidth > 0)) return paths;
+    const seen = /* @__PURE__ */ new Set();
+    for (const node2 of bubbles) {
+      const bubble = outerBubble(rules, node2);
+      if (!bubble || seen.has(bubble) || !fresh && bubble.hasAttribute(ATTRIBUTES.fullPath) || isExcluded(rules, bubble)) continue;
+      seen.add(bubble);
+      const boundary = rules.fullWidthBoundary && bubble.closest(rules.fullWidthBoundary) || column;
+      const path = [];
+      let reached = false;
+      for (let element = bubble; element && path.length < MAX_PATH; element = element.parentElement) {
+        if (element === boundary) {
+          reached = true;
+          break;
+        }
+        if (reads.computed(element, "display") === "contents") continue;
+        if (reads.rect(element).width >= columnWidth - 1) {
+          reached = true;
+          break;
+        }
+        path.push(element);
+      }
+      if (!reached) continue;
+      for (const element of path) {
+        const label = element === bubble ? "bubble" : rules.fullWidthActions && element.matches(rules.fullWidthActions) ? "actions" : "";
+        paths.set(element, /* @__PURE__ */ new Map([[ATTRIBUTES.fullPath, label]]));
+      }
+    }
+    return paths;
+  }
+
+  // src/content/runtime/ledger.ts
+  function createLedger(onDrift) {
+    let open = false;
+    let adopting = false;
+    const owned = /* @__PURE__ */ new Map();
+    const groups = /* @__PURE__ */ new Map();
+    const ownedBy = (element) => {
+      let entry = owned.get(element);
+      if (!entry) {
+        entry = { styles: /* @__PURE__ */ new Map(), attributes: /* @__PURE__ */ new Map() };
+        owned.set(element, entry);
+      }
+      return entry;
+    };
+    const membersOf = (group) => {
+      let members = groups.get(group);
+      if (!members) {
+        members = /* @__PURE__ */ new Set();
+        groups.set(group, members);
+      }
+      return members;
+    };
+    const holds = (element, entry) => (property) => element.style.getPropertyValue(property) === entry.applied && element.style.getPropertyPriority(property) === entry.appliedPriority;
+    const drifted = (element) => {
+      const entries = owned.get(element)?.styles;
+      if (!entries || !(element instanceof HTMLElement)) return false;
+      for (const [property, entry] of entries) if (!holds(element, entry)(property)) return true;
+      return false;
+    };
+    const drift = new MutationObserver((records) => {
+      if (records.some((record) => drifted(record.target))) onDrift();
+    });
+    drift.observe(document, { attributes: true, attributeFilter: ["style"], subtree: true });
+    const guard = () => {
+      if (!open) throw new Error("Roomy: DOM write outside the write phase");
+    };
+    const claim = (current, group, element, name) => {
+      if (current && current.group !== group) {
+        throw new Error(`Roomy: ${name} on <${element.localName}> belongs to ${current.group}, not ${group}`);
+      }
+    };
+    const releaseStyle = (element, property, entry) => {
+      if (!holds(element, entry)(property)) return;
+      if (entry.original) element.style.setProperty(property, entry.original, entry.originalPriority);
+      else element.style.removeProperty(property);
+    };
+    const releaseAttribute = (element, name, entry) => {
+      if (element.getAttribute(name) !== entry.applied) return;
+      if (entry.original === null) element.removeAttribute(name);
+      else element.setAttribute(name, entry.original);
+    };
+    const assignStyle = (group, element, property, declaration) => {
+      const entries = ownedBy(element).styles;
+      let entry = entries.get(property);
+      claim(entry, group, element, property);
+      const current = entry !== void 0 && holds(element, entry)(property);
+      if (current && entry.planned.value === declaration.value && entry.planned.priority === declaration.priority) return;
+      const { style } = element;
+      if (!current || !entry) {
+        const originalPriority = style.getPropertyPriority(property);
+        const leftover = adopting && originalPriority === "important" && declaration.priority === "important";
+        entry = {
+          group,
+          original: leftover ? "" : style.getPropertyValue(property),
+          originalPriority: leftover ? "" : originalPriority,
+          planned: declaration,
+          applied: "",
+          appliedPriority: ""
+        };
+        entries.set(property, entry);
+      }
+      style.setProperty(property, declaration.value, declaration.priority);
+      entry.planned = declaration;
+      entry.applied = style.getPropertyValue(property);
+      entry.appliedPriority = style.getPropertyPriority(property);
+    };
+    const assignAttribute = (group, element, name, value) => {
+      const entries = ownedBy(element).attributes;
+      let entry = entries.get(name);
+      claim(entry, group, element, name);
+      const now = element.getAttribute(name);
+      if (entry && now === entry.applied && entry.applied === value) return;
+      if (!entry || now !== entry.applied) {
+        entry = { group, original: now, applied: value };
+        entries.set(name, entry);
+      }
+      if (now !== value) element.setAttribute(name, value);
+      entry.applied = value;
+    };
+    const releaseStyles = (group, element, keep) => {
+      const entry = owned.get(element);
+      if (!entry) return;
+      for (const [property, style] of entry.styles) {
+        if (style.group !== group || keep?.has(property)) continue;
+        releaseStyle(element, property, style);
+        entry.styles.delete(property);
+      }
+      if (!entry.styles.size && !entry.attributes.size) owned.delete(element);
+    };
+    const releaseAttributes = (group, element, keep) => {
+      const entry = owned.get(element);
+      if (!entry) return;
+      for (const [name, attribute] of entry.attributes) {
+        if (attribute.group !== group || keep?.has(name)) continue;
+        releaseAttribute(element, name, attribute);
+        entry.attributes.delete(name);
+      }
+      if (!entry.styles.size && !entry.attributes.size) owned.delete(element);
+    };
+    const holdsGroup = (group, element) => {
+      const entry = owned.get(element);
+      if (!entry) return false;
+      for (const style of entry.styles.values()) if (style.group === group) return true;
+      for (const attribute of entry.attributes.values()) if (attribute.group === group) return true;
+      return false;
+    };
+    const writes = {
+      styles(group, plan, retain = "replace") {
+        guard();
+        const members = membersOf(group);
+        if (retain === "replace") {
+          for (const element of members) {
+            releaseStyles(group, element, plan.get(element) ?? null);
+            if (!holdsGroup(group, element)) members.delete(element);
+          }
+        }
+        for (const [element, declarations] of plan) {
+          for (const [property, declaration] of declarations) assignStyle(group, element, property, declaration);
+          members.add(element);
+        }
+      },
+      attributes(group, plan, retain = "replace") {
+        guard();
+        const members = membersOf(group);
+        if (retain === "replace") {
+          for (const element of members) {
+            releaseAttributes(group, element, plan.get(element) ?? null);
+            if (!holdsGroup(group, element)) members.delete(element);
+          }
+        }
+        for (const [element, values] of plan) {
+          for (const [name, value] of values) assignAttribute(group, element, name, value);
+          members.add(element);
+        }
+      },
+      release(group) {
+        guard();
+        const members = groups.get(group);
+        if (!members) return;
+        for (const element of members) {
+          releaseStyles(group, element, null);
+          releaseAttributes(group, element, null);
+        }
+        groups.delete(group);
+      },
+      toggleClass(element, name, on) {
+        guard();
+        if (element.classList.contains(name) !== on) element.classList.toggle(name, on);
+      },
+      attribute(element, name, value) {
+        guard();
+        if (element.getAttribute(name) === value) return;
+        if (value === null) element.removeAttribute(name);
+        else element.setAttribute(name, value);
+      },
+      scrollTo(element, top) {
+        guard();
+        element.scrollTo({ top, behavior: "instant" });
+      },
+      sweep(markers) {
+        guard();
+        adopting = true;
+        const root = document.documentElement;
+        for (const name of markers.rootClasses) root.classList.remove(name);
+        for (const name of markers.bodyClasses) document.body?.classList.remove(name);
+        for (const name of markers.rootProperties) root.style.removeProperty(name);
+        for (const name of markers.attributes) {
+          for (const element of document.querySelectorAll(`[${name}]`)) element.removeAttribute(name);
+        }
+        for (const element of document.querySelectorAll('[style*="--w"]')) {
+          for (const name of markers.nodeProperties) element.style.removeProperty(name);
+        }
+      },
+      refresh(group) {
+        guard();
+        for (const element of groups.get(group) ?? []) {
+          for (const [property, entry] of [...owned.get(element)?.styles ?? []]) {
+            if (entry.group === group) assignStyle(group, element, property, entry.planned);
+          }
+        }
+      }
+    };
+    return {
+      writes,
+      open() {
+        open = true;
+      },
+      close() {
+        open = false;
+      },
+      applied(element, property) {
+        const entry = owned.get(element)?.styles.get(property);
+        if (!entry || !(element instanceof HTMLElement) || !holds(element, entry)(property)) return null;
+        return entry.planned.value;
+      },
+      native(sample, layer) {
+        const root = document.documentElement;
+        const reading = layer === "reading" ? root.getAttribute(ATTRIBUTES.reading) : null;
+        const full = layer === "reading" ? root.getAttribute(ATTRIBUTES.full) : null;
+        const owners2 = layer === "width" ? [...document.querySelectorAll(`[${ATTRIBUTES.width}]`)].map((element) => [element, element.getAttribute(ATTRIBUTES.width)]) : [];
+        if (reading !== null) root.removeAttribute(ATTRIBUTES.reading);
+        if (full !== null) root.removeAttribute(ATTRIBUTES.full);
+        for (const [element] of owners2) element.removeAttribute(ATTRIBUTES.width);
+        try {
+          return sample();
+        } finally {
+          if (reading !== null) root.setAttribute(ATTRIBUTES.reading, reading);
+          if (full !== null) root.setAttribute(ATTRIBUTES.full, full);
+          for (const [element, value] of owners2) element.setAttribute(ATTRIBUTES.width, value);
+        }
+      },
+      discard() {
+        adopting = false;
+        drift.takeRecords();
+        for (const [group, members] of groups) {
+          for (const element of members) {
+            if (element.isConnected) continue;
+            members.delete(element);
+            const entry = owned.get(element);
+            if (!entry) continue;
+            for (const [property, style] of entry.styles) if (style.group === group) entry.styles.delete(property);
+            for (const [name, attribute] of entry.attributes) if (attribute.group === group) entry.attributes.delete(name);
+            if (!entry.styles.size && !entry.attributes.size) owned.delete(element);
+          }
+        }
+      },
+      disconnect() {
+        drift.disconnect();
+      }
+    };
+  }
+
+  // src/content/runtime/scheduler.ts
+  var FALLBACK_MS = 32;
+  function createScheduler(first, second, intake) {
+    const ledger = createLedger(() => request("drift"));
+    const phase = createReads((element, property) => ledger.applied(element, property), (sample, layer) => ledger.native(sample, layer));
+    const reasons = /* @__PURE__ */ new Set();
+    let frame = 0;
+    let timer;
+    let running = false;
+    let retired = false;
+    let sized = [];
+    const painting = /* @__PURE__ */ new Set();
+    const observer = new MutationObserver((records) => {
+      if (retired) return;
+      const { reason, flush: now } = intake(records);
+      if (!reason) return;
+      if (now) flush(reason);
+      else request(reason);
+    });
+    const resize = new ResizeObserver(() => request("resize"));
+    function cancel() {
+      if (frame) cancelAnimationFrame(frame);
+      clearTimeout(timer);
+      frame = 0;
+      timer = void 0;
+    }
+    function read(round, batch) {
+      phase.open();
+      try {
+        return round.read(batch, phase.reads);
+      } finally {
+        phase.close();
+      }
+    }
+    function write(round, plan) {
+      ledger.open();
+      try {
+        round.write(plan, ledger.writes);
+      } finally {
+        ledger.close();
+      }
+    }
+    function run() {
+      cancel();
+      const pending = observer.takeRecords();
+      if (pending.length) {
+        const { reason } = intake(pending);
+        if (reason) reasons.add(reason);
+      }
+      const batch = { reasons: new Set(reasons) };
+      reasons.clear();
+      running = true;
+      try {
+        write(first, read(first, batch));
+        write(second, read(second, batch));
+      } finally {
+        running = false;
+        observer.takeRecords();
+        ledger.discard();
+      }
+      if (reasons.size) schedule();
+    }
+    function schedule() {
+      if (frame || retired) return;
+      frame = requestAnimationFrame(() => {
+        if (!retired) run();
+      });
+      timer = setTimeout(() => {
+        if (!retired) run();
+      }, FALLBACK_MS);
+    }
+    function request(reason) {
+      if (retired) return;
+      reasons.add(reason);
+      if (!running) schedule();
+    }
+    function flush(reason) {
+      if (retired) return;
+      reasons.add(reason);
+      if (running) return;
+      run();
+    }
+    return {
+      request,
+      flush,
+      observe(target, attributes) {
+        observer.observe(target, {
+          childList: true,
+          subtree: true,
+          attributes: true,
+          attributeOldValue: true,
+          attributeFilter: [.../* @__PURE__ */ new Set(["class", "hidden", "inert", "role", "data-theme", ...attributes])]
+        });
+      },
+      observeSize(elements) {
+        if (elements.length === sized.length && elements.every((element, index) => element === sized[index])) return;
+        resize.disconnect();
+        sized = elements;
+        for (const element of elements) resize.observe(element);
+      },
+      withReads(reader) {
+        const nested = phase.isOpen;
+        if (!nested) phase.open();
+        try {
+          return reader(phase.reads);
+        } finally {
+          if (!nested) phase.close();
+        }
+      },
+      afterPaint(callback) {
+        const outer = requestAnimationFrame(() => {
+          painting.delete(outer);
+          const inner = requestAnimationFrame(() => {
+            painting.delete(inner);
+            if (!retired) callback();
+          });
+          painting.add(inner);
+        });
+        painting.add(outer);
+      },
+      retire(last) {
+        if (last) {
+          ledger.open();
+          try {
+            last(ledger.writes);
+          } finally {
+            ledger.close();
+          }
+        }
+        retired = true;
+        cancel();
+        for (const id of painting) cancelAnimationFrame(id);
+        painting.clear();
+        observer.disconnect();
+        resize.disconnect();
+        ledger.disconnect();
+      }
+    };
+  }
+
+  // src/content/runtime/width.ts
+  var DEFAULT_INSETS = { topInset: 56, bottomInset: 8, scrollInset: 72 };
+  var MESSAGE_SAMPLE = 40;
+  var plain2 = (value) => ({ value, priority: "" });
+  function attachmentNames(element, selector) {
+    return Array.from(element.querySelectorAll(selector), (file) => (file.getAttribute("aria-label") || file.getAttribute("title") || file.getAttribute("alt") || file.textContent).trim()).filter(Boolean);
+  }
+  function turnsOf(adapter, rules, surface) {
+    if (adapter.turns) return adapter.turns(surface).filter((turn) => turn.element);
+    if (!rules.userBubble && !surface.turn) return [];
+    const bubbles = new Set(surface.turn ? surface.column.querySelectorAll(surface.turn) : [...surface.column.querySelectorAll(rules.userBubble)].map((node2) => outerBubble(rules, node2)));
+    const turns = [];
+    for (const element of bubbles) {
+      if (!element || isExcluded(rules, element)) continue;
+      const textNode = adapter.turnText ? element.querySelector(adapter.turnText) : null;
+      turns.push({
+        element,
+        key: adapter.turnKey?.(element) || null,
+        text: (textNode ?? element).textContent,
+        attachments: adapter.attachment ? attachmentNames(element, adapter.attachment) : []
+      });
+    }
+    return turns;
+  }
+  function railBounds(reads, surface, insets) {
+    const rect = reads.rect(surface.scroll);
+    const left = rect.left + reads.clientLeft(surface.scroll);
+    const footerTop = surface.footer ? reads.rect(surface.footer).top : rect.bottom;
+    return {
+      left,
+      right: left + reads.clientWidth(surface.scroll),
+      top: rect.top + reads.clientTop(surface.scroll) + insets.topInset,
+      bottom: Math.min(rect.bottom, footerTop) - insets.bottomInset
+    };
+  }
+  function contentRight(reads, rules, column) {
+    const roots = rules.messageRoot ? [...column.querySelectorAll(rules.messageRoot)].slice(-MESSAGE_SAMPLE) : [];
+    if (roots.length) return Math.max(...roots.map((node2) => reads.rect(node2).right));
+    return reads.rect(column).right - (parseFloat(reads.computed(column, "padding-right")) || 0);
+  }
+  function paneOf(surface) {
+    if (surface.kind !== "chat" && surface.kind !== "home") return null;
+    return surface.pane ?? surface.column?.parentElement ?? null;
+  }
+  function neededGutter(reads, surface, settings) {
+    const pane = paneOf(surface);
+    const column = surface.kind === "chat" || surface.kind === "home" ? surface.column : null;
+    if (!column || !pane) return 0;
+    const available = reads.clientWidth(pane);
+    const padding = parseFloat(reads.computed(column, "padding-right")) || 0;
+    const setting = settings.chatWidthSetting;
+    const requested = setting.unit === "percent" ? reads.viewportWidth() * setting.value / 100 : setting.value;
+    const side = (available - Math.min(requested, available - padding * 2)) / 2;
+    return side >= RAIL_WIDTH ? 0 : Math.max(0, Math.ceil(RAIL_WIDTH - padding) + 1);
+  }
+  function put2(plan, element, property, declaration) {
+    if (!(element instanceof HTMLElement)) return;
+    let declarations = plan.get(element);
+    if (!declarations) {
+      declarations = /* @__PURE__ */ new Map();
+      plan.set(element, declarations);
+    }
+    declarations.set(property, declaration);
+  }
+  function columnSpace(reads, scroll, column) {
+    const rect = reads.rect(scroll);
+    const left = rect.left + reads.clientLeft(scroll);
+    const right = left + reads.clientWidth(scroll);
+    if (column === scroll) return reads.clientWidth(scroll);
+    const box = reads.rect(column);
+    const center = (box.left + box.right) / 2;
+    return 2 * Math.min(right - center, center - left);
+  }
+  function paddingGutter(reads, surface, nativeFree, held) {
+    const plan = /* @__PURE__ */ new Map();
+    const padding = surface.padding;
+    const [first] = padding.targets;
+    const sides = padding.sides === "both" ? ["padding-inline-start", "padding-inline-end"] : ["padding-inline-end"];
+    const holding = first && held?.element === first && reads.applied(first, "padding-inline-end") !== null ? held.amount : 0;
+    const free = nativeFree - holding;
+    const amount = free < RAIL_WIDTH - 1 ? Math.ceil(RAIL_WIDTH - free) + 1 : 0;
+    if (!amount || !first) return { plan, held: null };
+    for (const element of padding.targets) {
+      for (const property of sides) {
+        const own = reads.applied(element, property) === null ? 0 : holding;
+        const native = (parseFloat(reads.computed(element, property)) || 0) - own;
+        put2(plan, element, property, { value: `${native + amount}px`, priority: padding.priority });
+      }
+    }
+    return { plan, held: { element: first, amount } };
+  }
+  function planInline(reads, input, width) {
+    const { surface, settings, railWanted } = input;
+    const active = input.siteActive && settings.widthEnabled !== false;
+    const styles = /* @__PURE__ */ new Map();
+    const chat2 = surface.kind === "chat" ? surface : null;
+    if (active) {
+      const setting = settings.chatWidthSetting;
+      let fit = getWidthCssValue(setting);
+      const requested = setting.unit === "percent" ? reads.viewportWidth() * setting.value / 100 : setting.value;
+      if (railWanted && chat2?.scroll) {
+        const space = columnSpace(reads, chat2.scroll, chat2.column);
+        if ((space - Math.min(requested, space)) / 2 < RAIL_WIDTH) fit = `min(${fit}, ${Math.floor(space) - (RAIL_WIDTH + 1) * 2}px)`;
+      }
+      put2(styles, document.documentElement, VARIABLES.fit, plain2(fit));
+      for (const [element, declarations] of width.styles) {
+        for (const [property, declaration] of declarations) put2(styles, element, property, declaration);
+      }
+    }
+    const padded = !active && railWanted && chat2?.padding ? paddingGutter(reads, chat2, input.free(reads), input.held) : null;
+    const scroll = chat2?.scroll ?? null;
+    return {
+      active,
+      gutterOnly: false,
+      columnWidth: 0,
+      owners: /* @__PURE__ */ new Map(),
+      styles,
+      retain: "keep",
+      gutter: padded?.plan ?? /* @__PURE__ */ new Map(),
+      held: padded?.held ?? null,
+      observe: scroll ? [scroll] : []
+    };
+  }
+  function planWidth(reads, input) {
+    const { surface, settings, railWanted } = input;
+    if (isPlaced(surface) && surface.width.mode === "inline") return planInline(reads, input, surface.width);
+    const owners2 = widthOwners(surface);
+    const active = input.siteActive && settings.widthEnabled !== false && owners2.length > 0;
+    const column = surface.kind === "chat" || surface.kind === "home" ? surface.column : null;
+    const measure = () => ({
+      columnWidth: column ? reads.rect(column).width - parseFloat(reads.computed(column, "padding-left")) - parseFloat(reads.computed(column, "padding-right")) : 0,
+      nativeFree: railWanted ? input.free(reads) : Infinity
+    });
+    const scroll = surface.kind === "chat" || surface.kind === "home" ? surface.scroll : null;
+    const { columnWidth, nativeFree } = active || !owners2.length ? measure() : reads.native(measure, scroll, "width");
+    const gutterOnly = !active && railWanted && owners2.length > 0 && nativeFree < RAIL_WIDTH - 1;
+    const reserve = active || gutterOnly;
+    const pane = paneOf(surface);
+    const host = surface.kind === "chat" || surface.kind === "home" ? surface.host : null;
+    const observe = [...new Set([reserve ? pane : null, scroll, host].filter((element) => element !== null))];
+    const marks = /* @__PURE__ */ new Map();
+    const styles = /* @__PURE__ */ new Map();
+    const gutterPlan = /* @__PURE__ */ new Map();
+    const root = document.documentElement;
+    if (reserve) {
+      styles.set(root, /* @__PURE__ */ new Map([[VARIABLES.width, plain2(active ? getWidthCssValue(settings.chatWidthSetting) : `${columnWidth}px`)]]));
+      const available = pane ? contentWidth(reads, pane) : null;
+      for (const owner of owners2) {
+        marks.set(owner.element, /* @__PURE__ */ new Map([[ATTRIBUTES.width, owner.strategy]]));
+        if (!(owner.element instanceof HTMLElement)) continue;
+        const pad = (parseFloat(reads.computed(owner.element, "padding-left")) || 0) + (parseFloat(reads.computed(owner.element, "padding-right")) || 0);
+        const box = reads.computed(owner.element, "box-sizing") === "border-box" ? pad : 0;
+        const variables = /* @__PURE__ */ new Map([[VARIABLES.pad, plain2(`${pad}px`)], [VARIABLES.box, plain2(`${box}px`)]]);
+        const room = owner.available === void 0 ? available : owner.available;
+        if (room !== null) variables.set(VARIABLES.available, plain2(`${room}px`));
+        styles.set(owner.element, variables);
+      }
+    }
+    let gutter = 0;
+    if (reserve && railWanted && surface.kind === "chat") {
+      if (surface.fullGutter) gutter = RAIL_WIDTH;
+      else gutter = active ? neededGutter(reads, surface, settings) : Math.ceil(RAIL_WIDTH - nativeFree) + 1;
+    }
+    if (gutter) gutterPlan.set(root, /* @__PURE__ */ new Map([[VARIABLES.gutter, plain2(`${gutter}px`)]]));
+    const padded = !reserve && railWanted && surface.kind === "chat" && surface.padding ? paddingGutter(reads, surface, nativeFree, input.held) : null;
+    return {
+      active,
+      gutterOnly,
+      columnWidth,
+      owners: marks,
+      styles,
+      retain: "replace",
+      gutter: padded?.plan ?? gutterPlan,
+      held: padded?.held ?? null,
+      observe
+    };
+  }
+  function writeWidth(plan, writes) {
+    const root = document.documentElement;
+    writes.toggleClass(root, CLASSES.widthActive, plan.active);
+    writes.toggleClass(root, CLASSES.navGutter, plan.gutterOnly);
+    writes.attributes("width", plan.owners);
+    if (plan.retain === "keep" && !plan.active) writes.release("width");
+    else writes.styles("width", plan.styles, plan.retain);
+    writes.styles("gutter", plan.gutter);
+  }
+
+  // src/content/runtime/boot.ts
+  var LOADED_FLAG = CORE_LOADED_FLAG;
+  var TAKEOVER_EVENT = CORE_TAKEOVER_EVENT;
+  var LIGHT = /* @__PURE__ */ new Set(["content", "scroll", "effect"]);
+  function contextValid() {
+    try {
+      return Boolean(chrome.runtime?.id);
+    } catch {
+      return false;
+    }
+  }
+  function boot(adapter) {
+    const flags = window;
+    if (flags[LOADED_FLAG]) return null;
+    flags[LOADED_FLAG] = true;
+    const site = get(adapter.id);
+    const STORAGE_KEYS = getSiteStorageKeys(adapter.id);
+    const KEYS = getSiteKeys(adapter.id);
+    const exclusion = adapter.isExcluded;
+    const rules = readingRules(adapter.reading, exclusion ? (node2, hit) => exclusion(node2, hit, surface) : null);
+    const insetsOf = (value) => value.insets ?? adapter.rail ?? DEFAULT_INSETS;
+    const reading = adapter.engine?.() ?? createReading(rules);
+    const legacy = LEGACY[adapter.id] ?? LEGACY.core;
+    const listeners = new AbortController();
+    const layoutPorts = /* @__PURE__ */ new Map();
+    const sweepPending = document.readyState !== "loading";
+    let swept = false;
+    let stored = {};
+    let pendingChanges = {};
+    let loaded = false;
+    let readToken = 0;
+    let settings = normalizeSiteSettings({}, adapter.id);
+    let surface = { kind: "unknown" };
+    let discovered = false;
+    let siteActive = false;
+    let width = null;
+    let held = null;
+    let rail = null;
+    let railTurns = [];
+    let railReady = false;
+    let retired = false;
+    let started = false;
+    const ctx = {
+      get settings() {
+        return settings;
+      },
+      get surface() {
+        return surface;
+      },
+      get siteActive() {
+        return siteActive;
+      },
+      get widthActive() {
+        return width?.active ?? false;
+      },
+      get retired() {
+        return retired;
+      },
+      request: (reason) => scheduler.request(reason),
+      flush: (reason) => scheduler.flush(reason),
+      afterPaint: (callback) => scheduler.afterPaint(callback)
+    };
+    const chatScroll = (value) => value.kind === "chat" && value.scroll !== null;
+    const railWanted = () => siteActive && settings.navigationEnabled === true && chatScroll(surface) && surface.timeline;
+    const enoughTurns = () => railTurns.length >= MIN_TURNS || railWanted() && chatScroll(surface) && (rail?.known(surface.scroll) ?? 0) >= MIN_TURNS;
+    function discover(reads) {
+      surface = adapter.discover(reads, ctx);
+      discovered = true;
+      if (loaded) {
+        const applies = !site?.modeUrl || isPlaced(surface);
+        siteActive = applies && settings.siteEnabled;
+        return { applies, active: siteActive };
+      }
+      return null;
+    }
+    function free(reads) {
+      if (!chatScroll(surface)) return Infinity;
+      return railBounds(reads, surface, insetsOf(surface)).right - contentRight(reads, rules, surface.column);
+    }
+    const first = {
+      read(batch, reads) {
+        if (!contextValid()) {
+          queueMicrotask(retire);
+          return { sweep: false, drift: false, site: null, width: null, reading: { kind: "none" }, paths: /* @__PURE__ */ new Map(), effects: [] };
+        }
+        const light = discovered && [...batch.reasons].every((reason) => LIGHT.has(reason));
+        const siteState = light ? null : discover(reads);
+        let nextWidth = null;
+        const wasReady = railReady;
+        if (!light || batch.reasons.has("content")) {
+          railTurns = railWanted() && chatScroll(surface) ? turnsOf(adapter, rules, surface) : [];
+        }
+        railReady = enoughTurns();
+        if (!light || railReady !== wasReady) {
+          nextWidth = planWidth(reads, { surface, settings, siteActive, railWanted: railReady, held, free });
+          width = nextWidth;
+        }
+        const readingPlan = loaded ? reading.read({ settings, siteActive, widthActive: width?.active ?? false, surface }, reads) : { kind: "none" };
+        const fresh = readingPlan.kind === "apply" && readingPlan.reset || sweepPending && !swept;
+        const bubbles = new Set(readingPlan.kind === "apply" ? readingPlan.bubbles : []);
+        const column = isPlaced(surface) ? surface.column : null;
+        if (!light && width?.active && settings.userFullWidth && column && rules.userBubble) {
+          for (const bubble of column.querySelectorAll(rules.userBubble)) bubbles.add(bubble);
+        }
+        const columnWidth = width?.columnWidth ?? 0;
+        const measurePaths = () => fullPaths(reads, rules, column, columnWidth, bubbles, fresh);
+        const paths = !column || !bubbles.size ? /* @__PURE__ */ new Map() : fresh ? reads.native(measurePaths, chatScroll(surface) ? surface.scroll : null, "reading") : measurePaths();
+        const effects = loaded ? (adapter.effects ?? []).map((effect) => effect.read(ctx, reads)) : [];
+        return {
+          sweep: loaded && sweepPending && !swept,
+          drift: batch.reasons.has("drift"),
+          site: siteState,
+          width: nextWidth,
+          reading: readingPlan,
+          paths,
+          effects
+        };
+      },
+      write(plan, writes) {
+        const root = document.documentElement;
+        if (plan.sweep) {
+          swept = true;
+          writes.sweep(legacy);
+        }
+        if (plan.site) {
+          if (plan.site.applies) writes.attribute(root, ATTRIBUTES.site, adapter.id);
+          else if (root.getAttribute(ATTRIBUTES.site) === adapter.id) writes.attribute(root, ATTRIBUTES.site, null);
+          writes.toggleClass(root, CLASSES.siteActive, plan.site.active);
+          writes.attribute(root, ATTRIBUTES.codeWrap, plan.site.active && settings.codeWrap ? "" : null);
+        }
+        if (plan.width) {
+          writeWidth(plan.width, writes);
+          held = plan.width.held;
+          scheduler.observeSize(plan.width.observe);
+        }
+        reading.write(plan.reading, writes);
+        if (plan.drift) for (const group of ["readingRoot", "reading"]) writes.refresh(group);
+        if (plan.paths.size) writes.attributes("reading", plan.paths, "keep");
+        (adapter.effects ?? []).forEach((effect, index) => {
+          if (index < plan.effects.length) effect.write(plan.effects[index], writes, ctx);
+        });
+        if (plan.site && layoutPorts.size) publishLayout();
+      }
+    };
+    const second = {
+      read(batch, reads) {
+        const effects = loaded ? (adapter.effects ?? []).map((effect) => effect.settle?.read(ctx, reads) ?? null) : [];
+        if (!railWanted() || !chatScroll(surface)) return { rail: { kind: rail ? "destroy" : "none" }, effects };
+        if (rail && [...batch.reasons].every((reason) => reason === "scroll")) {
+          rail.readScroll(reads);
+          return { rail: { kind: "paint" }, effects };
+        }
+        rail ??= createTimeline({
+          request: (reason) => scheduler.request(reason),
+          withReads: (read) => scheduler.withReads(read),
+          jump: adapter.jump ?? "smooth"
+        });
+        const insets = insetsOf(surface);
+        rail.read(
+          {
+            turns: railTurns,
+            scrollRoot: surface.scroll,
+            bounds: railBounds(reads, surface, insets),
+            scrollInset: insets.scrollInset,
+            container: surface.container,
+            contentRight: contentRight(reads, rules, surface.column),
+            lead: surface.lead,
+            historyPage: surface.historyPage
+          },
+          reads
+        );
+        if (enoughTurns() !== railReady) scheduler.request("content");
+        return { rail: { kind: "paint" }, effects };
+      },
+      write(plan, writes) {
+        if (plan.rail.kind === "destroy") {
+          rail?.destroy();
+          rail = null;
+        } else if (plan.rail.kind === "paint") {
+          rail?.paint();
+        }
+        (adapter.effects ?? []).forEach((effect, index) => {
+          if (effect.settle && index < plan.effects.length) effect.settle.write(plan.effects[index], writes, ctx);
+        });
+      }
+    };
+    const markers = adapter.watch.markers;
+    const classes = adapter.watch.classes;
+    const tokens = (value) => new Set((value ?? "").split(/\s+/).filter(Boolean));
+    const classTouches = (record) => {
+      const before = tokens(record.oldValue);
+      const after = tokens(record.target.getAttribute("class"));
+      return classes.some((name) => before.has(name) !== after.has(name));
+    };
+    const hasMarker = (node2) => node2 instanceof Element && Boolean(markers) && (node2.matches(markers) || node2.querySelector(markers) !== null);
+    const touchesMarker = (record) => record.type === "attributes" ? classes && record.attributeName === "class" ? classTouches(record) : hasMarker(record.target) : [...record.addedNodes].some(hasMarker) || [...record.removedNodes].some(hasMarker);
+    const sealed = (record) => surface.kind === "chat" && surface.sealed && record.target !== surface.root && surface.root.contains(record.target);
+    const own = (record) => {
+      const target = record.target instanceof Element ? record.target : record.target.parentElement;
+      return Boolean(target?.closest(`[${ATTRIBUTES.own}]`));
+    };
+    const couldChangeSurface = (record) => {
+      if (record.type === "childList" && !record.removedNodes.length && surface.kind === "chat" && widthOwners(surface).length && record.target !== surface.root && surface.root.contains(record.target)) return false;
+      return touchesMarker(record);
+    };
+    const intake = (records) => {
+      if (!loaded) return { reason: null, flush: false };
+      const relevant = records.filter((record) => !own(record));
+      const root = surface.kind === "chat" ? surface.root : null;
+      const content = reading.intake(relevant) || railWanted() && root !== null && relevant.some((record) => record.type === "childList" && root.contains(record.target));
+      const changed = relevant.some((record) => !sealed(record) && (record.type === "attributes" && record.attributeName !== "class" || touchesMarker(record)));
+      if (changed) {
+        const now = adapter.watch.timing === "beforePaint" && relevant.some(couldChangeSurface);
+        return { reason: "mutation", flush: now };
+      }
+      return { reason: content ? "content" : null, flush: false };
+    };
+    const scheduler = createScheduler(first, second, intake);
+    function retire() {
+      if (retired) return;
+      retired = true;
+      listeners.abort();
+      if (contextValid()) {
+        chrome.runtime.onConnect?.removeListener(watchLayout);
+        for (const port of layoutPorts.keys()) port.disconnect();
+      }
+      layoutPorts.clear();
+      scheduler.retire((writes) => {
+        for (const effect of adapter.effects ?? []) effect.retire?.(writes);
+        if (held) writes.release("gutter");
+      });
+      rail?.destroy();
+      rail = null;
+    }
+    function applySettings() {
+      if (!loaded || retired) return;
+      settings = normalizeSiteSettings(stored, adapter.id);
+      scheduler.flush("settings");
+    }
+    function readSettings() {
+      if (!contextValid()) return;
+      const token = ++readToken;
+      chrome.storage.sync.get(STORAGE_KEYS, (result) => {
+        if (!contextValid() || chrome.runtime.lastError || token !== readToken || retired) return;
+        stored = { ...result, ...pendingChanges };
+        pendingChanges = {};
+        loaded = true;
+        applySettings();
+      });
+    }
+    function widthState() {
+      const widthEnabled = settings.widthEnabled !== false;
+      const pauseReason = !settings.siteEnabled ? "site" : !widthEnabled ? "width" : null;
+      const nativeOnly = surface.kind === "notApplicable" || isPlaced(surface) && surface.width.mode === "native";
+      const supported = widthSupported(surface);
+      const state = !loaded ? "loading" : pauseReason === "site" ? "sitePaused" : pauseReason === "width" ? "paused" : supported ? "active" : document.readyState === "loading" ? "loading" : nativeOnly ? "notApplicable" : "unsupported";
+      return { widthEnabled, pauseReason, nativeOnly, supported, state };
+    }
+    function status(layout = widthState()) {
+      const { widthEnabled, pauseReason, nativeOnly, supported, state } = layout;
+      const chatSurface = surface.kind === "chat";
+      const messages = reading.hasMessages();
+      const supportsReading = hasCapability(adapter.id, "reading");
+      const conversation = Boolean(supportsReading && surface.kind === "chat" && !messages && surface.root.textContent.trim());
+      const readingStatus = !loaded ? "loading" : !settings.siteEnabled ? "paused" : !supportsReading || !chatSurface ? "notApplicable" : messages ? "active" : conversation ? "unsupported" : "idle";
+      const paused = !settings.siteEnabled ? "paused" : null;
+      const turns = surface.kind === "chat" && settings.navigationEnabled ? turnsOf(adapter, rules, surface).length : 0;
+      const widthActive = width?.active ?? false;
+      const full = {
+        site: adapter.id,
+        protocolVersion: PROTOCOL_VERSION,
+        siteEnabled: settings.siteEnabled,
+        widthEnabled,
+        enabled: widthEnabled,
+        supported,
+        status: state,
+        pauseReason,
+        surface: { kind: isPlaced(surface) ? surface.label ?? surface.kind : surface.kind },
+        width: { active: widthActive },
+        reading: { active: siteActive && messages, status: readingStatus },
+        capabilities: {
+          width: paused || (!widthEnabled ? "off" : supported ? "active" : nativeOnly ? "notApplicable" : "unsupported"),
+          reading: readingStatus,
+          fullWidth: paused || (!settings.userFullWidth ? "off" : !widthActive ? "idle" : document.querySelector(`[${ATTRIBUTES.fullPath}]`) ? "active" : "idle"),
+          navigation: settings.navigationEnabled === void 0 ? "notApplicable" : paused || (!settings.navigationEnabled ? "off" : !chatSurface ? "notApplicable" : rail?.visible ? "active" : "idle")
+        },
+        navigation: { turns, visible: Boolean(rail?.visible) }
+      };
+      return adapter.status ? adapter.status(full, ctx) : full;
+    }
+    function publishLayout() {
+      const layout = widthState();
+      for (const [port, previous] of layoutPorts) {
+        if (layout.state === previous) continue;
+        layoutPorts.set(port, layout.state);
+        port.postMessage(status(layout));
+      }
+    }
+    function watchLayout(port) {
+      if (port.name !== LAYOUT_PORT || retired) return;
+      layoutPorts.set(port, "");
+      port.onDisconnect.addListener(() => layoutPorts.delete(port));
+      publishLayout();
+    }
+    function onStorage(changes, area) {
+      if (area !== "sync" || !contextValid() || retired) return;
+      const values = {};
+      for (const key of STORAGE_KEYS) if (Object.hasOwn(changes, key)) values[key] = changes[key]?.newValue;
+      if (!Object.keys(values).length) return;
+      Object.assign(values, getStorageChangePatch(adapter.id, values, changes));
+      ++readToken;
+      if (!loaded) {
+        Object.assign(pendingChanges, values);
+        readSettings();
+        return;
+      }
+      Object.assign(stored, values);
+      applySettings();
+    }
+    function onMessage(request, _sender, sendResponse) {
+      if (!contextValid() || retired || !request || typeof request !== "object") return;
+      const message = request;
+      const patch = getContentMessagePatch(adapter.id, message);
+      if (message.action === "getLayoutStatus") {
+        scheduler.flush("status");
+        sendResponse(status());
+      } else if (patch) {
+        if (loaded) {
+          Object.assign(stored, patch);
+          applySettings();
+        } else {
+          Object.assign(pendingChanges, patch);
+        }
+        sendResponse({ success: true });
+      } else if (message.action === "previewSettings") {
+        if (message.values && typeof message.values === "object") {
+          onStorage(Object.fromEntries(Object.entries(message.values).map(([key, newValue]) => [key, { newValue }])), "sync");
+        }
+        sendResponse({ success: true });
+      } else if (message.action === "updateSiteEnabled" || message.action === "updateReadingSettings" || message.action === "refreshSettings") {
+        if (loaded) readSettings();
+        sendResponse({ success: true, protocolVersion: PROTOCOL_VERSION });
+      } else if (message.action === "updateWidthEnabled" || message.action === "updateWidthSetting") {
+        if (loaded) {
+          const next = { ...normalizeSiteWidthSettings(stored, adapter.id) };
+          if (typeof message.enabled === "boolean") next.widthEnabled = message.enabled;
+          if (message.action === "updateWidthSetting") {
+            Object.assign(next, message.ranges && typeof message.ranges === "object" ? message.ranges : {}, { chatWidthSetting: message.setting });
+          }
+          if (KEYS.width) stored[KEYS.width] = next;
+          else Object.assign(stored, getSiteWidthStoragePayload(next, adapter.id));
+          applySettings();
+        }
+        sendResponse({ success: true });
+      }
+    }
+    function start() {
+      if (started || retired) return;
+      started = true;
+      scheduler.observe(adapter.watch.timing === "beforePaint" ? document : document.documentElement, adapter.watch.attributes ?? []);
+      const options = { signal: listeners.signal };
+      const navigation = window.navigation;
+      navigation?.addEventListener("navigatesuccess", () => scheduler.request("navigation"), options);
+      addEventListener("popstate", () => scheduler.request("navigation"), options);
+      addEventListener("hashchange", () => scheduler.request("navigation"), options);
+      addEventListener("resize", () => scheduler.request("resize"), options);
+      for (const event of adapter.watch.events ?? []) {
+        document.addEventListener(event.type, ({ target }) => {
+          if (event.target && !(target instanceof Element && target.matches(event.target))) return;
+          if (event.delay) setTimeout(() => scheduler.request(event.reason), event.delay);
+          else scheduler.request(event.reason);
+        }, { ...options, capture: true });
+      }
+      if (loaded) scheduler.flush("navigation");
+    }
+    for (const event of [...LEGACY_TAKEOVER_EVENTS, TAKEOVER_EVENT]) document.dispatchEvent(new Event(event));
+    document.addEventListener(TAKEOVER_EVENT, retire, { signal: listeners.signal });
+    const handle = {
+      get retired() {
+        return retired;
+      },
+      get surface() {
+        return surface;
+      },
+      navigation: {
+        turns: () => surface.kind === "chat" ? turnsOf(adapter, rules, surface) : [],
+        contentRight: () => {
+          const column = isPlaced(surface) ? surface.column : null;
+          return column ? scheduler.withReads((reads) => contentRight(reads, rules, column)) : 0;
+        }
+      }
+    };
+    if (!contextValid()) return handle;
+    chrome.storage.onChanged.addListener(onStorage);
+    chrome.runtime.onMessage.addListener(onMessage);
+    chrome.runtime.onConnect?.addListener(watchLayout);
+    if (document.readyState === "loading") {
+      if (adapter.watch.timing === "beforePaint") start();
+      document.addEventListener("DOMContentLoaded", () => {
+        if (adapter.watch.timing === "beforePaint") scheduler.request("navigation");
+        else start();
+      }, { once: true, signal: listeners.signal });
+    } else {
+      start();
+    }
+    readSettings();
+    return handle;
+  }
+
+  // entry.js
+  boot(chatgpt_default);
+})();
+</script>
+        <script>
+            const show = id => { qa('.route').forEach(el => el.setAttribute('hidden-route', '')); q('#' + id).removeAttribute('hidden-route'); };
+            window.addEventListener('load', async () => {
+                await wait(120);
+                const out = {};
+                let s = status();
+                await wait();
+                out.dots = { surface:s.surface.kind, status:s.status,
+                    owners:qa('[data-wgx-width]').map(el => el.id || el.className.split(' ')[0]),
+                    font:px('#dots-list .message-row.self p','fontSize'), line:px('#dots-list .message-row.self p','lineHeight'),
+                    hiddenMarked:qa('#ordinary [data-wgx-font]').length, nav:qa('.wg-nav-tick').length,
+                    code:px('#dots-code','fontSize'), codeLine:px('#dots-code','lineHeight'), codeLabel:px('#code-label','fontSize'),
+                    codeScrolls:q('#code-scroll').scrollWidth > q('#code-scroll').clientWidth,
+                    navVisible:!q('.wg-nav').hidden, reading:s.capabilities.reading, navigation:s.capabilities.navigation };
+                const frame = window.requestAnimationFrame;
+                window.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 16);
+                status();
+                await wait();
+                const originalQuery = document.querySelectorAll;
+                let discoveries = 0;const trace=[];const t0=performance.now();for(const t of ['resize','focus','visibilitychange','scroll'])addEventListener(t,()=>trace.push(t+'@'+Math.round(performance.now()-t0)),true);
+                document.querySelectorAll = function (selector) {
+                    if (selector === '.messaging-root .thread-pane .message-list') discoveries++;
+                    return originalQuery.call(this, selector);
+                };
+                const action = q('#dots-list .message-inline-actions');
+                for (let change = 0; change < 12; change++) {
+                    action.hidden = !action.hidden;
+                    await wait(36);
+                }
+                document.querySelectorAll = originalQuery;
+                window.requestAnimationFrame = frame;
+                out.dotsDiscoveries = discoveries; out.trace = discoveries ? trace : 0;
+                const composerHost = q('#dots-composer-host');
+                const viewport = q('.conversation-viewport');
+                const innerPane = document.createElement('div');
+                innerPane.className = 'thread-pane flex-1';
+                viewport.replaceWith(innerPane);
+                innerPane.appendChild(viewport);
+                composerHost.className = 'composer-wrap';
+                composerHost.firstElementChild.removeAttribute('data-codex-composer-root');
+                s = status();
+                out.dotsComposer = { marked:q('#dots-composer').hasAttribute('data-wgx-width'),
+                    composer:rect('#dots-composer').width, list:rect('#dots-list').width };
+                await save('chatgptReadingSettings', { messageFontSize:125, userFullWidth:true });
+                const row = q('#dots-list .message-row.self');
+                const wrap = row.querySelector('.message-bubble-wrap');
+                out.dotsFull = { row:row.getBoundingClientRect().width, wrap:wrap.getBoundingClientRect().width,
+                    actionsLeft:row.querySelector('.message-inline-actions').getBoundingClientRect().left - row.getBoundingClientRect().left };
+                const scroller = q('.messages-scroll');
+                qa('.wg-nav-tick')[1].click();
+                await wait(400);
+                out.dotsJump = { targetTop:qa('#dots-list .message-row.self:has(.message-surface)')[1].getBoundingClientRect().top - scroller.getBoundingClientRect().top,
+                    current:qa('.wg-nav-tick').findIndex(b => b.getAttribute('aria-current') === 'location') };
+                qa('.wg-nav-tick')[0].focus();
+                q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowDown', bubbles:true }));
+                out.keyboard = { focused:qa('.wg-nav-tick').indexOf(document.activeElement), tabbable:qa('.wg-nav-tick').filter(b => b.tabIndex === 0).length,
+                    open:q('.wg-nav').dataset.state === 'open' };
+                const line = q('.wg-nav-tick .wg-nav-line');
+                line.textContent = 'long preview '.repeat(40);
+                out.keyboard.line = { height:line.getBoundingClientRect().height, clipped:line.scrollWidth > line.clientWidth + 1,
+                    row:line.closest('.wg-nav-row').getBoundingClientRect().height };
+                q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true }));
+                out.keyboard.openAfterEscape = q('.wg-nav').dataset.state === 'open';
+                out.keyboard.focusAfterEscape = !!document.activeElement.closest('.wg-nav');
+                document.activeElement.blur();
+                await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:100, unit:'percent' } });
+                status();
+                await wait();
+                const nav = rect('.wg-nav');
+                const list = q('#dots-list');
+                const listStyle = getComputedStyle(list);
+                out.gutter = { value:document.documentElement.style.getPropertyValue('--wgx-gutter'),
+                    railLeft:nav.left, railRight:nav.right, paneRight:scroller.getBoundingClientRect().right,
+                    contentRight:list.getBoundingClientRect().right - parseFloat(listStyle.paddingRight),
+                    composer:rect('#dots-composer').width, list:list.getBoundingClientRect().width,
+                    visible:!q('.wg-nav').hidden, clientRight:scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth };
+                document.documentElement.setAttribute('data-theme', 'dark');
+                status();
+                await wait();
+                out.dark = { ink:q('.wg-nav').style.getPropertyValue('--wg-nav-ink'), surface:q('.wg-nav').style.getPropertyValue('--wg-nav-surface'),
+                    tone:q('.wg-nav').dataset.tone };
+                document.documentElement.removeAttribute('data-theme');
+                const widthBefore = list.getBoundingClientRect().width;
+                const host = q('#dots-composer-host');
+                q('#reply-panel').removeAttribute('hidden-route');
+                q('#reply-panel').appendChild(host);
+                s = status();
+                await wait();
+                out.reply = { surface:s.surface.kind, before:widthBefore, after:list.getBoundingClientRect().width,
+                    owners:qa('[data-wgx-width]').map(el => el.id), width:s.capabilities.width };
+                q('#dots-footer').appendChild(host);
+                q('#reply-panel').setAttribute('hidden-route', '');
+                status();
+                await wait();
+                await save('chatgptMessageNavigationEnabled', false);
+                out.navOff = { gutter:document.documentElement.style.getPropertyValue('--wgx-gutter'),
+                    rail:qa('.wg-nav').length, width:status().capabilities.width };
+                await save('chatgptMessageNavigationEnabled', true);
+                q('.thread-pane').style.cssText = 'width:700px; --thread-content-responsive-max-width:1000px';
+                await save('chatgptWidthSettings', { widthEnabled:false, chatWidthSetting:{ value:1000, unit:'px' } });
+                s = status();
+                await wait();
+                const offNav = q('.wg-nav') && !q('.wg-nav').hidden ? rect('.wg-nav') : null;
+                out.widthOff = { gutterClass:document.documentElement.classList.contains('wider-nav-gutter'),
+                    activeClass:document.documentElement.classList.contains('wider-width-active'), rail:!!offNav,
+                    railLeft:offNav && offNav.left, clientRight:scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth,
+                    contentRight:list.getBoundingClientRect().right - parseFloat(getComputedStyle(list).paddingRight),
+                    list:list.getBoundingClientRect().width, composer:rect('#dots-composer').width, width:s.capabilities.width };
+                await save('chatgptMessageNavigationEnabled', false);
+                out.widthOffNavOff = { gutterClass:document.documentElement.classList.contains('wider-nav-gutter'),
+                    owners:qa('[data-wgx-width]').length };
+                await save('chatgptMessageNavigationEnabled', true);
+                q('.thread-pane').style.cssText = '';
+                await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } });
+
+                show('ordinary');
+                const root = q('[data-app-action-timeline-scroll]');
+                const transcript = q('#transcript');
+                const later = [...transcript.children].slice(2);
+                later.forEach(el => el.remove());
+                const visibleTicks = () => qa('.wg-nav:not([hidden]) .wg-nav-tick').length;
+                out.secondTurn = [];
+                for (const width of [900, 1200]) {
+                    root.style.width = width + 'px';
+                    status();
+                    await wait();
+                    const first = rect('#transcript').width;
+                    const ticks = [visibleTicks()];
+                    const second = later.slice(0, 2).map(el => el.cloneNode(true));
+                    transcript.append(...second);
+                    await wait();
+                    ticks.push(visibleTicks());
+                    const fits = q('.wg-nav:not([hidden])') && rect('.wg-nav').left >= rect('#transcript [data-user-message-bubble]').right;
+                    second.forEach(el => el.remove());
+                    await wait(150);
+                    ticks.push(visibleTicks());
+                    out.secondTurn.push({ width, ticks, fits, first, restored:rect('#transcript').width });
+                }
+                root.style.width = '';
+                transcript.append(...later);
+                s = status();
+                await wait();
+                out.ordinary = { surface:s.surface.kind, owners:qa('[data-wgx-width]').map(el => el.id || el.getAttribute('data-pip-obstacle')),
+                    dotsMarked:qa('#dots [data-wgx-font]').length, font:px('#transcript [data-markdown-text-style] p','fontSize'),
+                    userFont:px('#transcript .whitespace-pre-wrap','fontSize'), nav:qa('.wg-nav-tick').length };
+                qa('.wg-nav-tick')[1].click();
+                await wait(400);
+                out.reverse = { scrollTop:root.scrollTop, targetTop:qa('#transcript [data-user-message-bubble]')[1].getBoundingClientRect().top - root.getBoundingClientRect().top };
+                const answer = document.createElement('div');
+                answer.setAttribute('data-markdown-text-style', 'assistant-message');
+                const para = document.createElement('p');
+                answer.appendChild(para);
+                const bubble = document.createElement('div');
+                bubble.setAttribute('data-user-message-bubble', 'true');
+                bubble.innerHTML = '<div><div class="whitespace-pre-wrap" id="late-user"></div></div>';
+                q('#transcript').append(bubble, answer);
+                await wait();
+                para.appendChild(document.createTextNode('Streamed words'));
+                q('#late-user').appendChild(document.createTextNode('Late question'));
+                await wait();
+                out.streaming = { paragraph:parseFloat(getComputedStyle(para).fontSize), user:px('#late-user','fontSize'),
+                    nav:qa('.wg-nav-tick').length };
+                show('page');
+                s = status();
+                await wait();
+                out.page = { surface:s.surface.kind, status:s.status, width:s.capabilities.width, reading:s.capabilities.reading,
+                    owners:qa('[data-wgx-width]').length, markers:qa('[data-wgx-font]').length, pageFont:px('#page-p','fontSize'),
+                    rail:qa('.wg-nav').length };
+                q('#quick').removeAttribute('hidden-route');
+                s = status();
+                await wait();
+                out.quick = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgx-width]').length,
+                    width:s.capabilities.width, reading:s.capabilities.reading, answer:px('#quick-p','fontSize'),
+                    user:px('#quick-user','fontSize'), pageFont:px('#page-p','fontSize'), pageMarked:qa('#page-p[data-wgx-font]').length,
+                    hostWidth:rect('#quick').width, rail:!!q('.wg-nav') && !q('.wg-nav').hidden,
+                    railInside:!!q('.wg-nav') && rect('.wg-nav').right <= rect('#quick-scroll').right + 0.5 &&
+                        rect('.wg-nav').left >= Math.max(...qa('#quick [data-markdown-text-style], #quick [data-user-message-bubble]').map(el => el.getBoundingClientRect().right)) - 0.5,
+                    inset:q('#quick [data-thread-user-message-navigation-content]').style.getPropertyValue('padding-inline-end') };
+                const hits = () => qa('.wg-nav-mark').map(b => { const r = b.getBoundingClientRect();
+                    const el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!el && el.closest('.wg-nav') !== null; });
+                const quickRail = () => { const host = rect('#quick'), nav = rect('.wg-nav'), sc = q('#quick-scroll');
+                    const sr = sc.getBoundingClientRect();
+                    return { inside:nav.left >= host.left - 0.5 && nav.right <= sr.left + sc.clientLeft + sc.clientWidth + 0.5 &&
+                        nav.top >= host.top - 0.5 && nav.bottom <= host.bottom + 0.5, hits:hits() }; };
+                out.quickStack = { parent:q('.wg-nav').parentElement.id, ...quickRail() };
+                q('.wg-nav').dispatchEvent(new PointerEvent('pointerenter', { pointerType:'mouse' }));
+                await wait(200);
+                const pv = rect('.wg-nav-surface'), hostRect = rect('#quick');
+                out.quickStack.preview = q('.wg-nav').dataset.state === 'open' && pv.left >= hostRect.left && pv.right <= hostRect.right;
+                q('.wg-nav').dispatchEvent(new PointerEvent('pointerleave', { pointerType:'mouse' }));
+                await wait(400);
+                const railBefore = rect('.wg-nav'), hostBefore = rect('#quick');
+                q('#quick').style.right = '180px';
+                q('#quick').style.bottom = '100px';
+                await wait();
+                out.quickMove = { hostDx:rect('#quick').left - hostBefore.left, railDx:rect('.wg-nav').left - railBefore.left,
+                    hostDy:rect('#quick').top - hostBefore.top, railDy:rect('.wg-nav').top - railBefore.top, ...quickRail() };
+                q('#quick').style.width = '480px';
+                q('#quick').style.height = '360px';
+                status();
+                await wait(200);
+                out.quickResize = { hostWidth:rect('#quick').width, ...quickRail() };
+                q('#quick').style.cssText = '';
+                await wait(200);
+                show('ordinary');
+                q('#transcript').removeAttribute('data-thread-user-message-navigation-content');
+                s = status();
+                await wait();
+                out.unknown = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgx-width]').length,
+                    markers:qa('[data-wgx-font]').length, rail:qa('.wg-nav').length };
+                q('#transcript').setAttribute('data-thread-user-message-navigation-content', '');
+                s = status();
+                await wait();
+                out.recovered = { surface:s.surface.kind, owners:qa('[data-wgx-width]').length, font:px('#transcript [data-markdown-text-style] p','fontSize') };
+                for (const id of ['gpts', 'images']) {
+                    show(id);
+                    s = status();
+                    await wait();
+                    out[id] = { surface:s.surface.kind, status:s.status, width:s.capabilities.width, owners:qa('[data-wgx-width]').length };
+                }
+                show('home');
+                const home = () => {
+                    const state = status();
+                    return [state.status, rect('#home-form').width];
+                };
+                out.home = [home()];
+                q('#home-form').removeAttribute('data-chatgpt-composer');
+                out.home.push(home());
+                show('project');
+                s = status();
+                await wait();
+                out.project = { surface:s.surface.kind, status:s.status, owners:qa('[data-wgx-width]').map(el => el.id), composer:rect('#project-form').width };
+                await save('chatgptWidthSettings', { widthEnabled:false, chatWidthSetting:{ value:1000, unit:'px' } });
+                out.projectNative = { composer:rect('#project-form').width, owners:qa('[data-wgx-width]').length };
+                await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } });
+                show('ordinary');
+                status();
+                await wait();
+                await save('chatgptEnabled', false);
+                s = status();
+                out.paused = { rail:qa('.wg-nav, .wg-nav-preview').length, owners:qa('[data-wgx-width]').length,
+                    markers:qa('[data-wgx-font], [data-wgx-full-path]').length, navigation:s.capabilities.navigation,
+                    gutter:document.documentElement.style.getPropertyValue('--wgx-gutter') };
+                report(out);
+            });
+        </script></body></html>

@@ -1,0 +1,3 @@
+// navloop.cjs <checkout> <seconds> <file.html> <key>: load one page repeatedly and count reports whose key is not the usual value.
+const {withPages}=require(process.argv[2]+'/tests/e2e/browser.js');const end=Date.now()+process.argv[3]*1000;
+withPages({args:['--force-prefers-reduced-motion']},async load=>{let n=0;const seen={};while(Date.now()<end){n++;const t=await load(process.argv[4],{width:1400,height:900,budget:8000,report:'results'});const r=t?JSON.parse(t):{};const k=JSON.stringify([r[process.argv[5]],r.trace]);seen[k]=(seen[k]||0)+1}console.log(n,'loads',JSON.stringify(seen).slice(0,600))}).catch(e=>console.log('ERR',e.message));
