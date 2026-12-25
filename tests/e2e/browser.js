@@ -18,6 +18,7 @@ function launchChrome(args) {
         `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-sync',
         '--disable-background-networking', ...args, ...(args.some(arg => arg.startsWith('-AppleLanguages')) ? [] : ['about:blank'])
     ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
+    const started = Date.now();
     const pending = new Map();
     const events = new EventEmitter();
     const disconnected = new AbortController();
@@ -30,7 +31,10 @@ function launchChrome(args) {
         pending.clear();
     }
     const closed = new Promise(resolve => child.once('close', (code, signal) => {
-        disconnect(new Error(`Chrome exited (code ${code}, signal ${signal})`));
+        // macOS 27 quits an app that shows no window for about 32 s, and headless Chrome counts as one.
+        const quitByMacOS = process.platform === 'darwin' && code === 0 && Date.now() - started > 30000;
+        disconnect(new Error(`Chrome exited (code ${code}, signal ${signal})` + (quitByMacOS
+            ? '. macOS quits a headless Chrome after about 32 s. Split the check into shorter withChrome calls.' : '')));
         resolve();
     }));
     child.once('error', disconnect);
