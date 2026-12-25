@@ -109,13 +109,12 @@ function runSuite(group: keyof typeof suites) {
     }
 }
 
-// The slowest scripts start first, so that a long one does not run alone at the end.
-const SLOWEST = ['timeline', 'sites', 'popup-sites'];
+const SLOWEST_FIRST = ['timeline', 'sites', 'popup-sites'];
 
 export function localTests(files: string[] | null): string[] {
     const { suites: selected } = plan(files);
     const names = selected.length ? [...suites.smoke, ...selected.flatMap(group => suites[group])] : [];
-    return [...SLOWEST.filter(name => names.includes(name)), ...names.filter(name => !SLOWEST.includes(name))];
+    return [...SLOWEST_FIRST.filter(name => names.includes(name)), ...names.filter(name => !SLOWEST_FIRST.includes(name))];
 }
 
 function workingFiles(base: string): string[] {
@@ -127,8 +126,8 @@ async function runLocal(base: string | undefined) {
     const names = localTests(base ? workingFiles(base) : null);
     if (!names.length) return console.log(`The changes since ${base} need no browser tests.`);
     (await import('./build.ts')).build();
-    // One browser test keeps about three cores busy.
-    const jobs = Math.max(1, Math.min(3, Math.floor(availableParallelism() / 3)));
+    const coresPerTest = 3;
+    const jobs = Math.max(1, Math.min(3, Math.floor(availableParallelism() / coresPerTest)));
     console.log(`${names.length} browser tests, ${jobs} at a time`);
     const started = Date.now();
     const queue = [...names];
