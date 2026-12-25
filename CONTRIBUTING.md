@@ -48,6 +48,8 @@ Use Node.js 24 or later. The quick checks run before you install dependencies.
 
 The browser suites also need Chrome. They read the built files in `dist/`, so build first. They start Chrome from the path in `WG_CHROME`. Without `WG_CHROME` they use `C:/Program Files/Google/Chrome/Application/chrome.exe`, so on macOS and Linux you must set it.
 
+macOS 27 quits a headless Chrome after about 32 seconds. Keep the work of one `withChrome` call under 20 seconds, because a busy computer runs the same checks more slowly.
+
 ```powershell
 $env:WG_CHROME = 'C:\Program Files\Google\Chrome\Application\chrome.exe'
 node tests/e2e/sites.js

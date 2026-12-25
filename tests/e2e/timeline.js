@@ -405,7 +405,10 @@
             assert(full.includes('transform') && frames.some(t => t !== 'none'), `full motion scales the panel in: ${full} ${frames.join(' | ')}`);
             await lively.close();
         });
+    });
 
+    await withChrome({ screenshots }, async chrome => {
+        const tab = tabs(chrome);
         await check('follows a dark host theme', async () => {
             const dark = await tab('dark', page(8, { dark: true }));
             const point = await dark.tick(1);
@@ -536,7 +539,6 @@
     });
 
     await withChrome({ screenshots }, async chrome => {
-        const { open, send } = chrome;
         const tab = tabs(chrome);
         await check('earlier messages that load above keep every known question', async () => {
             // Every answer has the same height, so a loaded question starts exactly where a known one started before.
@@ -660,7 +662,11 @@
             assert(out.shorter && out.mounted.join() === 'edited0' && out.before.length === 6, `fixture: only the edited question is mounted: ${JSON.stringify(out)}`);
             assert.deepStrictEqual(out.rows, ['q0', 'q1', 'edited0'], JSON.stringify(out));
         });
+    });
 
+    await withChrome({ screenshots }, async chrome => {
+        const { open } = chrome;
+        const tab = tabs(chrome);
         await check('removed questions leave the Timeline when the user scrolls to the end', async () => {
             const gone = await tab('scroll-to-end', page(0, { setup: 'window.items = chatItems(6, "q", () => 1500); mountList(items);' }), { width: 1000 });
             await gone.evaluate(`mountList(items.slice(0, 4)); document.querySelector('.scroll').scrollTop = 0; new Promise(r => setTimeout(r, 700))`);

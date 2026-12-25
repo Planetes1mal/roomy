@@ -21,6 +21,7 @@ function launchChrome(args) {
         `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-sync',
         '--disable-background-networking', ...args, ...(args.some(arg => arg.startsWith('-AppleLanguages')) ? [] : ['about:blank'])
     ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
+    const started = Date.now();
     const pending = new Map();
     const events = new EventEmitter();
     const disconnected = new AbortController();
@@ -33,7 +34,9 @@ function launchChrome(args) {
         pending.clear();
     }
     const closed = new Promise(resolve => child.once('close', (code, signal) => {
-        disconnect(new Error(`Chrome exited (code ${code}, signal ${signal})`));
+        const quitByMacOS = process.platform === 'darwin' && code === 0 && Date.now() - started > 30000;
+        disconnect(new Error(`Chrome exited (code ${code}, signal ${signal})` + (quitByMacOS
+            ? '. macOS quits a headless Chrome after about 32 s. Split the check into shorter withChrome calls.' : '')));
         resolve();
     }));
     child.once('error', disconnect);
@@ -86,7 +89,7 @@ function launchChrome(args) {
         const [params] = await once(events, sessionId + ':' + method, { signal });
         return params;
     }
-    return { send, close, nextEvent };
+    return { send, close, nextEvent, get connected() { return !disconnected.signal.aborted; } };
 }
 
 async function withPages({ args = [] }, run) {
@@ -131,7 +134,7 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             try {
                 id = await load();
             } catch (error) {
-                if (!(error instanceof CommandTimeout)) throw error;
+                if (browser.connected && !(error instanceof CommandTimeout)) throw error;
                 console.warn(`${error.message} during startup. Starting Chrome once more with a fresh profile.`);
                 await browser.close(true);
                 browser = launchChrome(args);
