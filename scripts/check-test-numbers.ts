@@ -13,7 +13,9 @@ const SUITES_REWRITTEN_FOR_TIMELINE_PANEL = new Set(['tests/e2e/navigation-surfa
 const SKIPPED = new Set([...SUITES_REWRITTEN_FOR_POPUP_REDESIGN, ...SUITES_REWRITTEN_FOR_TIMELINE_PANEL]);
 // Limits of the Chrome process that each page used to start. withPages in browser.js runs all pages in one Chrome.
 const RETIRED_PROCESS_LIMITS = new Map([
-    ['tests/e2e/sites.js', new Map([['1024', 2], ['120000', 1], ['800', 1]])]
+    ['tests/e2e/sites.js', new Map([['1024', 2], ['120000', 1], ['800', 1]])],
+    ['tests/e2e/message-width.js', new Map([['1000', 2], ['1024', 2], ['2000', 2], ['4', 1], ['90000', 1]])],
+    ['tests/e2e/reading-scroll.js', new Map([['0', 1], ['1024', 2], ['16', 1], ['60000', 1]])]
 ]);
 const NUMBER = /(?<![\w$])(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/gi;
 

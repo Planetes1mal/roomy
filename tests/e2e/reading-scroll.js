@@ -2,8 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const { pathToFileURL } = require('node:url');
+const { withPages } = require('./browser.js');
 
 const repo = path.resolve(__dirname, '../..');
 const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
@@ -100,23 +99,16 @@ async function scenario(reverse) {
     document.body.append(report);
 }
 
-function main() {
-    const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+async function main(load) {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-reading-scroll-'));
     try {
         for (const name of ['gemini', 'chatgpt', 'chatgpt-reverse', 'claude', 'deepseek', 'grok']) {
             const reverse = name === 'chatgpt-reverse';
             const file = path.join(dir, name + '.html');
             fs.writeFileSync(file, page(reverse ? 'chatgpt' : name, reverse));
-            const result = spawnSync(chrome, ['--headless=new', '--disable-extensions', '--no-first-run',
-                '--no-default-browser-check', '--window-size=2560,1440', '--user-data-dir=' + path.join(dir, 'profile'),
-                '--dump-dom', '--virtual-time-budget=5000', pathToFileURL(file).href],
-            { encoding: 'utf8', timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
-            if (result.error) throw result.error;
-            assert.equal(result.status, 0, result.stderr);
-            const match = result.stdout.match(/<pre id="reading-scroll-report">([^<]+)<\/pre>/);
-            assert.ok(match, name + ': no scroll measurements');
-            const data = JSON.parse(match[1]);
+            const text = await load(file, { width: 2560, height: 1440, budget: 5000, report: 'reading-scroll-report' });
+            assert.ok(text, name + ': no scroll measurements');
+            const data = JSON.parse(text);
             assert.ok(!data.error, data.error);
             assert.equal(data.rows.length, 6, name + ': expected six scroll scenarios');
             for (const row of data.rows) {
@@ -133,5 +125,5 @@ function main() {
     }
 }
 
-if (require.main === module) main();
+if (require.main === module) withPages({}, main).catch(error => { console.error(error); process.exitCode = 1; });
 module.exports = { page };

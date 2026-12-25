@@ -1,14 +1,11 @@
-(async function () {
+require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, async function (load) {
     'use strict';
 
     const assert = require('assert');
     const fs = require('fs');
     const os = require('os');
     const path = require('path');
-    const { pathToFileURL } = require('url');
-    const { spawnSync } = require('child_process');
     const repo = path.resolve(__dirname, '../..');
-    const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-navigation-surfaces-'));
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const { bundleScriptWith, bundleStyle } = require('../../scripts/build.ts');
@@ -57,17 +54,12 @@
         window.addEventListener('error', event => { window.pageErrors = (window.pageErrors || []).concat(event.message + ' @' + event.lineno); });
     `;
 
-    function run(name, html) {
+    async function run(name, html) {
         const file = path.join(temp, `${name}.html`);
         fs.writeFileSync(file, html);
-        const result = spawnSync(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check',
-            '--disable-extensions', '--force-prefers-reduced-motion', '--window-size=1400,900', `--user-data-dir=${path.join(temp, `profile-${name}`)}`,
-            '--dump-dom', '--virtual-time-budget=8000', pathToFileURL(file).href],
-        { encoding: 'utf8', windowsHide: true, timeout: 90000, maxBuffer: 8 * 1024 * 1024 });
-        if (result.error) throw result.error;
-        const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-        assert(match, `${name}: no browser report (${result.status}): ${result.stderr?.slice(0, 800)}`);
-        const report = JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+        const text = await load(file, { width: 1400, height: 900, budget: 8000, report: 'results' });
+        assert(text, `${name}: no browser report`);
+        const report = JSON.parse(text);
         assert(!report.error, `${name}: ${report.error}`);
         fs.writeFileSync(path.join(temp, `${name}.json`), JSON.stringify(report, null, 4));
         return report;
@@ -431,7 +423,7 @@
             });
         `)}</body></html>`;
 
-    const c = run('chatgpt', chatgpt);
+    const c = await run('chatgpt', chatgpt);
     assert.deepStrictEqual([c.widthOff.gutterClass, c.widthOff.activeClass, c.widthOff.rail, c.widthOff.width],
         [true, false, true, 'off'], `width off keeps a navigation-only gutter: ${JSON.stringify(c.widthOff)}`);
     assert(c.widthOff.railLeft >= c.widthOff.contentRight - 0.5 && c.widthOff.railLeft + 24 <= c.widthOff.clientRight + 0.5,
@@ -715,7 +707,7 @@
                 report(out);
             });
         `)}</body></html>`;
-    const o = run('overview', overview);
+    const o = await run('overview', overview);
     assert.strictEqual(o.all.size, 40, `every question has a place in the list: ${JSON.stringify(o.all)}`);
     assert(o.all.rendered < 20 && o.all.ordered, `only the rows near the visible part of the list are rendered, in order: ${JSON.stringify(o.all)}`);
     assert.deepStrictEqual([o.all.current, o.all.tabStops], [[40], [40]], 'bottom of the conversation marks the last message, which is the Tab stop');
@@ -784,7 +776,7 @@
                 report(out);
             });
         `)}</body></html>`;
-    const v = run('virtual', virtual);
+    const v = await run('virtual', virtual);
     assert(v.initial.mounted < 6 && v.initial.ticks === v.initial.mounted, `only mounted turns at first: ${JSON.stringify(v.initial)}`);
     assert(v.scrolled.mounted < 6 && v.scrolled.size >= 26 && v.scrolled.ticks < v.scrolled.size && v.scrolled.ordered,
         `remembered unmounted turns stay in the list, only nearby rows render, in order: ${JSON.stringify(v.scrolled)}`);
@@ -793,7 +785,7 @@
     assert(v.relocated.mounted && Math.abs(v.relocated.top - 16) <= 2 && v.relocated.current === v.relocated.text,
         `jumping to an unmounted turn relocates it by key: ${JSON.stringify(v.relocated)}`);
 
-    const g = run('gemini', gemini);
+    const g = await run('gemini', gemini);
     assert.deepStrictEqual(g.rail, { ticks: 3, visible: true, navigation: 'active' },
         'Gemini reports navigation support to the popup when the rail is visible');
     assert.strictEqual(g.defaultMarkers, 0, 'default Gemini reading settings do not sample text metrics');
@@ -843,14 +835,14 @@
         <div class="query-content"><span class="user-query-bubble-with-background"><div class="query-text"><p class="query-text-line">${text}</p></div>
         </span></div></div></user-query-content></span></user-query>`;
 
-    const library = geminiPage('gemini-library', '', `<main><div class="content-container"><infinite-scroller><div class="library-grid">Library</div></infinite-scroller></div></main>`,
+    const library = await geminiPage('gemini-library', '', `<main><div class="content-container"><infinite-scroller><div class="library-grid">Library</div></infinite-scroller></div></main>`,
         `out.status = status().status;`);
     assert.deepStrictEqual([library.errors, library.status], [[], 'notApplicable'], 'a Gemini page without a chat window or composer is not applicable');
-    const reshaped = geminiPage('gemini-reshaped', '', `<main><chat-window><div class="chat-container"><infinite-scroller class="chat-history">
+    const reshaped = await geminiPage('gemini-reshaped', '', `<main><chat-window><div class="chat-container"><infinite-scroller class="chat-history">
         <div class="renamed-turn">${geminiQuery('Question')}</div></infinite-scroller></div></chat-window></main>`, `out.status = status().status;`);
     assert.strictEqual(reshaped.status, 'unsupported', 'a Gemini chat window whose turns Roomy cannot find is still reported as unsupported');
 
-    const students = geminiPage('gemini-students', `
+    const students = await geminiPage('gemini-students', `
         learn-landing-page { display:flex; flex-direction:column; }
         .learn-page-container { display:flex; flex-direction:column; align-items:center; max-width:760px; width:100%; margin:0 auto; overflow-y:auto; }
         hero-tile-section { max-width:760px; width:100%; padding:0 16px; }
@@ -869,7 +861,7 @@
     near(students.active.composer, 1000, `the learning page composer widens like the new-chat page: ${JSON.stringify(students)}`);
     near(students.active.hero, students.native.hero, 'the learning page tiles keep their native width');
 
-    const share = geminiPage('gemini-share', `
+    const share = await geminiPage('gemini-share', `
         share-viewer { display:flex; flex-direction:column; }
         .chat-history { display:flex; flex-direction:column; max-width:800px; padding:0 32px; margin:0 auto; width:100%; }`,
     `<main><share-landing-page><share-viewer><section class="share-viewer_chat-container"><div class="chat-history"><div>
@@ -891,7 +883,7 @@
 
     const panelTurn = i => `<div class="conversation-container">${geminiQuery(`Panel question ${i}`)}
         <model-response><div class="markdown"><p>${'Answer text. '.repeat(60)}</p></div></model-response></div>`;
-    const panel = geminiPage('gemini-panel', `
+    const panel = await geminiPage('gemini-panel', `
         #frame { display:flex; height:700px; }
         #frame > chat-window { flex:none; width:592px; height:700px; display:flex; flex-direction:column; }
         #side { flex:none; width:700px; }
@@ -927,4 +919,4 @@
             `the reserved width leaves room for the Timeline (${pass} scrollbar): ${JSON.stringify(r)}`);
     }
     console.log(`Passed navigation and surface regression (${temp}).`);
-})();
+}).catch(error => { console.error(error); process.exitCode = 1; });
