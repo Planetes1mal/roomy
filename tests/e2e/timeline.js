@@ -111,6 +111,8 @@
         };
         scroll.style.overflowAnchor = 'none';
         scroll.onscroll = render;
+        // The page can load before the test sets the size of its window.
+        window.onresize = render;
         render();
     }
     function rail() {
