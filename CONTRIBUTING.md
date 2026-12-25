@@ -98,6 +98,8 @@ Mixed changes combine the required checks. [Checks](.github/workflows/checks.yml
 3. Load that build in Chrome on Windows and macOS. Check the popup, settings, diagnostic report, and Gemini composer.
 4. Once both browsers pass, run the selected suites in parallel on both systems. Each script logs its name and duration.
 
+To run the browser tests that your changes need, use `node scripts/ci.ts local origin/develop`. It builds `dist/`, includes uncommitted files, runs at most three tests at a time, and prints the output of failed tests only. Leave out the base to run every test. Start one local run at a time: several runs together slow each other down and can time out.
+
 Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, or `popup` after building. The [suite list](scripts/ci.ts) assigns each browser script to one group. The number comparison and `performance.js` remain local diagnostics.
 
 On `main`, CI skips duplicate extension checks only when it finds a successful pull request run for the same base commit, proposed revision, and resulting Git tree. If the build record has expired or the lookup fails, CI runs the selected checks. A release always runs all suites.

@@ -1,5 +1,6 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
+import { availableParallelism } from 'node:os';
 import { SITES } from '../src/shared/sites.ts';
 
 const regressions = {
@@ -88,12 +89,16 @@ function prepare(base: string) {
     }
 }
 
+function testArgs(name: string): string[] {
+    const readsDist = suites.smoke.includes(name) || suites.popup.includes(name);
+    return [`tests/e2e/${name}.js`, ...readsDist ? ['dist'] : []];
+}
+
 function runSuite(group: keyof typeof suites) {
     for (const name of suites[group]) {
         const start = Date.now();
         console.log(`::group::${name}`);
-        const args = group === 'smoke' || group === 'popup' ? ['dist'] : [];
-        const result = spawnSync(process.execPath, [`tests/e2e/${name}.js`, ...args], { stdio: 'inherit' });
+        const result = spawnSync(process.execPath, testArgs(name), { stdio: 'inherit' });
         console.log('::endgroup::');
         if (result.error) throw result.error;
         console.log(`${name}: ${Date.now() - start} ms`);
@@ -104,9 +109,49 @@ function runSuite(group: keyof typeof suites) {
     }
 }
 
+// The slowest scripts start first, so that a long one does not run alone at the end.
+const SLOWEST = ['timeline', 'sites', 'popup-sites'];
+
+export function localTests(files: string[] | null): string[] {
+    const { suites: selected } = plan(files);
+    const names = selected.length ? [...suites.smoke, ...selected.flatMap(group => suites[group])] : [];
+    return [...SLOWEST.filter(name => names.includes(name)), ...names.filter(name => !SLOWEST.includes(name))];
+}
+
+function workingFiles(base: string): string[] {
+    const list = (...args: string[]) => execFileSync('git', [...args, '-z'], { encoding: 'utf8' }).split('\0').filter(Boolean);
+    return [...list('diff', '--name-only', '--no-renames', '--merge-base', base), ...list('ls-files', '--others', '--exclude-standard')];
+}
+
+async function runLocal(base: string | undefined) {
+    const names = localTests(base ? workingFiles(base) : null);
+    if (!names.length) return console.log(`The changes since ${base} need no browser tests.`);
+    (await import('./build.ts')).build();
+    // One browser test keeps about three cores busy.
+    const jobs = Math.max(1, Math.min(3, Math.floor(availableParallelism() / 3)));
+    console.log(`${names.length} browser tests, ${jobs} at a time`);
+    const started = Date.now();
+    const queue = [...names];
+    let done = 0;
+    let failed = 0;
+    await Promise.all(Array.from({ length: jobs }, async () => {
+        for (let name = queue.shift(); name; name = queue.shift()) {
+            const start = Date.now();
+            const { error, output } = await new Promise<{ error: Error | null; output: string }>(resolve => execFile(process.execPath, testArgs(name),
+                { maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => resolve({ error, output: stdout + stderr })));
+            if (error) failed++;
+            console.log(`${++done}/${names.length} ${error ? 'FAIL' : 'pass'} ${name} ${((Date.now() - start) / 1000).toFixed(1)} s`);
+            if (error) console.log(output);
+        }
+    }));
+    console.log(`${names.length - failed} passed, ${failed} failed in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+    if (failed) process.exitCode = 1;
+}
+
 if (import.meta.main) {
     const command = process.argv[2];
     if (command === 'plan') prepare(process.argv[3] ?? '');
+    else if (command === 'local') runLocal(process.argv[3]).catch(error => { console.error(error); process.exitCode = 1; });
     else if (command && Object.hasOwn(suites, command)) runSuite(command as keyof typeof suites);
-    else throw new Error('Expected plan [base], smoke, layout, sites or popup');
+    else throw new Error('Expected plan [base], local [base], smoke, layout, sites or popup');
 }
