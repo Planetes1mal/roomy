@@ -109,6 +109,7 @@
         };
         scroll.style.overflowAnchor = 'none';
         scroll.onscroll = render;
+        window.onresize = render;
         render();
     }
     function rail() {
