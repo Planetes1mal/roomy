@@ -243,7 +243,6 @@
   .hero h1 { font-size: min(var(--text-display), 12.5vw); }
 }
 
-/* Second set of release images (StorePromo.tsx). */
 .promo { position: relative; isolation: isolate; overflow: hidden; background: var(--color-paper); color: var(--color-ink); }
 .promo h1 { max-inline-size: none; font-weight: var(--hero-weight); }
 .promo--shot { display: grid; grid-template-rows: 132px minmax(0, 1fr); inline-size: 1280px; block-size: 800px; padding: 0 var(--space-lg) var(--space-lg); }

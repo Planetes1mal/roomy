@@ -19,7 +19,7 @@ function git(args: string[]): string {
 
 function counts(text: string): Map<string, number> {
     const result = new Map<string, number>();
-    for (const [literal] of text.matchAll(NUMBER)) result.set(literal, (result.get(literal) ?? 0) + 1);
+    for (const [literal] of text.replace(/^\s*\/\/.*$/gm, '').matchAll(NUMBER)) result.set(literal, (result.get(literal) ?? 0) + 1);
     return result;
 }
 

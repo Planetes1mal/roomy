@@ -245,8 +245,6 @@ export function createTimeline(options: TimelineOptions) {
             else added = Math.min(added, offset);
             entry.offset = offset;
         }
-        // Mounted rows are the ones that change height, so rows on the far side of them move by the whole growth.
-        // When every mounted row is new, the page may have loaded them above the rows that started there before.
         const side = scrollRange(reads, root)[0] < 0 ? -1 : 1;
         pivot ??= side > 0 ? Math.min(scrolled - grown, added - 3) : scrolled + grown;
         for (const entry of entries) {
@@ -272,7 +270,6 @@ export function createTimeline(options: TimelineOptions) {
             if (entry.attachments.join('\n') !== turn.attachments.join('\n')) entry.attachments = turn.attachments;
             return entry;
         });
-        // A page that fits on the screen and shows no question has none.
         if (!current.length && reads.scrollHeight(root) <= reads.clientHeight(root)) entries = [];
         const places = new Map(current.map((entry, index) => [entry.id, index]));
         settleDeparting(reads, root);
@@ -291,22 +288,18 @@ export function createTimeline(options: TimelineOptions) {
         dropRemoved(reads, root, current.at(-1));
     }
 
-    // A conversation that still grows under the new URL belongs to it: a new chat gets its URL after the first question.
     function settleDeparting(reads: Reads, root: Element) {
         if (departing && reads.scrollHeight(root) > departing.height &&
             entries.some(entry => entry.element?.isConnected && departing!.ids.has(entry.id))) departing = null;
     }
 
-    // Editing a question replaces it and removes the ones after it: a new row now follows a row that had another neighbour.
     function withoutReplaced(reads: Reads, root: Element, current: readonly Entry[], previous: ReadonlyMap<unknown, Entry>, places: ReadonlyMap<unknown, number>) {
         let known = entries;
         const origin = reads.scrollTop(root) - reads.rect(root).top;
         const lastKnown = current.findLastIndex(entry => previous.has(entry.id));
-        // Earlier messages also start where a known row started, but they make the page taller.
         const loaded = lastKnown < 0 && measured !== null && reads.scrollHeight(root) > measured.height;
         current.forEach((entry, index) => {
             if (!loaded && index > lastKnown && !previous.has(entry.id)) {
-                // Nothing above an edited question changes, so the new row starts where the replaced one started.
                 const top = reads.rect(entry.element!).top + origin;
                 const cut = known.findIndex(item => !places.has(item.id) && item.offset !== null && Math.abs(item.offset - top) <= 2);
                 if (cut >= 0) known = known.filter((item, at) => at < cut || places.has(item.id));
@@ -321,7 +314,6 @@ export function createTimeline(options: TimelineOptions) {
         return known;
     }
 
-    // Offsets of unmounted rows are estimates, so a row keeps its known order next to the mounted ones and the offsets follow it.
     function arrange(known: readonly Entry[], current: readonly Entry[], places: ReadonlyMap<unknown, number>): Entry[] {
         const end = current.length - 1;
         const before: Entry[] = [];
@@ -361,7 +353,6 @@ export function createTimeline(options: TimelineOptions) {
         return [...before, ...current, ...after];
     }
 
-    // Rows after the last mounted one are gone once the page rests at its end and still mounts nothing after it.
     function dropRemoved(reads: Reads, root: Element, last: Entry | undefined) {
         const index = last ? entries.indexOf(last) : -1;
         const ended = index >= 0 && index < entries.length - 1 && !pending && reads.scrollTop(root) >= scrollRange(reads, root)[1] - 1;
@@ -887,7 +878,6 @@ export function createTimeline(options: TimelineOptions) {
             if (older.hidden === olderShown) older.hidden = !olderShown;
             paintGeometry(geometry!);
             if (focused && !entries.includes(focused)) {
-                // Removing the focused row would fire focusout in the middle of a render, so the current row takes the focus first.
                 if (rows.get(focused)?.button === document.activeElement) focusRow(wantedActive);
                 else focused = null;
             }

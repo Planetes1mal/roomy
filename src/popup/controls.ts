@@ -47,7 +47,6 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
     units.update(null, [{ value: 'px', label: 'px' }, { value: 'percent', label: '%' }]);
     const error = h('p', { class: 'fielderror', id: errorId, role: 'alert', hidden: true });
     const range = slider(t('widthLabel'), value => {
-        // The slider moves before the field loses the focus. The field must not submit its old text after that.
         figure.value = String(value);
         edit({ chatWidthSetting: { value, unit: settings!.chatWidthSetting.unit } });
     });
@@ -79,7 +78,6 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
         if (!figure.value || typed < limits.min || typed > limits.max) message = fill(t('outside'), { min: limits.min, max: limits.max });
         else if (typed % limits.step) message = fill(t('rangeInvalid'), { step: limits.step, min: limits.min, max: limits.max });
         if (message) {
-            // The message pushes the shortcuts down, so a press on one of them finishes first.
             if (pressing) return;
             error.textContent = message;
             error.hidden = false;
@@ -100,7 +98,6 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
         document.addEventListener('pointerdown', () => { pressing = true; }, options);
         document.addEventListener('pointerup', release, options);
         document.addEventListener('pointercancel', release, options);
-        // On macOS the native menu keeps the pointerup.
         document.addEventListener('contextmenu', release, options);
         figure.addEventListener('blur', () => { if (!pressing) until.abort(); }, options);
     });

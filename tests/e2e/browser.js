@@ -89,7 +89,6 @@ function launchChrome(args) {
 async function withChrome({ extension, args = [], screenshots }, check) {
     let browser = launchChrome(args);
     async function load() {
-        // macOS locale tests start without a window. Open the default profile before installing.
         if (args.includes('--no-startup-window')) await browser.send('Target.createTarget', { url: 'about:blank' }, undefined, 90000);
         const { id } = await browser.send('Extensions.loadUnpacked', { path: extension }, undefined, 90000);
         assert(id, 'Chrome accepts the extension source');
@@ -152,7 +151,6 @@ async function withChrome({ extension, args = [], screenshots }, check) {
                 }
             }
             async function key(name, code, modifiers = 0) {
-                // Windows key codes mean other keys on macOS: 13 is Enter on Windows and W on a Mac.
                 const native = process.platform === 'darwin' ? {} : { nativeVirtualKeyCode: code };
                 for (const type of ['keyDown', 'keyUp']) {
                     await send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, ...native, modifiers }, sessionId);

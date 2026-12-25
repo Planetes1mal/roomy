@@ -287,7 +287,6 @@ function recheckLayout() {
     const { view } = root.dataset;
     if (view !== 'layoutUnknown' && view !== 'ready' && view !== 'pageOutdated') return;
     const { page } = state;
-    // Rendering resets a width field that shows an error. An unknown layout still renders to watch the page again.
     void refreshPage(false).then(() => { if (view === 'layoutUnknown' || state.page !== page) render(); });
 }
 

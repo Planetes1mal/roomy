@@ -387,7 +387,6 @@ function diagnostics(): HTMLElement[] {
     ];
 }
 
-// A field saves on blur, between pointerdown and click. Keep the pressed control mounted until click.
 let fieldPress: number | null = null;
 let focusAfterEdit: (string | null)[] = [];
 let pendingRender = false;
@@ -401,7 +400,6 @@ function releaseField(event: PointerEvent) {
 }
 window.addEventListener('pointerup', releaseField);
 window.addEventListener('pointercancel', releaseField);
-// On macOS the native menu keeps the pointerup.
 window.addEventListener('contextmenu', releaseField);
 
 export function render() {

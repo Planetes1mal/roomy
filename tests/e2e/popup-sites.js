@@ -338,7 +338,6 @@
             assert.deepStrictEqual(await popup.evaluate(widthError), ['99999', true], 'an invalid width shows its error');
             await popup.evaluate('flush().then(() => new Promise(resolve => setTimeout(resolve, 150)))');
             assert.deepStrictEqual(await popup.evaluate(widthError), ['99999', true], 'a save that finishes later keeps the error and the typed width');
-            // The native menu of a right click keeps the release, so the page never sees a pointerup.
             await popup.click('.figure__input');
             await popup.evaluate(`(async () => {
                 const frames = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
@@ -762,7 +761,6 @@
                     `${modifiers ? 'Shift+' : ''}${name} after typing ${text} in shortcut ${i + 1} leaves the focus on shortcut ${focus + 1}`);
             }
 
-            // The native menu of a right click keeps the release, so the page never sees a pointerup.
             await reset({});
             await settings.click(shortcut(0));
             await settings.evaluate(`for (const type of ['pointerdown', 'contextmenu'])

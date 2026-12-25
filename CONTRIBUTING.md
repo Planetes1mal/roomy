@@ -38,7 +38,7 @@ Use Node.js 24 or later. The quick checks run before you install dependencies.
 
 | Command | What it does |
 | --- | --- |
-| `node scripts/test.js --quick` | Checks tracked files, version and site references, terminology, and the three translations of the website documents. |
+| `node scripts/test.js --quick` | Checks tracked files, code comments, version and site references, terminology, and the three translations of the website documents. |
 | `node scripts/test.js` | Runs the quick checks, builds `dist/`, then runs the remaining unit and packaging tests. |
 | `node scripts/test.js --skip-packaging` | Runs the same steps without `tests/release-package.test.js`. |
 | `npm test` | Runs `node scripts/test.js`. |
@@ -110,6 +110,7 @@ For documentation changes, run `node scripts/test.js --quick`. If the change aff
 
 - Keep each pull request to one change.
 - Follow the existing four-space indentation and semicolon style.
+- Write no comments in code. Put the reason in a name, a test, or [How Roomy is built](docs/engineering.md). The quick checks list every comment they find.
 - Follow the [rules for adapters](docs/engineering.md#rules-for-adapters) when you change width or text styles.
 - Keep the loaded flag `widerCoreContentLoaded`, the takeover events, and the storage keys. Older Roomy versions in open tabs and on synced devices use them.
 - Reuse the existing checks. Add a regression case when a reproduced bug needs one. Wording and documentation changes need no new tests.
