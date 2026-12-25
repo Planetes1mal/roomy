@@ -58,7 +58,6 @@
         </body></html>`;
     }
 
-    // These three run in the page. mountList is a site's message list: it mounts the rows near the viewport and estimates the others.
     function chatItems(count, name = 'q', answer = () => 500) {
         return Array.from({ length: count }, (_, i) => [
             { height: 80, html: `<div data-role="user"><div class="bubble" data-turn-key="${name}${i}"><span class="ask">${name}${i}</span></div></div>` },
@@ -69,7 +68,6 @@
         const scroll = document.querySelector('.scroll');
         const column = document.querySelector('.column');
         const [above, below] = [document.createElement('div'), document.createElement('div')];
-        // A list that is mounted again remembers the heights it measured.
         const sizes = new Map(items.map(item => [item, mountList.sizes?.get(item) ?? 300]));
         mountList.sizes = sizes;
         const elements = new Map();
@@ -226,7 +224,6 @@
         });
 
         await check('hover intent: a quick pass does not open, a 90 ms rest opens', async () => {
-            // The page clock times every step: on a busy computer a mouse command alone can take longer than 90 ms.
             await view.evaluate(`(() => {
                 const nav = document.querySelector('.wg-nav');
                 window.at = {};
@@ -541,7 +538,6 @@
     await withChrome({ screenshots }, async chrome => {
         const tab = tabs(chrome);
         await check('earlier messages that load above keep every known question', async () => {
-            // Every answer has the same height, so a loaded question starts exactly where a known one started before.
             const view = await tab('history-above', page(0, { setup: `
                 window.items = [];
                 window.load = (count, name) => {
@@ -559,7 +555,6 @@
                 const count = () => Number(document.querySelector('.wg-nav-row').getAttribute('aria-setsize'));
                 const listed = [];
                 await rest(100);
-                // The page keeps its place after a load: at once, only after it mounted the first messages, or not at all.
                 for (const place of ['at once', 'late', 'never']) {
                     while (scroll.scrollTop > 50) {
                         scroll.scrollTop -= 500;
@@ -609,7 +604,6 @@
 
         await check('another conversation starts with its own rows and an earlier-messages button', async () => {
             const chat = await tab('conversation-a', page(0, { setup: `mountList(chatItems(8, 'a'));` }), { overHttp: true });
-            // Resting at the top for 1.5 s tells the Timeline that conversation A has nothing earlier.
             await sleep(1700);
             await chat.evaluate(`history.pushState({}, '', '/conversation-b'); new Promise(r => setTimeout(() => {
                 mountList([{ height: 1500, html: '' }, ...chatItems(8, 'b')]);

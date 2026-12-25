@@ -199,7 +199,6 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
                 scrollInset: insets.scrollInset, container: surface.container, contentRight: contentRight(reads, rules, surface.column),
                 lead: surface.lead, historyPage: surface.historyPage },
             reads);
-            // The width was planned from the rows known before this read.
             if (enoughTurns() !== railReady) scheduler.request('content');
             return { rail: { kind: 'paint' }, effects };
         },

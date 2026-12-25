@@ -463,7 +463,6 @@
         assert.strictEqual(r.switched.fullWidth, 'active');
     }
 
-    // The new script takes over the marks of the old one, as in a tab that was open during an extension update.
     const update = {
         edits: [],
         measure: async ({ q, wait }, id) => {
@@ -488,7 +487,6 @@
         claude: [update],
         deepseek: [update],
         googleaimode: [{
-            // The fixture mirrored for a right-to-left page.
             edits: [['<html lang="en">', '<html lang="ar" dir="rtl">'], ['padding-left', 'padding-inline-start'],
                 ['margin-left', 'margin-inline-start'], ['inset: 0 auto 0 0', 'inset: 0 0 0 auto'],
                 ['translateX(-216px)', 'translateX(216px)'], ['translateX(90px)', 'translateX(-90px)'],

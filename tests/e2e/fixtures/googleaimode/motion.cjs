@@ -243,8 +243,6 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
     for (const [name, target] of [['narrow',700], ['wide',entryWidth], ['reversed',wideTarget], ['pause',652], ['resume',wideTarget]]) {
         const frames = data[name];
         assert(Math.abs(frames.at(-1).width - target) < 1, name + ': settles at the requested width');
-        // Count frames, not rounded widths: a slow runner draws half the frames, and the 1440 px reversal spans only 31 px.
-        // The frame farthest from the target is where the width turns: the start, or the reversal point.
         const turn = frames.reduce((far, f) => Math.abs(f.width - target) > Math.abs(far.width - target) ? f : far);
         const partial = frames.filter(f => f.time > turn.time && Math.abs(f.width - turn.width) >= 0.05 && Math.abs(f.width - target) >= 0.05);
         assert(partial.length >= 2, name + ': partial widths appear in separate real frames: ' + partial.length);
