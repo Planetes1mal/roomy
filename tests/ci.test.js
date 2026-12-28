@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { existsSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
-const { browserJobs, failureLines, landingProblem, localTests, plan, siteParts, suites, watchState } = require('../scripts/ci.ts');
+const { browserJobs, checkoutOf, failureLines, landingProblem, localTests, plan, siteParts, suites, watchState } = require('../scripts/ci.ts');
 const { SITES } = require('../src/shared/sites.ts');
 
 const notes = ['CHANGELOG.md', 'docs/i18n/CHANGELOG.zh-CN.md', 'docs/i18n/CHANGELOG.zh-TW.md'];
@@ -62,4 +62,7 @@ assert.equal(landingProblem({ ...open, state: 'MERGED', mergeable: 'UNKNOWN' }),
 assert.match(landingProblem({ ...open, mergeable: 'CONFLICTING' }), /conflicts with develop/);
 assert.match(landingProblem({ ...open, baseRefName: 'main' }), /only a release/, 'the command never merges into main');
 assert.match(landingProblem({ ...open, state: 'CLOSED' }), /closed/);
+const worktrees = 'worktree /a\nHEAD 1\nbranch refs/heads/main\n\nworktree /b c\nHEAD 2\nbranch refs/heads/develop\n\nworktree /d\nHEAD 3\ndetached';
+assert.equal(checkoutOf('develop', worktrees), '/b c');
+assert.equal(checkoutOf('fix/a', worktrees), null);
 console.log('CI routing and browser coverage passed');

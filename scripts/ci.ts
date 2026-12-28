@@ -246,16 +246,24 @@ async function viewPull(number: string): Promise<Pull> {
     }
 }
 
-function deleteBranch(name: string, base: string) {
-    if (git('ls-remote', '--exit-code', '--heads', 'origin', name).ok) git('push', '--quiet', 'origin', '--delete', name);
-    git('fetch', '--quiet', '--prune', 'origin');
-    if (git('branch', '--show-current').text === name) git('switch', '--quiet', base);
-    if (git('branch', '--show-current').text === base) git('merge', '--quiet', '--ff-only', `origin/${base}`);
-    else git('fetch', '--quiet', 'origin', `${base}:${base}`);
-    if (!git('rev-parse', '--verify', '--quiet', `refs/heads/${name}`).ok) return;
-    if (!git('merge-base', '--is-ancestor', name, `origin/${base}`).ok) return console.log(`Kept the local branch ${name}: it has commits that ${base} lacks.`);
-    const { ok, text } = git('branch', '-D', name);
-    if (!ok) console.log(text);
+export function checkoutOf(branch: string, worktrees: string): string | null {
+    const entry = worktrees.split('\n\n').find(text => text.split('\n').includes(`branch refs/heads/${branch}`));
+    return entry?.match(/^worktree (.+)$/m)?.[1] ?? null;
+}
+
+function cleanUp(name: string, base: string): string[] {
+    const problems: string[] = [];
+    const attempt = (...args: string[]) => { const { ok, text } = git(...args); if (!ok) problems.push(text); };
+    if (git('ls-remote', '--exit-code', '--heads', 'origin', name).ok) attempt('push', '--quiet', 'origin', '--delete', name);
+    attempt('fetch', '--quiet', '--prune', 'origin');
+    if (git('branch', '--show-current').text === name && !git('switch', '--quiet', base).ok) attempt('switch', '--quiet', '--detach', `origin/${base}`);
+    const folder = checkoutOf(base, git('worktree', 'list', '--porcelain').text);
+    if (folder) attempt('-C', folder, 'merge', '--quiet', '--ff-only', `origin/${base}`);
+    else attempt('fetch', '--quiet', 'origin', `${base}:${base}`);
+    if (!git('rev-parse', '--verify', '--quiet', `refs/heads/${name}`).ok) return problems;
+    if (git('merge-base', '--is-ancestor', name, `origin/${base}`).ok) attempt('branch', '--quiet', '-D', name);
+    else problems.push(`The local branch ${name} stays, because it has commits that ${base} lacks.`);
+    return problems;
 }
 
 async function land(numbers: string[]) {
@@ -269,8 +277,9 @@ async function land(numbers: string[]) {
             if (!await watchPullRequest(number)) throw new Error(`#${number} was not merged: a check failed. Fix it on ${pull.headRefName}, push, and run this again.`);
             gh('pr', 'merge', number, '--merge', '--match-head-commit', pull.headRefOid, '--subject', `${pull.title} (#${number})`, '--body', '');
         }
-        deleteBranch(pull.headRefName, pull.baseRefName);
-        console.log(`#${number} is merged into ${pull.baseRefName}. Its branch is deleted.`);
+        const problems = cleanUp(pull.headRefName, pull.baseRefName);
+        console.log(`#${number} is merged into ${pull.baseRefName}. ${problems.length ? `Not cleaned up:\n${problems.join('\n')}` : `Its branch is deleted and ${pull.baseRefName} is current.`}`);
+        if (problems.length) process.exitCode = 1;
     }
 }
 
