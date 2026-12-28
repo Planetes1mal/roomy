@@ -22,7 +22,7 @@ for (const change of [null, ['src/shared/sites.ts'], ['src/content/runtime/boot.
 }
 
 const browserTests = readdirSync(join(__dirname, 'e2e')).filter(name =>
-    name.endsWith('.js') && !['browser.js', 'performance.js'].includes(name));
+    name.endsWith('.js') && !['browser.js', 'performance.js', 'probe.js'].includes(name));
 assert.deepEqual(Object.values(suites).flat().map(name => name + '.js').sort(), browserTests.sort(),
     'each browser test must run in exactly one suite');
 const everyTest = Object.values(suites).flat().flatMap(name => name === 'sites' ? Object.keys(siteParts) : [name]).sort();
