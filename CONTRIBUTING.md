@@ -117,6 +117,8 @@ To run the browser tests that your changes need, use `node scripts/ci.ts local o
 
 To wait for the checks of a pull request, run `node scripts/ci.ts watch [number]` with the GitHub CLI signed in. It prints each finished job. At the first failure it stops and prints the failed check and its reason.
 
+To merge finished pull requests into `develop`, run `node scripts/ci.ts land <number> ...` in the order you want. For each one it waits for the checks, merges with a merge commit, deletes the branch here and on GitHub, and updates the local `develop`. It stops at a failed check or a conflict and says what to fix. It refuses to merge into `main`.
+
 Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, or `popup` after building. The [suite list](scripts/ci.ts) assigns each browser script to one group. The number comparison and `performance.js` remain local diagnostics.
 
 On `main`, CI skips duplicate extension checks only when it finds a successful pull request run for the same base commit, proposed revision, and resulting Git tree. If the build record has expired or the lookup fails, CI runs the selected checks. A release always runs all suites.
