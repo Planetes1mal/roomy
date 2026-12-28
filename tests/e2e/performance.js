@@ -10,9 +10,8 @@
     const temporary = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-performance-'));
     const samples = Number(process.argv[3] || 5);
     const output = path.resolve(process.argv[2] || path.join(temporary, 'results.json'));
-    const chrome = process.env.WG_CHROME || (process.platform === 'win32'
-        ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : 'google-chrome');
-    const profile = require('./browser.js').chromeProfile();
+    const { CHROME: chrome, chromeProfile } = require('./browser.js');
+    const profile = chromeProfile();
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 

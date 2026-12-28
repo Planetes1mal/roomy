@@ -4,11 +4,10 @@
     const assert = require('assert');
     const fs = require('fs');
     const path = require('path');
-    const { testFolder } = require('./browser.js');
+    const { CHROME: chrome, testFolder } = require('./browser.js');
     const { pathToFileURL } = require('url');
     const { spawnSync } = require('child_process');
     const repo = path.resolve(__dirname, '../..');
-    const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const temp = testFolder('chatgpt-reading');
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
