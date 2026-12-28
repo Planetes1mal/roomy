@@ -19,6 +19,7 @@ jobs:
     outputs:
       website: ${{ steps.plan.outputs.website }}
       suites: ${{ steps.plan.outputs.suites }}
+      jobs: ${{ steps.plan.outputs.jobs }}
       artifact: ${{ steps.plan.outputs.artifact }}
     steps:
       - uses: actions/checkout@v7
@@ -72,14 +73,15 @@ jobs:
       - run: npm run typecheck
       - run: node scripts/test.js --extension
 
-  smoke:
-    name: Load Roomy and use the Gemini composer on ${{ matrix.os }}
+  browser:
+    name: ${{ join(matrix.tests, ', ') }} on ${{ matrix.os }}
     needs: prepare
     if: needs.prepare.outputs.suites != '[]'
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
+        tests: ${{ fromJSON(needs.prepare.outputs.jobs) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -88,23 +90,4 @@ jobs:
       - uses: ./.github/actions/browser
         with:
           artifact: ${{ needs.prepare.outputs.artifact }}
-          suite: smoke
-
-  regression:
-    name: ${{ matrix.suite }} on ${{ matrix.os }}
-    needs: prepare
-    if: needs.prepare.outputs.suites != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-        suite: ${{ fromJSON(needs.prepare.outputs.suites) }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/browser
-        with:
-          artifact: ${{ needs.prepare.outputs.artifact }}
-          suite: ${{ matrix.suite }}
+          tests: ${{ join(matrix.tests, ' ') }}
