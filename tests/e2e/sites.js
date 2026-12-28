@@ -3,12 +3,11 @@
 
     const assert = require('assert');
     const fs = require('fs');
-    const os = require('os');
     const path = require('path');
-    const { withPages } = require('./browser.js');
+    const { testFolder, withPages } = require('./browser.js');
     const repo = path.resolve(__dirname, '../..');
     const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-sites-'));
+    const temp = testFolder('sites');
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const near = (actual, expected, label, tolerance = 0.6) => assert(Math.abs(actual - expected) <= tolerance,
@@ -715,5 +714,5 @@
         await checkBrokenSelectors(load);
     });
     for (const runMotion of motions) await runMotion();
-    console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')} (${temp}).`);
+    console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')}.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

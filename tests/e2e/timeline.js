@@ -3,18 +3,17 @@
 
     const assert = require('assert');
     const fs = require('fs');
-    const os = require('os');
     const path = require('path');
     const http = require('http');
     const { isDeepStrictEqual } = require('util');
     const { pathToFileURL } = require('url');
-    const { withChrome, contrastRatio } = require('./browser.js');
+    const { withChrome, testFolder, contrastRatio } = require('./browser.js');
     const { bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
     const registry = require('../../src/shared/sites.ts');
 
     const repo = path.resolve(__dirname, '../..');
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-timeline-'));
-    const screenshots = process.env.WG_SCREENSHOTS || path.join(temp, 'shots');
+    const temp = testFolder('timeline');
+    const screenshots = process.env.WG_SCREENSHOTS;
     const axePath = process.env.WG_AXE;
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const tag = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
@@ -824,7 +823,6 @@
 
     for (const result of results) console.log(`${result.ok ? 'pass' : 'FAIL'}  ${result.name}${result.ok ? '' : `\n      ${result.error}`}`);
     if (!axePath) console.log('skip  axe on the expanded Timeline: set WG_AXE to the path of axe.min.js, which this repository does not ship');
-    console.log(`Screenshots and data: ${temp}`);
     const failed = results.filter(result => !result.ok);
     if (failed.length) {
         console.error(`${failed.length} of ${results.length} Timeline checks failed`);
