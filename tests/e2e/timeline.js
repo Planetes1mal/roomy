@@ -816,8 +816,8 @@
             }
         });
     });
-    const parallel = Number(process.env.WG_SESSIONS) || Math.min(sessions.length, Math.ceil(os.availableParallelism() / 2));
-    await Promise.all(Array.from({ length: parallel }, async () => {
+    const SESSIONS_AT_ONCE = 2;
+    await Promise.all(Array.from({ length: SESSIONS_AT_ONCE }, async () => {
         while (sessions.length) await withChrome({ screenshots }, sessions.shift());
     }));
     server.close();
