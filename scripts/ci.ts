@@ -59,9 +59,8 @@ export const siteParts: Record<string, string[]> = {
     'sites-others': ['reference', 'claude', 'deepseek', 'notebooklm']
 };
 const SECONDS_ON_MACOS: Record<string, number> = {
-    'popup-sites': 43, timeline: 39, 'sites-google': 25, 'sites-grok': 19, 'sites-others': 18, 'message-width': 12, 'gemini-composer': 11,
-    'popup-language': 10, 'package-load': 9, 'reading-scroll': 8, takeover: 7, 'navigation-surfaces': 7, appearance: 7, 'chatgpt-reading': 5,
-    'runtime-lifecycle': 3
+    timeline: 44, 'popup-sites': 40, 'sites-google': 33, 'sites-others': 32, 'sites-grok': 24, 'popup-language': 9, takeover: 8, appearance: 7,
+    'message-width': 6, 'navigation-surfaces': 6, 'gemini-composer': 6, 'reading-scroll': 5, 'package-load': 4, 'runtime-lifecycle': 3, 'chatgpt-reading': 2
 };
 const SECONDS_PER_JOB = 45;
 const MACOS_JOBS_AT_ONCE = 5;
