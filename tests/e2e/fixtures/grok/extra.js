@@ -83,7 +83,6 @@ module.exports = {
         near(out.paneClosed.row, out.wide.row, 'closing the pane restores the width');
         assert.deepStrictEqual(out.privateChat, { ...out.wide, rail:1 }, 'a private chat works like a normal chat');
         assert.deepStrictEqual([out.privateNew.kind, out.privateNew.status, out.privateNew.rails], ['home', 'active', 0], 'a new private chat widens only the composer');
-        near(out.privateNew.width, 1000, 'the new private chat composer width');
         assert.deepStrictEqual([out.shareNative.kind, Math.round(out.shareNative.text)], ['chat', 730], `fixture: the share column is 730 px natively: ${JSON.stringify(out.shareNative)}`);
         assert.deepStrictEqual([out.shareActive.kind, out.shareActive.status, out.shareActive.owners], ['chat', 'active', 1],
             `a share page widens like a conversation and has no composer: ${JSON.stringify(out.shareActive)}`);

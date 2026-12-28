@@ -7,7 +7,6 @@ const utils = {
     hasCapability: require('../src/shared/sites.ts').hasCapability
 };
 const plain = value => JSON.parse(JSON.stringify(value));
-assert.ok(utils, 'settings utils are exposed');
 
 {
     const normalized = utils.normalizeStorage({

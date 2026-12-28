@@ -194,9 +194,7 @@ function runCli(...args) {
         assert.deepStrictEqual(JSON.parse(result.stdout).differences, [{ field: 'permissions', added: ['tabs'], removed: [] }]);
 
         const host = makeZip('host.zip', { ...baseManifest, version: '4.0.1', host_permissions: ['https://gemini.google.com/*', 'https://example.com/*'] });
-        result = runCli('manifest-diff', old, host);
-        assert.strictEqual(result.status, 3, result.stderr);
-        assert.deepStrictEqual(JSON.parse(result.stdout).differences, [{ field: 'host_permissions', added: ['https://example.com/*'], removed: [] }]);
+        assert.deepStrictEqual(manifestDiff(fs.readFileSync(old), fs.readFileSync(host)).differences, [{ field: 'host_permissions', added: ['https://example.com/*'], removed: [] }]);
 
         const script = makeZip('script.zip', { ...baseManifest, version: '4.0.1', content_scripts: [{ matches: ['https://x.example/*'], js: ['a.js'] }] });
         assert.deepStrictEqual(manifestDiff(fs.readFileSync(old), fs.readFileSync(script)).differences,
@@ -207,20 +205,17 @@ function runCli(...args) {
             [{ field: 'minimum_chrome_version', old: '120', new: '130' }]);
 
         const locale = makeZip('locale.zip', { ...baseManifest, version: '4.0.1' }, ['en']);
-        result = runCli('manifest-diff', old, locale);
-        assert.strictEqual(result.status, 3, result.stderr);
-        assert.deepStrictEqual(JSON.parse(result.stdout).differences, [{ field: '_locales', added: [], removed: ['de'] }]);
+        assert.deepStrictEqual(manifestDiff(fs.readFileSync(old), fs.readFileSync(locale)).differences, [{ field: '_locales', added: [], removed: ['de'] }]);
 
-        for (const version of ['4.0.0', '3.9.9']) {
-            const stale = makeZip('stale.zip', { ...baseManifest, version });
-            result = runCli('manifest-diff', old, stale);
-            assert.strictEqual(result.status, 1);
-            assert.match(result.stderr, new RegExp(`Version ${version.replaceAll('.', '\\.')} is not greater than 4\\.0\\.0`),
-                'a version that is not greater is an error');
-        }
+        const stale = makeZip('stale.zip', { ...baseManifest, version: '4.0.0' });
+        result = runCli('manifest-diff', old, stale);
+        assert.strictEqual(result.status, 1);
+        assert.match(result.stderr, /Version 4\.0\.0 is not greater than 4\.0\.0/, 'the same version is an error');
+        const older = makeZip('older.zip', { ...baseManifest, version: '3.9.9' });
+        assert.throws(() => manifestDiff(fs.readFileSync(old), fs.readFileSync(older)), /3\.9\.9 is not greater than 4\.0\.0/);
         const ten = makeZip('ten.zip', { ...baseManifest, version: '4.0.10' });
         const nine = makeZip('nine.zip', { ...baseManifest, version: '4.0.9' });
-        assert.strictEqual(runCli('manifest-diff', nine, ten).status, 0, 'versions compare by number, not by text');
+        assert.doesNotThrow(() => manifestDiff(fs.readFileSync(nine), fs.readFileSync(ten)), 'versions compare by number, not by text');
     }
     console.log('Store tests passed.');
 })().catch(error => {

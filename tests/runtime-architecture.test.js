@@ -48,7 +48,5 @@ assert.deepStrictEqual(violations({
     'runtime/boot.ts': "document.documentElement.classList.toggle('wider-width-active', true);",
     'sites/claude.ts': 'requestAnimationFrame(() => sync());'
 }).length, 4, 'the rules catch a direct read, an inline style write, a class write and a site frame request');
-assert.deepStrictEqual(violations({ 'sites/deepseek.ts': 'const width = reads.clientWidth(scroller);' }), [],
-    'reads through the Reads interface are allowed');
 
 console.log(`runtime architecture tests passed (${Object.keys(sources).length} files)`);

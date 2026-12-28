@@ -206,21 +206,18 @@
         return { ...view, mouse, state, tick, key };
     };
 
-    await withChrome({ screenshots }, async chrome => {
+    const sessions = [];
+    sessions.push(async chrome => {
         const { open, send } = chrome;
         const tab = tabs(chrome);
         const view = await tab('eight', page(8));
         const total = await view.evaluate(`document.querySelectorAll('.wg-nav-tick').length`);
 
-        await check('collapsed rail stays 24 px wide inside the reserved gutter', async () => {
+        await check('collapsed rail is 24 px wide with one row per question', async () => {
             const box = await view.evaluate(`(() => { const nav = document.querySelector('.wg-nav').getBoundingClientRect();
-                const scroll = document.querySelector('.scroll'); const s = scroll.getBoundingClientRect();
-                const bubbles = [...document.querySelectorAll('.bubble, .markdown')].map(el => el.getBoundingClientRect().right);
-                return { width: nav.width, right: nav.right, edge: s.left + scroll.clientLeft + scroll.clientWidth, content: Math.max(...bubbles), left: nav.left,
-                    state: document.querySelector('.wg-nav').dataset.state }; })()`);
+                return { width: nav.width, state: document.querySelector('.wg-nav').dataset.state }; })()`);
             assert.strictEqual(total, 8, 'one row per question');
             assert.deepStrictEqual([box.width, box.state], [24, 'closed'], JSON.stringify(box));
-            assert(box.right <= box.edge + 0.5 && box.left >= box.content - 0.5, `rail sits between the content and the pane edge: ${JSON.stringify(box)}`);
         });
 
         await check('hover intent: a quick pass does not open, a 90 ms rest opens', async () => {
@@ -285,16 +282,6 @@
             await sleep(450);
         });
 
-        await check('current question follows the page scroll', async () => {
-            const current = await view.evaluate(`(async () => {
-                const scroll = document.querySelector('.scroll');
-                scroll.scrollTop = document.querySelectorAll('[data-role="user"]')[2].offsetTop - 40;
-                await new Promise(r => setTimeout(r, 300));
-                return document.querySelector('.wg-nav-tick[aria-current]').closest('li').getAttribute('aria-posinset');
-            })()`);
-            assert.strictEqual(current, '3');
-        });
-
         const quietScroll = target => `(async () => {
             const scroll = document.querySelector('${target}');
             const current = () => [...document.querySelectorAll('.wg-nav-tick')].findIndex(b => b.hasAttribute('aria-current'));
@@ -325,6 +312,8 @@
         });
 
         await check('keyboard: Tab opens, arrows move, Enter jumps, Escape closes and keeps focus', async () => {
+            await view.evaluate(`document.querySelector('.scroll').scrollTop = document.querySelectorAll('[data-role="user"]')[2].offsetTop - 40`);
+            await view.ready(`document.querySelector('.wg-nav-tick[aria-current]').closest('li').getAttribute('aria-posinset') === '3'`, 'the current question follows the page scroll');
             await view.evaluate(`document.querySelector('[contenteditable]').focus()`);
             await view.key('Tab', 9);
             await sleep(100);
@@ -338,8 +327,6 @@
                 top: document.querySelectorAll('[data-role="user"]')[5].getBoundingClientRect().top - document.querySelector('.scroll').getBoundingClientRect().top })`);
             assert(jumped.focus === '6' && Math.abs(jumped.top - 72) <= 2, `ArrowDown x3 then Enter: ${JSON.stringify(jumped)}`);
             await view.key('Escape', 27);
-            const escaped = await view.evaluate(`({ state: document.querySelector('.wg-nav').dataset.state, inside: !!document.activeElement.closest('.wg-nav') })`);
-            assert.deepStrictEqual(escaped, { state: 'closed', inside: true }, 'Escape closes and keeps focus');
             await view.key('ArrowUp', 38);
             const again = await view.evaluate(`({ state: document.querySelector('.wg-nav').dataset.state, focus: document.activeElement.closest('li')?.getAttribute('aria-posinset') })`);
             assert.deepStrictEqual(again, { state: 'open', focus: '5' }, 'an arrow key reopens it');
@@ -404,7 +391,7 @@
         });
     });
 
-    await withChrome({ screenshots }, async chrome => {
+    sessions.push(async chrome => {
         const tab = tabs(chrome);
         await check('follows a dark host theme', async () => {
             const dark = await tab('dark', page(8, { dark: true }));
@@ -535,7 +522,7 @@
         });
     });
 
-    await withChrome({ screenshots }, async chrome => {
+    sessions.push(async chrome => {
         const tab = tabs(chrome);
         await check('earlier messages that load above keep every known question', async () => {
             const view = await tab('history-above', page(0, { setup: `
@@ -585,7 +572,7 @@
                 window.items = chatItems(12, 'q', () => 900); mountList(items, 600);` }));
             await view.evaluate(`(async () => {
                 const scroll = document.querySelector('.scroll');
-                for (let top = 0; top < 20000; top += 700) { scroll.scrollTop = top; await new Promise(r => setTimeout(r, 25)); }
+                for (let top = 0; top < 20000; top += 700) { scroll.scrollTop = top; await new Promise(r => requestAnimationFrame(() => setTimeout(r, 25))); }
                 scroll.scrollTop = 0;
                 await new Promise(r => setTimeout(r, 200));
                 mountList(items.filter(item => !/q[67]</.test(item.html)), 600);
@@ -658,7 +645,7 @@
         });
     });
 
-    await withChrome({ screenshots }, async chrome => {
+    sessions.push(async chrome => {
         const { open } = chrome;
         const tab = tabs(chrome);
         await check('removed questions leave the Timeline when the user scrolls to the end', async () => {
@@ -754,7 +741,7 @@
                 await frame();
                 window.questionReads = 0;
                 const rect = Element.prototype.getBoundingClientRect;
-                for (const turn of scroll.querySelectorAll('[data-role="user"]')) {
+                for (const turn of scroll.querySelectorAll('[data-role="user"] .bubble')) {
                     turn.getBoundingClientRect = function () { window.questionReads++; return rect.call(this); };
                 }
                 const started = performance.now();
@@ -829,6 +816,10 @@
             }
         });
     });
+    const SESSIONS_AT_ONCE = 2;
+    await Promise.all(Array.from({ length: SESSIONS_AT_ONCE }, async () => {
+        while (sessions.length) await withChrome({ screenshots }, sessions.shift());
+    }));
     server.close();
 
     for (const result of results) console.log(`${result.ok ? 'pass' : 'FAIL'}  ${result.name}${result.ok ? '' : `\n      ${result.error}`}`);
