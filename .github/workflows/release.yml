@@ -16,8 +16,10 @@ jobs:
       contents: read
 
   package:
-    needs: tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.package.outputs.version }}
       prerelease: ${{ steps.package.outputs.prerelease }}
@@ -33,11 +35,17 @@ jobs:
       - name: Install build tools
         run: npm ci
 
-      - name: Download the tested extension
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ needs.tests.outputs.artifact }}
-          path: dist/
+      - name: Download the extension build that the tests use
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifact="dist-full-$(git rev-parse 'HEAD^{tree}')"
+          for attempt in $(seq 60); do
+            if gh run download "$GITHUB_RUN_ID" --name "$artifact" --dir dist 2>/dev/null; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::The tests did not upload $artifact within five minutes."
+          exit 1
 
       - name: Validate release and build extension ZIP
         id: package
@@ -102,7 +110,7 @@ jobs:
           ) >> $env:GITHUB_STEP_SUMMARY
 
   release:
-    needs: [package, verify]
+    needs: [tests, package, verify]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
