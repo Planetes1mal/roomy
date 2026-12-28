@@ -13,6 +13,11 @@ const RETRY = /Execution context was destroyed|Cannot find context|Inspected tar
 const VIRTUAL_STEP_MS = 1000;
 const MOST_MS_PER_CHROME = 15000;
 
+const CHROME = process.env.WG_CHROME || {
+    win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe',
+    darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+}[process.platform] || 'google-chrome';
+
 class CommandTimeout extends Error {}
 
 function testFolder(name) {
@@ -35,7 +40,7 @@ function chromeProfile() {
 
 function launchChrome(args) {
     const profile = chromeProfile();
-    const child = spawn(process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
+    const child = spawn(CHROME, [
         '--headless=new', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging',
         `--user-data-dir=${profile.folder}`, '--no-first-run', '--no-default-browser-check', '--disable-sync',
         '--disable-background-networking', '--disable-component-update', ...args, ...(args.some(arg => arg.startsWith('-AppleLanguages')) ? [] : ['about:blank'])
@@ -306,4 +311,4 @@ function contrastRatio(foreground, background) {
     return (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
 }
 
-module.exports = { withChrome, withPages, onlyOption, runSections, testFolder, chromeProfile, contrastRatio };
+module.exports = { CHROME, withChrome, withPages, onlyOption, runSections, testFolder, chromeProfile, contrastRatio };

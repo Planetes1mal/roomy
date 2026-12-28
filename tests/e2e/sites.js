@@ -4,9 +4,8 @@
     const assert = require('assert');
     const fs = require('fs');
     const path = require('path');
-    const { testFolder, withPages } = require('./browser.js');
+    const { CHROME: chrome, testFolder, withPages } = require('./browser.js');
     const repo = path.resolve(__dirname, '../..');
-    const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
     const temp = testFolder('sites');
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
