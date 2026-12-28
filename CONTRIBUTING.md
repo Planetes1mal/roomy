@@ -80,6 +80,8 @@ WG_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node te
 | `node tests/e2e/package-load.js <extension folder>` | The popup, the settings page, and the settings report in a built or extracted extension |
 | `node tests/e2e/performance.js [<results file>] [<runs>]` | Measures generated Gemini conversations. Use it when you investigate performance. |
 
+To run one check of `timeline.js` or `popup-sites.js`, add `--only` and a part of its name, for example `node tests/e2e/timeline.js --only "long answer"`. Each check there must pass on its own.
+
 A browser test deletes its temporary files when it passes. When it fails, it keeps them and prints the folder. Pass a folder to save popup and settings screenshots. CI omits the folder and still checks layout, focus, text, and the first paint.
 
 ### What CI runs
@@ -105,6 +107,8 @@ Mixed changes combine the required checks. [Checks](.github/workflows/checks.yml
 The browser jobs test that one build. Each script logs its name and duration.
 
 To run the browser tests that your changes need, use `node scripts/ci.ts local origin/develop`. It builds `dist/`, includes uncommitted files, runs at most three tests at a time, and prints the output of failed tests only. Leave out the base to run every test. Start one local run at a time: several runs together slow each other down and can time out.
+
+To wait for the checks of a pull request, run `node scripts/ci.ts watch [number]` with the GitHub CLI signed in. It prints each finished job. At the first failure it stops and prints the failed check and its reason.
 
 Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, or `popup` after building. The [suite list](scripts/ci.ts) assigns each browser script to one group. The number comparison and `performance.js` remain local diagnostics.
 
