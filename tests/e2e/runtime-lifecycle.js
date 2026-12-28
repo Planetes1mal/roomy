@@ -1,8 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { withPages } = require('./browser.js');
+const { testFolder, withPages } = require('./browser.js');
 
 const repo = path.resolve(__dirname, '../..');
 const { bundleScript } = require('../../scripts/build.ts');
@@ -137,7 +136,7 @@ async function run(load, temp, name, timing, enabled, storedFirst) {
     return out;
 }
 
-module.exports = async function lifecycle(temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-lifecycle-'))) {
+module.exports = async function lifecycle(temp = testFolder('lifecycle')) {
     await withPages({}, async load => {
         for (const storedFirst of [true, false]) {
             const name = storedFirst ? 'stored-first' : 'mounted-first';

@@ -3,10 +3,10 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
 
     const assert = require('assert');
     const fs = require('fs');
-    const os = require('os');
     const path = require('path');
+    const { testFolder } = require('./browser.js');
     const repo = path.resolve(__dirname, '../..');
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-navigation-surfaces-'));
+    const temp = testFolder('navigation-surfaces');
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const { bundleScriptWith, bundleStyle } = require('../../scripts/build.ts');
     const runtime = file => JSON.stringify(path.join(repo, 'src/content/runtime', file).split(path.sep).join('/'));
@@ -915,5 +915,5 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         assert(r.railLeft >= r.columnRight - 0.5 && r.railRight <= r.clientRight + 0.5,
             `the reserved width leaves room for the Timeline (${pass} scrollbar): ${JSON.stringify(r)}`);
     }
-    console.log(`Passed navigation and surface regression (${temp}).`);
+    console.log('Passed navigation and surface regression.');
 }).catch(error => { console.error(error); process.exitCode = 1; });

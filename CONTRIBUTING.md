@@ -67,7 +67,7 @@ WG_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node te
 | `node tests/e2e/chatgpt-reading.js` | ChatGPT text size and spacing |
 | `node tests/e2e/reading-scroll.js` | New text at a larger size does not move the reading position. |
 | `node tests/e2e/navigation-surfaces.js` | The Timeline and the surfaces on Gemini and ChatGPT pages |
-| `node tests/e2e/timeline.js` | Timeline behavior, with screenshots |
+| `node tests/e2e/timeline.js` | Timeline behavior. Set `WG_SCREENSHOTS` to a folder to save screenshots. |
 | `node tests/e2e/popup-sites.js dist [folder]` | The popup and the settings page on each site |
 | `node tests/e2e/popup-language.js dist [folder]` | Language choice and the match with the browser language |
 | `node tests/e2e/appearance.js dist [folder]` | The appearance choice before the first paint |
@@ -76,7 +76,7 @@ WG_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node te
 | `node tests/e2e/package-load.js <extension folder>` | The popup, the settings page, and the settings report in a built or extracted extension |
 | `node tests/e2e/performance.js [<results file>] [<runs>]` | Measures generated Gemini conversations. Use it when you investigate performance. |
 
-Pass a folder to save popup and settings screenshots. CI omits the folder and still checks layout, focus, text, and the first paint.
+A browser test deletes its temporary files when it passes. When it fails, it keeps them and prints the folder. Pass a folder to save popup and settings screenshots. CI omits the folder and still checks layout, focus, text, and the first paint.
 
 ### What CI runs
 

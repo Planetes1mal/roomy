@@ -159,12 +159,12 @@
             fs.writeFileSync(output, JSON.stringify(results, null, 2));
             console.log(`Saved ${results.rows.length} measured pages to ${output}`);
             console.log(`Caption probe: ${JSON.stringify(results.captionProbe)}`);
-            console.log(`Synthetic fixtures: ${temporary}`);
         } finally {
             await send('Browser.close').catch(() => child.kill());
             await closed;
             if (path.dirname(path.resolve(profile)) !== path.resolve(temporary)) throw new Error('Unexpected profile path');
             fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+            if (process.argv[2]) fs.rmSync(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
         }
     })().catch(error => { console.error(error.stack); process.exitCode = 1; });
 })();
