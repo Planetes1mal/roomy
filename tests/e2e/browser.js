@@ -11,6 +11,7 @@ const { pathToFileURL } = require('node:url');
 const RETRY = /Execution context was destroyed|Cannot find context|Inspected target navigated/;
 
 const VIRTUAL_STEP_MS = 1000;
+const MOST_MS_PER_CHROME = 15000;
 
 class CommandTimeout extends Error {}
 
@@ -23,13 +24,22 @@ function testFolder(name) {
     return folder;
 }
 
+function chromeProfile() {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-'));
+    return {
+        folder,
+        env: { ...process.env, MAC_CHROMIUM_TMPDIR: folder },
+        remove: () => fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 })
+    };
+}
+
 function launchChrome(args) {
-    const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-chrome-'));
+    const profile = chromeProfile();
     const child = spawn(process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
         '--headless=new', '--remote-debugging-pipe', '--enable-unsafe-extension-debugging',
-        `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-sync',
-        '--disable-background-networking', ...args, ...(args.some(arg => arg.startsWith('-AppleLanguages')) ? [] : ['about:blank'])
-    ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
+        `--user-data-dir=${profile.folder}`, '--no-first-run', '--no-default-browser-check', '--disable-sync',
+        '--disable-background-networking', '--disable-component-update', ...args, ...(args.some(arg => arg.startsWith('-AppleLanguages')) ? [] : ['about:blank'])
+    ], { env: profile.env, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
     const started = Date.now();
     const pending = new Map();
     const events = new EventEmitter();
@@ -90,7 +100,7 @@ function launchChrome(args) {
             await closed;
         } finally {
             clearTimeout(deadline);
-            fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+            profile.remove();
         }
     }
     async function nextEvent(method, sessionId) {
@@ -102,9 +112,19 @@ function launchChrome(args) {
 }
 
 async function withPages({ args = [] }, run) {
-    const browser = launchChrome(['--disable-extensions', ...args]);
-    const { send, nextEvent } = browser;
+    let browser;
+    let launched;
+    function launch() {
+        browser = launchChrome(['--disable-extensions', ...args]);
+        launched = Date.now();
+    }
+    launch();
     async function load(file, { width, height, budget, report }) {
+        if (Date.now() - launched > MOST_MS_PER_CHROME) {
+            await browser.close();
+            launch();
+        }
+        const { send, nextEvent } = browser;
         const { browserContextId } = await send('Target.createBrowserContext', {}, undefined, 90000);
         const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId, newWindow: true, width, height });
         const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -256,4 +276,4 @@ function contrastRatio(foreground, background) {
     return (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
 }
 
-module.exports = { withChrome, withPages, testFolder, contrastRatio };
+module.exports = { withChrome, withPages, testFolder, chromeProfile, contrastRatio };

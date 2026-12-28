@@ -12,7 +12,7 @@
     const output = path.resolve(process.argv[2] || path.join(temporary, 'results.json'));
     const chrome = process.env.WG_CHROME || (process.platform === 'win32'
         ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : 'google-chrome');
-    const profile = path.join(temporary, 'profile');
+    const profile = require('./browser.js').chromeProfile();
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const read = name => fs.readFileSync(path.join(root, name), 'utf8');
 
@@ -69,9 +69,9 @@
     }
 
     const child = spawn(chrome, ['--headless=new', '--remote-debugging-pipe', '--disable-extensions',
-        '--disable-background-networking', '--no-first-run', '--no-default-browser-check',
-        '--window-size=1600,1000', `--user-data-dir=${profile}`, 'about:blank'],
-    { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
+        '--disable-background-networking', '--disable-component-update', '--no-first-run', '--no-default-browser-check',
+        '--window-size=1600,1000', `--user-data-dir=${profile.folder}`, 'about:blank'],
+    { env: profile.env, stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'], windowsHide: true });
     const closed = new Promise(resolve => child.once('close', resolve));
     const pending = new Map();
     let buffer = '';
@@ -162,8 +162,7 @@
         } finally {
             await send('Browser.close').catch(() => child.kill());
             await closed;
-            if (path.dirname(path.resolve(profile)) !== path.resolve(temporary)) throw new Error('Unexpected profile path');
-            fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+            profile.remove();
             if (process.argv[2]) fs.rmSync(temporary, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
         }
     })().catch(error => { console.error(error.stack); process.exitCode = 1; });
