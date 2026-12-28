@@ -7,7 +7,7 @@
     const http = require('http');
     const { isDeepStrictEqual } = require('util');
     const { pathToFileURL } = require('url');
-    const { withChrome, testFolder, contrastRatio } = require('./browser.js');
+    const { withChrome, onlyOption, testFolder, contrastRatio } = require('./browser.js');
     const { bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
     const registry = require('../../src/shared/sites.ts');
 
@@ -162,8 +162,10 @@
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
 
+    const only = onlyOption();
     const results = [];
     async function check(name, run) {
+        if (only && !name.toLowerCase().includes(only)) return;
         try {
             await run();
             results.push({ name, ok: true });
@@ -211,6 +213,12 @@
         const tab = tabs(chrome);
         const view = await tab('eight', page(8));
         const total = await view.evaluate(`document.querySelectorAll('.wg-nav-tick').length`);
+        await view.evaluate(`(() => {
+            const nav = document.querySelector('.wg-nav');
+            window.at = {};
+            for (const type of ['pointerenter', 'pointerleave']) nav.addEventListener(type, () => { at[type] = performance.now(); });
+            new MutationObserver(() => { at[nav.dataset.state] = performance.now(); }).observe(nav, { attributes: true, attributeFilter: ['data-state'] });
+        })()`);
 
         await check('collapsed rail is 24 px wide with one row per question', async () => {
             const box = await view.evaluate(`(() => { const nav = document.querySelector('.wg-nav').getBoundingClientRect();
@@ -220,12 +228,6 @@
         });
 
         await check('hover intent: a quick pass does not open, a 90 ms rest opens', async () => {
-            await view.evaluate(`(() => {
-                const nav = document.querySelector('.wg-nav');
-                window.at = {};
-                for (const type of ['pointerenter', 'pointerleave']) nav.addEventListener(type, () => { at[type] = performance.now(); });
-                new MutationObserver(() => { at[nav.dataset.state] = performance.now(); }).observe(nav, { attributes: true, attributeFilter: ['data-state'] });
-            })()`);
             const passed = await view.evaluate(`(async () => {
                 const nav = document.querySelector('.wg-nav');
                 nav.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
@@ -256,6 +258,8 @@
 
         await check('moving from the rail into the panel keeps it open; leaving closes after a delay', async () => {
             const point = await view.tick(4);
+            await view.mouse('mouseMoved', point.x, point.y);
+            await view.ready(`document.querySelector('.wg-nav').dataset.state === 'open'`, 'a resting pointer opens the panel');
             for (let x = point.x; x >= point.x - 220; x -= 20) await view.mouse('mouseMoved', x, point.y + (x % 40 ? 6 : -6));
             await sleep(400);
             assert.strictEqual(await view.state(), 'open', 'still open over the panel');
@@ -816,11 +820,13 @@
         });
     });
     const SESSIONS_AT_ONCE = 2;
+    if (only) sessions.splice(0, sessions.length, ...sessions.filter(session => String(session).toLowerCase().includes(only)));
     await Promise.all(Array.from({ length: SESSIONS_AT_ONCE }, async () => {
         while (sessions.length) await withChrome({ screenshots }, sessions.shift());
     }));
     server.close();
 
+    assert(results.length, `No check contains "${only}"`);
     for (const result of results) console.log(`${result.ok ? 'pass' : 'FAIL'}  ${result.name}${result.ok ? '' : `\n      ${result.error}`}`);
     if (!axePath) console.log('skip  axe on the expanded Timeline: set WG_AXE to the path of axe.min.js, which this repository does not ship');
     const failed = results.filter(result => !result.ok);
