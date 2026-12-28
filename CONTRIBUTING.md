@@ -106,7 +106,7 @@ Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, 
 
 On `main`, CI skips duplicate extension checks only when it finds a successful pull request run for the same base commit, proposed revision, and resulting Git tree. If the build record has expired or the lookup fails, CI runs the selected checks. A release always runs all suites.
 
-Changes to the website, its documents, or extension sources also build the website. Only `main` can deploy. Before publishing, the [Website workflow](.github/workflows/pages.yml) checks whether a newer commit changed the website inputs.
+Changes to the website, its documents, or extension sources also build the website. On a pull request, this build runs beside the tests. Only `main` can deploy. Before publishing, the [Website workflow](.github/workflows/pages.yml) checks whether a newer commit changed the website inputs.
 
 ## Open a pull request
 
