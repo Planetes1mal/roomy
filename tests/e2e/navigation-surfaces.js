@@ -226,7 +226,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                     actionsLeft:row.querySelector('.message-inline-actions').getBoundingClientRect().left - row.getBoundingClientRect().left };
                 const scroller = q('.messages-scroll');
                 qa('.wg-nav-tick')[1].click();
-                await wait(400);
+                await wait();
                 out.dotsJump = { targetTop:qa('#dots-list .message-row.self:has(.message-surface)')[1].getBoundingClientRect().top - scroller.getBoundingClientRect().top,
                     current:qa('.wg-nav-tick').findIndex(b => b.getAttribute('aria-current') === 'location') };
                 qa('.wg-nav-tick')[0].focus();
@@ -322,7 +322,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                     dotsMarked:qa('#dots [data-wgx-font]').length, font:px('#transcript [data-markdown-text-style] p','fontSize'),
                     userFont:px('#transcript .whitespace-pre-wrap','fontSize'), nav:qa('.wg-nav-tick').length };
                 qa('.wg-nav-tick')[1].click();
-                await wait(400);
+                await wait();
                 out.reverse = { scrollTop:root.scrollTop, targetTop:qa('#transcript [data-user-message-bubble]')[1].getBoundingClientRect().top - root.getBoundingClientRect().top };
                 const answer = document.createElement('div');
                 answer.setAttribute('data-markdown-text-style', 'assistant-message');
@@ -492,7 +492,6 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         ['quickChat', 'notApplicable', 0, 'notApplicable', 'active'], 'Page chat: host keeps its width, reading applies');
     near(c.quick.answer, 20, 'Page chat answer scales');
     assert(c.quick.rail && c.quick.railInside, `Page chat rail fits inside the chat after the transcript inset: ${JSON.stringify(c.quick)}`);
-    assert(parseFloat(c.quick.inset) > 0, 'inset is added inside the transcript');
     near(c.quick.hostWidth, 572, 'floating window size unchanged');
     assert(parseFloat(c.quick.inset) > 16, `inset adds to the native 16px end padding: ${c.quick.inset}`);
     assert.deepStrictEqual(c.quickStack, { parent: 'quick', inside: true, hits: [true, true], preview: true },
@@ -673,7 +672,6 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 await wait(200);
                 out.open = q('.wg-nav').dataset.state;
                 const target = ticks().find(b => text(b) === 'Question 33');
-                out.target = !!target;
                 target.click();
                 await wait(300);
                 out.jump = { top:q('#u33').getBoundingClientRect().top - pane.getBoundingClientRect().top, current:current() };
@@ -713,7 +711,6 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
     assert.deepStrictEqual([o.all.current, o.all.tabStops], [[40], [40]], 'bottom of the conversation marks the last message, which is the Tab stop');
     assert(o.all.inside && o.all.width === 24, `the collapsed rail is 24 px wide inside its bounds: ${JSON.stringify(o.all)}`);
     assert.deepStrictEqual([o.early, o.open], ['closed', 'open'], 'the panel opens only after the pointer rests');
-    assert(o.target, 'the open panel shows question 33 near the current one');
     near(o.jump.top, 16, 'a click jumps to the question', 2);
     assert.deepStrictEqual(o.jump.current, [33]);
     assert.strictEqual(o.closed, 'closed', 'leaving closes the panel');

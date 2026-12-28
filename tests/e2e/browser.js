@@ -149,7 +149,7 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
             let scheme = 'light';
             async function evaluate(expression, userGesture = false) {
-                const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture }, sessionId);
+                const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture }, sessionId, 30000);
                 if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
                 return result.result.value;
             }

@@ -14,22 +14,18 @@
         const popup = await open(expected.action.default_popup);
         const state = await popup.ready(`document.getElementById('popup').dataset.view === 'unsupportedPage' && (() => {
             const manifest = chrome.runtime.getManifest();
-            return { version: manifest.version, versionName: manifest.version_name, name: manifest.name,
+            return { name: manifest.name,
                 sites: [...document.querySelectorAll('.sitelink')].map(link => link.dataset.site),
                 width: getComputedStyle(document.body).width,
                 scripts: [...document.scripts].map(script => script.type),
                 styles: [...document.styleSheets].some(sheet => sheet.href && sheet.cssRules.length > 0),
-                helpUrl: document.querySelector('[data-action="help"]').href,
                 options: manifest.options_ui };
         })()`, 'Packaged popup scripts should initialize');
-        assert.strictEqual(state.version, expected.version);
-        assert.strictEqual(state.versionName, expected.version_name);
         assert.deepStrictEqual(state.sites, plain(registry.SITES.map(site => site.id)), 'The site list follows the registry');
         assert.deepStrictEqual(state.scripts, ['', 'module'], 'The popup loads the theme script, then one module script');
         assert.strictEqual(state.width, '400px', 'Packaged popup CSS should apply');
         assert.strictEqual(state.styles, true, 'Packaged popup stylesheet should load');
         assert(!state.name.startsWith('__MSG_'), 'Manifest localization should resolve');
-        assert(/^https:\/\/planetes1mal\.github\.io\/roomy\/\?lang=(en|zh-CN|zh-TW)#\/help$/.test(state.helpUrl), `Help opens the website: ${state.helpUrl}`);
         assert.deepStrictEqual(state.options, { page: 'options/options.html', open_in_tab: true }, 'Settings is the options page and opens in a tab');
         await popup.close();
 

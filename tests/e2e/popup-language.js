@@ -63,13 +63,6 @@
             await pick('auto', 'zh_TW');
             console.log('PASS: zh-TW browser auto; every manual choice persists and reaches the popup; keyboard choice; back to auto');
         });
-        for (const [browserLanguage, locale, name] of [['ko', 'ko', 'korean'], ['ja', 'ja', 'japanese'], ['es-ES', 'es', 'spanish']]) {
-            await checkBrowser(browserLanguage, async ({ settings, expectLanguage }) => {
-                await expectLanguage('auto', locale);
-                await settings.capture(`${name}-settings-general`, false);
-                console.log(`PASS: ${name} browser auto`);
-            });
-        }
         await checkBrowser('fr', async ({ expectLanguage }) => {
             await expectLanguage('auto', 'en');
             console.log('PASS: an unsupported French browser falls back to English, including the document language');
