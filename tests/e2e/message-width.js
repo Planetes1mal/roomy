@@ -3,10 +3,10 @@ require('./browser.js').withPages({}, async function (load) {
 
     const assert = require('assert');
     const fs = require('fs');
-    const os = require('os');
     const path = require('path');
+    const { testFolder } = require('./browser.js');
     const repo = path.resolve(__dirname, '../..');
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-message-width-'));
+    const temp = testFolder('message-width');
     const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const loadGemini = settings => script(`
@@ -382,7 +382,6 @@ require('./browser.js').withPages({}, async function (load) {
     fs.writeFileSync(file, html);
     const report = await measure();
     fs.writeFileSync(path.join(temp, 'results.json'), JSON.stringify(report, null, 4));
-    console.log(`Synthetic fixture and measurements: ${temp}`);
     const failures = [];
     const check = (row, key, expected) => {
         if (Math.abs(row[key] - expected) > 1) {

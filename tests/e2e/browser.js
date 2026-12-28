@@ -14,6 +14,15 @@ const VIRTUAL_STEP_MS = 1000;
 
 class CommandTimeout extends Error {}
 
+function testFolder(name) {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), `wg-${name}-`));
+    process.once('exit', code => {
+        if (code) console.error(`The files of the failed test are in ${folder}`);
+        else fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    });
+    return folder;
+}
+
 function launchChrome(args) {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-chrome-'));
     const child = spawn(process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', [
@@ -247,4 +256,4 @@ function contrastRatio(foreground, background) {
     return (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
 }
 
-module.exports = { withChrome, withPages, contrastRatio };
+module.exports = { withChrome, withPages, testFolder, contrastRatio };

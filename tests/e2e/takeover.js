@@ -1,8 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { withPages } = require('./browser.js');
+const { testFolder, withPages } = require('./browser.js');
 
 const repo = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(repo, file), 'utf8');
@@ -311,7 +310,7 @@ async function legacy(load, temp) {
     assert.deepEqual(gemini.applied, ['1000px', true, true], 'Gemini: the runtime takes over the layout');
 }
 
-module.exports = async function takeover(temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-takeover-'))) {
+module.exports = async function takeover(temp = testFolder('takeover')) {
     await withPages({}, async load => {
         await gemini(load, temp);
         await chatgpt(load, temp);
