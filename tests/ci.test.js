@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { existsSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
-const { browserJobs, failureLines, localTests, plan, siteParts, suites, watchState } = require('../scripts/ci.ts');
+const { browserJobs, failureLines, landingProblem, localTests, plan, siteParts, suites, watchState } = require('../scripts/ci.ts');
 const { SITES } = require('../src/shared/sites.ts');
 
 const notes = ['CHANGELOG.md', 'docs/i18n/CHANGELOG.zh-CN.md', 'docs/i18n/CHANGELOG.zh-TW.md'];
@@ -56,4 +56,10 @@ assert.equal(watchState([ended('success')], [running]), 'waiting', 'later jobs m
 assert.equal(watchState([ended('success'), ended('skipped')], [ended('success')]), 'passed');
 for (const conclusion of ['failure', 'cancelled', 'timed_out']) assert.equal(watchState([ended(conclusion), running], [running]), 'failed', conclusion);
 assert.equal(watchState([], [ended('startup_failure')]), 'failed', 'a workflow that never started a job fails');
+const open = { state: 'OPEN', mergeable: 'MERGEABLE', baseRefName: 'develop' };
+assert.equal(landingProblem(open), null);
+assert.equal(landingProblem({ ...open, state: 'MERGED', mergeable: 'UNKNOWN' }), null, 'a merged pull request still gets its branch deleted');
+assert.match(landingProblem({ ...open, mergeable: 'CONFLICTING' }), /conflicts with develop/);
+assert.match(landingProblem({ ...open, baseRefName: 'main' }), /only a release/, 'the command never merges into main');
+assert.match(landingProblem({ ...open, state: 'CLOSED' }), /closed/);
 console.log('CI routing and browser coverage passed');

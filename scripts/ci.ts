@@ -196,7 +196,7 @@ export function watchState(checks: Result[], runs: Result[]): 'failed' | 'passed
     return runs.length > 0 && [...checks, ...runs].every(({ status }) => status === 'completed') ? 'passed' : 'waiting';
 }
 
-async function watchPullRequest(argument: string | undefined) {
+async function watchPullRequest(argument: string | undefined): Promise<boolean> {
     const number = argument ?? gh('pr', 'view', '--json', 'number', '--jq', '.number');
     const repo = gh('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner');
     const token = gh('auth', 'token');
@@ -213,13 +213,64 @@ async function watchPullRequest(argument: string | undefined) {
             console.log(`${((Date.now() - started) / 1000).toFixed(0)} s, ${reported.size}/${checks.length} ${check.conclusion} ${check.name}`);
             if (!failed(check)) continue;
             console.log(failureLines(await (await get(`actions/jobs/${check.id}/logs`)).text()).join('\n'));
-            process.exitCode = 1;
-            return;
+            return false;
         }
         const state = watchState(checks, runs);
-        if (state === 'failed') process.exitCode = 1;
-        if (state !== 'waiting') return console.log(`The checks ${state}.`);
+        if (state !== 'waiting') {
+            console.log(`The checks ${state}.`);
+            return state === 'passed';
+        }
         await new Promise(resolve => setTimeout(resolve, 4000));
+    }
+}
+
+type Pull = { title: string; state: string; mergeable: string; headRefName: string; headRefOid: string; baseRefName: string };
+
+export function landingProblem({ state, mergeable, baseRefName }: Pull): string | null {
+    if (state === 'CLOSED') return 'it is closed';
+    if (baseRefName === 'main') return 'it goes to main, and only a release does that';
+    if (state === 'OPEN' && mergeable === 'CONFLICTING') return `it conflicts with ${baseRefName}. Merge origin/${baseRefName} into its branch, resolve the conflict, push, and run this again`;
+    return null;
+}
+
+function git(...args: string[]) {
+    const { status, stdout, stderr } = spawnSync('git', args, { encoding: 'utf8' });
+    return { ok: status === 0, text: (stdout + stderr).trim() };
+}
+
+async function viewPull(number: string): Promise<Pull> {
+    for (let attempt = 0; ; attempt++) {
+        const pull = JSON.parse(gh('pr', 'view', number, '--json', 'title,state,mergeable,headRefName,headRefOid,baseRefName')) as Pull;
+        if (pull.state !== 'OPEN' || pull.mergeable !== 'UNKNOWN' || attempt === 10) return pull;
+        await new Promise(resolve => setTimeout(resolve, 3000));
+    }
+}
+
+function deleteBranch(name: string, base: string) {
+    if (git('ls-remote', '--exit-code', '--heads', 'origin', name).ok) git('push', '--quiet', 'origin', '--delete', name);
+    git('fetch', '--quiet', '--prune', 'origin');
+    if (git('branch', '--show-current').text === name) git('switch', '--quiet', base);
+    if (git('branch', '--show-current').text === base) git('merge', '--quiet', '--ff-only', `origin/${base}`);
+    else git('fetch', '--quiet', 'origin', `${base}:${base}`);
+    if (!git('rev-parse', '--verify', '--quiet', `refs/heads/${name}`).ok) return;
+    if (!git('merge-base', '--is-ancestor', name, `origin/${base}`).ok) return console.log(`Kept the local branch ${name}: it has commits that ${base} lacks.`);
+    const { ok, text } = git('branch', '-D', name);
+    if (!ok) console.log(text);
+}
+
+async function land(numbers: string[]) {
+    if (!numbers.length) throw new Error('Name the pull requests to merge, in order.');
+    for (const number of numbers) {
+        const pull = await viewPull(number);
+        const problem = landingProblem(pull);
+        if (problem) throw new Error(`#${number} was not merged: ${problem}.`);
+        if (pull.state === 'OPEN') {
+            console.log(`#${number} ${pull.title}`);
+            if (!await watchPullRequest(number)) throw new Error(`#${number} was not merged: a check failed. Fix it on ${pull.headRefName}, push, and run this again.`);
+            gh('pr', 'merge', number, '--merge', '--match-head-commit', pull.headRefOid, '--subject', `${pull.title} (#${number})`, '--body', '');
+        }
+        deleteBranch(pull.headRefName, pull.baseRefName);
+        console.log(`#${number} is merged into ${pull.baseRefName}. Its branch is deleted.`);
     }
 }
 
@@ -227,8 +278,9 @@ if (import.meta.main) {
     const command = process.argv[2];
     if (command === 'plan') prepare(process.argv[3] ?? '');
     else if (command === 'local') runLocal(process.argv[3]).catch(error => { console.error(error); process.exitCode = 1; });
-    else if (command === 'watch') watchPullRequest(process.argv[3]).catch(error => { console.error(error); process.exitCode = 1; });
+    else if (command === 'watch') watchPullRequest(process.argv[3]).then(passed => { if (!passed) process.exitCode = 1; }).catch(error => { console.error(error); process.exitCode = 1; });
+    else if (command === 'land') land(process.argv.slice(3)).catch(error => { console.error(error.message); process.exitCode = 1; });
     else if (command === 'run') runTests(process.argv.slice(3));
     else if (command && Object.hasOwn(suites, command)) runTests(suites[command as keyof typeof suites]);
-    else throw new Error('Expected plan [base], local [base], watch [pull request], run <test> ..., smoke, layout, sites or popup');
+    else throw new Error('Expected plan [base], local [base], watch [pull request], land <pull request> ..., run <test> ..., smoke, layout, sites or popup');
 }
