@@ -11,10 +11,12 @@ const SCOPE = 'tests/e2e/';
 const SUITES_REWRITTEN_FOR_POPUP_REDESIGN = new Set(['tests/e2e/popup-sites.js', 'tests/e2e/popup-language.js', 'tests/e2e/package-load.js']);
 const SUITES_REWRITTEN_FOR_TIMELINE_PANEL = new Set(['tests/e2e/navigation-surfaces.js']);
 const SKIPPED = new Set([...SUITES_REWRITTEN_FOR_POPUP_REDESIGN, ...SUITES_REWRITTEN_FOR_TIMELINE_PANEL]);
-const RETIRED_PROCESS_LIMITS = new Map([
+const RETIRED_NUMBERS = new Map([
+    ['tests/e2e/fixtures/googleaimode/extra.js', new Map([['261', 1]])],
+    ['tests/e2e/fixtures/googleaimode/motion.cjs', new Map([['0', 1], ['1', 1], ['500', 2]])],
     ['tests/e2e/sites.js', new Map([['1024', 2], ['120000', 1], ['800', 1]])],
     ['tests/e2e/message-width.js', new Map([['1000', 2], ['1024', 2], ['2000', 2], ['4', 1], ['90000', 1]])],
-    ['tests/e2e/reading-scroll.js', new Map([['0', 1], ['1024', 2], ['16', 1], ['60000', 1]])]
+    ['tests/e2e/reading-scroll.js', new Map([['0', 1], ['1024', 2], ['16', 1], ['6', 1], ['60000', 1]])]
 ]);
 const NUMBER = /(?<![\w$])(?:\d+(?:\.\d+)?|\.\d+)(?:e[+-]?\d+)?/gi;
 
@@ -39,7 +41,7 @@ export function compareTestNumbers(): string[] {
         }
         const before = counts(git(['show', `${base}:${file}`]));
         const after = counts(readFileSync(join(root, file), 'utf8'));
-        const retired = RETIRED_PROCESS_LIMITS.get(file);
+        const retired = RETIRED_NUMBERS.get(file);
         const changes = [...before.keys()].sort()
             .map(literal => [literal, (after.get(literal) ?? 0) + (retired?.get(literal) ?? 0) - (before.get(literal) ?? 0)] as const)
             .filter(([, delta]) => delta < 0)

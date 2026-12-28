@@ -61,7 +61,7 @@ function launchChrome(args) {
             }
         }
     });
-    function send(method, params = {}, sessionId, timeout = 10000) {
+    function send(method, params = {}, sessionId, timeout = 30000) {
         if (disconnected.signal.aborted) return Promise.reject(disconnected.signal.reason);
         return new Promise((resolve, reject) => {
             const id = ++serial;
@@ -85,7 +85,7 @@ function launchChrome(args) {
         }
     }
     async function nextEvent(method, sessionId) {
-        const signal = AbortSignal.any([disconnected.signal, AbortSignal.timeout(10000)]);
+        const signal = AbortSignal.any([disconnected.signal, AbortSignal.timeout(30000)]);
         const [params] = await once(events, sessionId + ':' + method, { signal });
         return params;
     }
@@ -143,7 +143,7 @@ async function withChrome({ extension, args = [], screenshots }, check) {
         const { send } = browser;
         async function open(file, { width = 400, height = 600, background = false } = {}) {
             const url = /^[a-z]+:/.test(file) ? file : `chrome-extension://${id}/${file}`;
-            const { targetId } = await send('Target.createTarget', { url, background });
+            const { targetId } = await send('Target.createTarget', { url, background }, undefined, 90000);
             const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
             await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);

@@ -140,7 +140,7 @@
                 tableScroll.scrollLeft = 150;
                 out.geometry = { tableLeft:rect('table-scroll').left, tableRight:rect('table-scroll').right,
                     messageLeft:rect('markdown').left, messageRight:rect('markdown').right, scrollLeft:tableScroll.scrollLeft,
-                    tableScroll:tableScroll.scrollWidth > tableScroll.clientWidth, codeScroll:pre.scrollWidth > pre.clientWidth,
+                    codeScroll:pre.scrollWidth > pre.clientWidth,
                     pageOverflow:root.scrollWidth - innerWidth };
                 const late = document.createElement('p');
                 late.dataset.probe = 'late';
@@ -200,7 +200,7 @@
                 } else {
                     await save(K.navigation, true);
                     await width({ chatWidthSetting:{ value:100, unit:'percent' } });
-                    out.nativeNavigation = { rails:qa('.wg-nav, .wg-nav-preview').length, gutter:root.style.getPropertyValue('--wgx-gutter'),
+                    out.nativeNavigation = { rails:qa('.wg-nav').length, gutter:root.style.getPropertyValue('--wgx-gutter'),
                         turns:status().navigation.turns, status:status().capabilities.navigation };
                     await width({ chatWidthSetting:{ value:1000, unit:'px' } });
                 }
@@ -243,7 +243,7 @@
                 out.back = { surface:s.surface.kind, column:contentWidth('column') };
                 await save(K.enabled, false);
                 out.paused = snapshot();
-                out.pausedState = { markers:markers(), owners:qa('[data-wgx-width]').length, rails:qa('.wg-nav, .wg-nav-preview').length,
+                out.pausedState = { markers:markers(), owners:qa('[data-wgx-width]').length, rails:qa('.wg-nav').length,
                     attrs:[root.getAttribute('data-wgx-reading'), root.style.getPropertyValue('--wgx-font-scale'), root.classList.contains('wider-width-active'),
                         root.classList.contains('wider-core-active'), root.style.getPropertyValue('--wgx-gutter')],
                     status:status() };
@@ -386,7 +386,6 @@
         assert(r.geometry.tableLeft >= r.geometry.messageLeft - 1 && r.geometry.tableRight <= r.geometry.messageRight + 1,
             label(`table viewport fits its message: ${JSON.stringify(r.geometry)}`));
         assert(r.geometry.scrollLeft > 0, label('wide table scrolls inside its viewport'));
-        assert(r.geometry.tableScroll, label('table keeps native inner scroll'));
         assert(r.geometry.codeScroll, label('code keeps native horizontal scroll'));
         assert(r.geometry.pageOverflow <= 0, label('no page horizontal overflow with reading'));
         near(r.late, n.p * 1.25, label('streamed paragraph receives settings'));

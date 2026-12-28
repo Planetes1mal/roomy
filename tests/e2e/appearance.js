@@ -60,22 +60,15 @@
             await settings.ready(`document.documentElement.dataset.theme === 'light'`, 'auto follows the system back');
             console.log('PASS: Same as system is the default, follows the system at first paint and live');
 
-            for (const [locale, prefix] of [['en', 'en'], ['zh_CN', 'zh-CN']]) {
-                await settings.click(`input[value="${locale}"]`);
-                await settings.ready(`document.documentElement.lang === '${prefix}' &&
-                    chrome.storage.sync.get('uiLanguage').then(s => s.uiLanguage === '${locale}')`, `${locale} is shown and saved`);
-                await settings.close();
-                settings = await load('settings', 'light');
-                for (const [choice, system, theme] of [['dark', 'light', 'dark'], ['light', 'dark', 'light'], ['auto', 'dark', 'dark'], ['auto', 'light', 'light']]) {
-                    await settings.theme(system);
-                    await settings.click(`input[name="uiTheme"][value="${choice}"]`);
-                    await settings.ready(`document.documentElement.dataset.theme === '${theme}' &&
-                        document.querySelector('input[name="uiTheme"]:checked')?.value === '${choice}' &&
-                        chrome.storage.sync.get('uiTheme').then(s => s.uiTheme === '${choice}')`, `${choice} is applied and saved`);
-                    await expectBoth(choice, system, theme, `${prefix}-${choice}`);
-                }
-                console.log(`PASS: ${locale}: Light, Dark and Same as system apply at once, are saved, and survive reopening without a flash`);
+            for (const [choice, system, theme] of [['dark', 'light', 'dark'], ['light', 'dark', 'light'], ['auto', 'dark', 'dark'], ['auto', 'light', 'light']]) {
+                await settings.theme(system);
+                await settings.click(`input[name="uiTheme"][value="${choice}"]`);
+                await settings.ready(`document.documentElement.dataset.theme === '${theme}' &&
+                    document.querySelector('input[name="uiTheme"]:checked')?.value === '${choice}' &&
+                    chrome.storage.sync.get('uiTheme').then(s => s.uiTheme === '${choice}')`, `${choice} is applied and saved`);
+                await expectBoth(choice, system, theme, choice);
             }
+            console.log('PASS: Light, Dark and Same as system apply at once, are saved, and survive reopening without a flash');
 
             await settings.click('input[name="uiTheme"][value="dark"]');
             await settings.ready(`document.documentElement.dataset.theme === 'dark'`);

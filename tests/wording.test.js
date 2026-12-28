@@ -46,11 +46,8 @@ for (const file of files) {
     if (rel === 'tests/wording.test.js') continue;
     scan(file, fs.readFileSync(file, 'utf8').split(/\r?\n/));
 }
-for (const rel of ['CHANGELOG.md', 'docs/i18n/CHANGELOG.zh-CN.md', 'docs/i18n/CHANGELOG.zh-TW.md']) {
-    const file = path.join(root, rel);
-    if (rel.startsWith('docs/')) continue;
-    scan(file, unreleased(fs.readFileSync(file, 'utf8').split(/\r?\n/)));
-}
+const changelog = path.join(root, 'CHANGELOG.md');
+scan(changelog, unreleased(fs.readFileSync(changelog, 'utf8').split(/\r?\n/)));
 
 assert.deepStrictEqual(hits, [], `Call the Timeline "Timeline" (时间线), never a question list. Found at: ${hits.join(', ')}`);
 console.log('wording ok');

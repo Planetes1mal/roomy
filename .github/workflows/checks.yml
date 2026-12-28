@@ -14,11 +14,12 @@ on:
 
 jobs:
   prepare:
-    name: Validate and build
+    name: Build
     runs-on: ubuntu-latest
     outputs:
       website: ${{ steps.plan.outputs.website }}
       suites: ${{ steps.plan.outputs.suites }}
+      jobs: ${{ steps.plan.outputs.jobs }}
       artifact: ${{ steps.plan.outputs.artifact }}
     steps:
       - uses: actions/checkout@v7
@@ -40,15 +41,11 @@ jobs:
       - name: Check tracked files, release metadata and translated website documents
         run: node scripts/test.js --quick
 
-      - name: Install tools and check types
+      - name: Build dist/
         if: steps.plan.outputs.suites != '[]'
         run: |
           npm ci
-          npm run typecheck
-
-      - name: Build dist/ and run unit and packaging tests
-        if: steps.plan.outputs.suites != '[]'
-        run: node scripts/test.js --extension
+          npm run build
 
       - uses: actions/upload-artifact@v7
         if: steps.plan.outputs.suites != '[]'
@@ -59,14 +56,32 @@ jobs:
           retention-days: 3
           overwrite: true
 
-  smoke:
-    name: Load Roomy and use the Gemini composer on ${{ matrix.os }}
+  unit:
+    name: Types, unit and packaging tests
+    needs: prepare
+    if: needs.prepare.outputs.suites != '[]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm run typecheck
+      - run: node scripts/test.js --extension
+
+  browser:
+    name: ${{ join(matrix.tests, ', ') }} on ${{ matrix.os }}
     needs: prepare
     if: needs.prepare.outputs.suites != '[]'
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
+        tests: ${{ fromJSON(needs.prepare.outputs.jobs) }}
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
@@ -75,23 +90,4 @@ jobs:
       - uses: ./.github/actions/browser
         with:
           artifact: ${{ needs.prepare.outputs.artifact }}
-          suite: smoke
-
-  regression:
-    name: ${{ matrix.suite }} on ${{ matrix.os }}
-    needs: [prepare, smoke]
-    if: needs.prepare.outputs.suites != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-        suite: ${{ fromJSON(needs.prepare.outputs.suites) }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/browser
-        with:
-          artifact: ${{ needs.prepare.outputs.artifact }}
-          suite: ${{ matrix.suite }}
+          tests: ${{ join(matrix.tests, ' ') }}

@@ -23,8 +23,19 @@ jobs:
       base: ${{ github.event.pull_request.base.sha || github.event.before || '' }}
 
   website:
+    if: github.event_name == 'pull_request'
+    uses: ./.github/workflows/pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    with:
+      base: ${{ github.event.pull_request.base.sha }}
+
+  publish:
+    name: website
     needs: checks
-    if: needs.checks.outputs.website == 'true'
+    if: github.event_name != 'pull_request' && needs.checks.outputs.website == 'true'
     uses: ./.github/workflows/pages.yml
     permissions:
       contents: read

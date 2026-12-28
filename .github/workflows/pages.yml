@@ -6,6 +6,9 @@ on:
       deploy:
         type: boolean
         default: false
+      base:
+        type: string
+        default: ''
   workflow_dispatch:
     inputs:
       deploy:
@@ -22,6 +25,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
+          fetch-depth: ${{ inputs.base && '0' || '1' }}
           persist-credentials: false
 
       - uses: actions/setup-node@v7
@@ -29,18 +33,28 @@ jobs:
           node-version: '24'
           package-manager-cache: false
 
+      - name: Check whether the pull request changes the website
+        id: plan
+        if: inputs.base
+        env:
+          BASE: ${{ inputs.base }}
+        run: node scripts/ci.ts plan "$BASE"
+
       - name: Check release metadata and translations for a manual deployment
         if: github.event_name == 'workflow_dispatch' && inputs.deploy
         run: node scripts/test.js --quick
 
       - name: Install the extension build tools
+        if: steps.plan.outputs.website != 'false'
         run: npm ci
 
       - name: Install the website dependencies
+        if: steps.plan.outputs.website != 'false'
         working-directory: website
         run: npm ci
 
       - name: Build the website and its demo
+        if: steps.plan.outputs.website != 'false'
         working-directory: website
         run: npm run build
 
