@@ -427,9 +427,9 @@
                 const edge = () => { const scroll = document.querySelector('.scroll');
                     return scroll.getBoundingClientRect().left + scroll.clientLeft + scroll.clientWidth; };
                 const before = edge();
-                document.querySelector('main').animate([{ transform: 'translateX(-300px)' }, { transform: 'none' }], { duration: 600 });
+                const animation = document.querySelector('main').animate([{ transform: 'translateX(-300px)' }, { transform: 'none' }], { duration: 600 });
                 document.querySelector('[data-role="assistant"]:last-of-type .markdown').append(document.createElement('p'));
-                setTimeout(() => resolve({ before, after: edge(), rail: document.querySelector('.wg-nav').getBoundingClientRect().right }), 900);
+                animation.finished.then(() => setTimeout(() => resolve({ before, after: edge(), rail: document.querySelector('.wg-nav').getBoundingClientRect().right }), 300));
             })`);
             assert(Math.abs(out.before - out.after) <= 0.5, `fixture: the pane ends where it started: ${JSON.stringify(out)}`);
             assert(Math.abs(out.rail - out.after) <= 1, `the rail's right edge meets the pane edge: ${JSON.stringify(out)}`);
