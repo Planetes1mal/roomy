@@ -3,6 +3,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
+const { chromeProfile } = require('../../browser.js');
 
 async function exercise() {
     const q = selector => document.querySelector(selector);
@@ -205,9 +206,10 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
         }
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const child = spawn(chrome, ['--headless=new', '--disable-extensions', '--disable-sync', '--disable-background-networking',
+    const profile = chromeProfile();
+    const child = spawn(chrome, ['--headless=new', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update',
         '--no-first-run', '--no-default-browser-check', '--force-prefers-no-reduced-motion', '--window-size=' + (viewportWidth + windowOverhead) + ',1440',
-        '--user-data-dir=' + path.join(temp, 'motion-' + viewportWidth), 'http://127.0.0.1:' + server.address().port], { stdio:'ignore' });
+        '--user-data-dir=' + profile.folder, 'http://127.0.0.1:' + server.address().port], { env:profile.env, stdio:'ignore' });
     const closed = new Promise(resolve => child.once('close', resolve));
     let timer;
     let data;
@@ -219,6 +221,7 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
         unblock();
         child.kill();
         await closed;
+        profile.remove();
         server.closeAllConnections();
         await new Promise(resolve => server.close(resolve));
     }
