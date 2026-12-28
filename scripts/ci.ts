@@ -79,7 +79,7 @@ export function browserJobs(groups: readonly Regression[]): string[][] {
         job.names.push(name);
         job.seconds += SECONDS_ON_MACOS[name]!;
     }
-    return jobs.map(job => job.names);
+    return jobs.map(job => job.names.reverse());
 }
 
 function verifiedPullRequest(artifact: string): boolean {
