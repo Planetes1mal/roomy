@@ -96,8 +96,7 @@ Run `node scripts/ci.ts plan <base-commit>` to see which suites the changes betw
 Mixed changes combine the required checks. [Checks](.github/workflows/checks.yml) first checks the repository and documents. For extension changes, it also builds `dist/` once. Then these jobs run at the same time:
 
 - Types, unit and packaging tests on Ubuntu
-- The popup, settings, diagnostic report, and Gemini composer in Chrome on Windows and macOS
-- The selected suites on both systems
+- The selected browser tests on Windows and macOS, in at most five jobs per system. `scripts/ci.ts` spreads them by their measured durations. Every selection includes the popup, settings, diagnostic report, and Gemini composer.
 
 The browser jobs test that one build. Each script logs its name and duration.
 
@@ -119,7 +118,7 @@ For documentation changes, run `node scripts/test.js --quick`. If the change aff
 - Follow the [rules for adapters](docs/engineering.md#rules-for-adapters) when you change width or text styles.
 - Keep the loaded flag `widerCoreContentLoaded`, the takeover events, and the storage keys. Older Roomy versions in open tabs and on synced devices use them.
 - Reuse the existing checks. Add a regression case when a reproduced bug needs one. Wording and documentation changes need no new tests.
-- If you add a browser test, register it in `scripts/ci.ts` and add `!tests/e2e/<name>.js` to the root `.gitignore`.
+- If you add a browser test, register it and its duration on macOS in `scripts/ci.ts`, and add `!tests/e2e/<name>.js` to the root `.gitignore`.
 - To measure local pages in a browser test, load them with `withPages` from `tests/e2e/browser.js`. It runs all pages in one Chrome, and each page gets its own profile and window. A new Chrome for each page costs about three times the CPU time.
 - If you add a public file that the patterns in `tests/repository-files.test.js` do not cover, add a pattern in the same pull request.
 
@@ -134,7 +133,7 @@ Change these files:
 1. `src/shared/sites.ts`. Add an entry to `SITES` with `access: 'optional'` and `storage: 'default'`. Set `since` to the next minor version, such as 4.1.0, or to the next major version. `tests/sites.test.js` allows one new site in each minor release, and every site needs the `width` capability.
 2. `src/content/sites/<id>.ts`, and `src/content/sites/<id>.css` if the adapter needs styles. Start from the reference adapter in `tests/e2e/fixtures/reference/adapter.js`. Export the `selectors` object and export the adapter as the default. The module must import in Node without a DOM. [How Roomy is built](docs/engineering.md#content-runtime) explains surfaces and width strategies.
 3. `manifest.json`. Add the match pattern to `optional_host_permissions`.
-4. `tests/e2e/fixtures/<id>/`. Add `page.html`, a stripped copy of the live page, and `expected.json` with the expected measurements. Add `extra.js` for checks of your own, and give it a `brokenSetup` if the fixture builds its conversation in a script. In `expected.json`, list each selector whose loss can leave Roomy active under `optionalSelectors`, with the reason.
+4. `tests/e2e/fixtures/<id>/`. Add `page.html`, a stripped copy of the live page, and `expected.json` with the expected measurements. Add `extra.js` for checks of your own, and give it a `brokenSetup` if the fixture builds its conversation in a script. In `expected.json`, list each selector whose loss can leave Roomy active under `optionalSelectors`, with the reason. Add the id to `siteParts` in `scripts/ci.ts`.
 5. `tests/ui-model.test.js` and `tests/e2e/popup-sites.js`. Add the site to the expected states of every site. If the site has `reading`, add it to the list in `tests/e2e/reading-scroll.js`.
 6. `website/src/popup/model.ts`. Add the site's id to the `SiteId` type and to `initialState`.
 7. `README.md`, `README.zh-CN.md`, and `docs/i18n/README.zh-TW.md`. Add a row to the site table, and update the sentences that count or name the optional sites.

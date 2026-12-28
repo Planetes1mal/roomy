@@ -53,6 +53,35 @@ function changedFiles(base: string): string[] | null {
     return diff.stdout.split('\0').filter(Boolean);
 }
 
+export const siteParts: Record<string, string[]> = {
+    'sites-google': ['googleaimode'],
+    'sites-grok': ['grok'],
+    'sites-others': ['reference', 'claude', 'deepseek', 'notebooklm']
+};
+const SECONDS_ON_MACOS: Record<string, number> = {
+    timeline: 44, 'popup-sites': 40, 'sites-google': 33, 'sites-others': 32, 'sites-grok': 24, 'popup-language': 9, takeover: 8, appearance: 7,
+    'message-width': 6, 'navigation-surfaces': 6, 'gemini-composer': 6, 'reading-scroll': 5, 'package-load': 4, 'runtime-lifecycle': 3, 'chatgpt-reading': 2
+};
+const SECONDS_PER_JOB = 45;
+const MACOS_JOBS_AT_ONCE = 5;
+
+function selectedTests(groups: readonly Regression[]): string[] {
+    const names = groups.length ? [...suites.smoke, ...groups.flatMap(group => suites[group])] : [];
+    return names.flatMap(name => name === 'sites' ? Object.keys(siteParts) : [name]).sort((a, b) => SECONDS_ON_MACOS[b]! - SECONDS_ON_MACOS[a]!);
+}
+
+export function browserJobs(groups: readonly Regression[]): string[][] {
+    const names = selectedTests(groups);
+    const total = names.reduce((sum, name) => sum + SECONDS_ON_MACOS[name]!, 0);
+    const jobs = Array.from({ length: Math.min(MACOS_JOBS_AT_ONCE, Math.ceil(total / SECONDS_PER_JOB)) }, () => ({ seconds: 0, names: [] as string[] }));
+    for (const name of names) {
+        const job = jobs.reduce((least, next) => next.seconds < least.seconds ? next : least);
+        job.names.push(name);
+        job.seconds += SECONDS_ON_MACOS[name]!;
+    }
+    return jobs.map(job => job.names.reverse());
+}
+
 function verifiedPullRequest(artifact: string): boolean {
     const repo = process.env.GITHUB_REPOSITORY;
     if (process.env.GITHUB_EVENT_NAME !== 'push' || !repo || !process.env.GH_TOKEN) return false;
@@ -81,21 +110,23 @@ function prepare(base: string) {
         console.log('The PR passed for the same base commit and resulting tree.');
         checks.suites = [];
     }
-    const result = { ...checks, artifact };
+    const jobs = browserJobs(checks.suites);
+    const result = { ...checks, jobs, artifact };
     console.log(files === null ? 'Full verification' : `${files.length} changed files`, result);
     if (process.env.GITHUB_OUTPUT) {
         appendFileSync(process.env.GITHUB_OUTPUT,
-            `website=${checks.website}\nsuites=${JSON.stringify(checks.suites)}\nartifact=${artifact}\n`);
+            `website=${checks.website}\nsuites=${JSON.stringify(checks.suites)}\njobs=${JSON.stringify(jobs)}\nartifact=${artifact}\n`);
     }
 }
 
 function testArgs(name: string): string[] {
+    if (siteParts[name]) return ['tests/e2e/sites.js', ...siteParts[name]];
     const readsDist = suites.smoke.includes(name) || suites.popup.includes(name);
     return [`tests/e2e/${name}.js`, ...readsDist ? ['dist'] : []];
 }
 
-function runSuite(group: keyof typeof suites) {
-    for (const name of suites[group]) {
+function runTests(names: readonly string[]) {
+    for (const name of names) {
         const start = Date.now();
         console.log(`::group::${name}`);
         const result = spawnSync(process.execPath, testArgs(name), { stdio: 'inherit' });
@@ -103,18 +134,14 @@ function runSuite(group: keyof typeof suites) {
         if (result.error) throw result.error;
         console.log(`${name}: ${Date.now() - start} ms`);
         if (result.status !== 0) {
-            console.error(`::error file=tests/e2e/${name}.js::${name} failed in ${group} on ${process.platform}`);
+            console.error(`::error file=${testArgs(name)[0]}::${name} failed on ${process.platform}`);
             process.exit(result.status || 1);
         }
     }
 }
 
-const SLOWEST_FIRST = ['timeline', 'sites', 'popup-sites'];
-
 export function localTests(files: string[] | null): string[] {
-    const { suites: selected } = plan(files);
-    const names = selected.length ? [...suites.smoke, ...selected.flatMap(group => suites[group])] : [];
-    return [...SLOWEST_FIRST.filter(name => names.includes(name)), ...names.filter(name => !SLOWEST_FIRST.includes(name))];
+    return selectedTests(plan(files).suites);
 }
 
 function workingFiles(base: string): string[] {
@@ -151,6 +178,7 @@ if (import.meta.main) {
     const command = process.argv[2];
     if (command === 'plan') prepare(process.argv[3] ?? '');
     else if (command === 'local') runLocal(process.argv[3]).catch(error => { console.error(error); process.exitCode = 1; });
-    else if (command && Object.hasOwn(suites, command)) runSuite(command as keyof typeof suites);
-    else throw new Error('Expected plan [base], local [base], smoke, layout, sites or popup');
+    else if (command === 'run') runTests(process.argv.slice(3));
+    else if (command && Object.hasOwn(suites, command)) runTests(suites[command as keyof typeof suites]);
+    else throw new Error('Expected plan [base], local [base], run <test> ..., smoke, layout, sites or popup');
 }

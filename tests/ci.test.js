@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { existsSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
-const { localTests, plan, suites } = require('../scripts/ci.ts');
+const { browserJobs, localTests, plan, siteParts, suites } = require('../scripts/ci.ts');
 const { SITES } = require('../src/shared/sites.ts');
 
 const notes = ['CHANGELOG.md', 'docs/i18n/CHANGELOG.zh-CN.md', 'docs/i18n/CHANGELOG.zh-TW.md'];
@@ -25,9 +25,14 @@ const browserTests = readdirSync(join(__dirname, 'e2e')).filter(name =>
     name.endsWith('.js') && !['browser.js', 'performance.js'].includes(name));
 assert.deepEqual(Object.values(suites).flat().map(name => name + '.js').sort(), browserTests.sort(),
     'each browser test must run in exactly one suite');
-assert.deepEqual(localTests(null).sort(), Object.values(suites).flat().sort(), 'a local run without a base covers every browser test once');
+const everyTest = Object.values(suites).flat().flatMap(name => name === 'sites' ? Object.keys(siteParts) : [name]).sort();
+assert.deepEqual(localTests(null).sort(), everyTest, 'a local run without a base covers every browser test once');
 assert.deepEqual(localTests(['docs/manual-checks.md', ...notes]), [], 'documents need no browser');
-assert.deepEqual(localTests(['src/popup/popup.ts']), ['popup-sites', ...suites.smoke, 'popup-language', 'appearance']);
+assert.deepEqual(localTests(['src/popup/popup.ts']).sort(), [...suites.smoke, ...suites.popup].sort());
+assert.deepEqual(browserJobs(all).flat().sort(), everyTest, 'the jobs of a full run cover every browser test once');
+assert.deepEqual(Object.values(siteParts).flat().sort(), readdirSync(join(__dirname, 'e2e/fixtures')).filter(name => !name.startsWith('.')).sort(), 'the parts cover every site fixture once');
+assert.deepEqual(browserJobs([]), [], 'documents start no browser job');
+assert(browserJobs(all).length <= 5, 'GitHub runs at most five macOS jobs at once');
 for (const site of SITES) {
     const selected = plan([site.adapter.ts]).suites;
     if (['gemini', 'chatgpt'].includes(site.id)) {
