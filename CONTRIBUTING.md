@@ -93,12 +93,13 @@ Run `node scripts/ci.ts plan <base-commit>` to see which suites the changes betw
 | Popup, settings page, or translations | `popup` |
 | Shared extension code, unknown paths, or unavailable diff | All suites |
 
-Mixed changes combine the required checks. [Checks](.github/workflows/checks.yml) runs each stage only after the previous one passes.
+Mixed changes combine the required checks. [Checks](.github/workflows/checks.yml) first checks the repository and documents. For extension changes, it also builds `dist/` once. Then these jobs run at the same time:
 
-1. Check the repository and documents. For extension changes, install dependencies and check types.
-2. Build `dist/` once. Run unit and packaging tests on Ubuntu.
-3. Load that build in Chrome on Windows and macOS. Check the popup, settings, diagnostic report, and Gemini composer.
-4. Once both browsers pass, run the selected suites in parallel on both systems. Each script logs its name and duration.
+- Types, unit and packaging tests on Ubuntu
+- The popup, settings, diagnostic report, and Gemini composer in Chrome on Windows and macOS
+- The selected suites on both systems
+
+The browser jobs test that one build. Each script logs its name and duration.
 
 To run the browser tests that your changes need, use `node scripts/ci.ts local origin/develop`. It builds `dist/`, includes uncommitted files, runs at most three tests at a time, and prints the output of failed tests only. Leave out the base to run every test. Start one local run at a time: several runs together slow each other down and can time out.
 
