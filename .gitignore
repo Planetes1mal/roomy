@@ -34,6 +34,7 @@ tests/e2e/*
 !tests/e2e/reading-scroll.js
 !tests/e2e/navigation-surfaces.js
 !tests/e2e/performance.js
+!tests/e2e/probe.js
 !tests/e2e/package-load.js
 !tests/e2e/popup-language.js
 !tests/e2e/appearance.js
