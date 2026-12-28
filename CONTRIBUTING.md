@@ -102,6 +102,8 @@ The browser jobs test that one build. Each script logs its name and duration.
 
 To run the browser tests that your changes need, use `node scripts/ci.ts local origin/develop`. It builds `dist/`, includes uncommitted files, runs at most three tests at a time, and prints the output of failed tests only. Leave out the base to run every test. Start one local run at a time: several runs together slow each other down and can time out.
 
+To wait for the checks of a pull request, run `node scripts/ci.ts watch [number]` with the GitHub CLI signed in. It prints each finished job. At the first failure it stops and prints the failed check and its reason.
+
 Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, or `popup` after building. The [suite list](scripts/ci.ts) assigns each browser script to one group. The number comparison and `performance.js` remain local diagnostics.
 
 On `main`, CI skips duplicate extension checks only when it finds a successful pull request run for the same base commit, proposed revision, and resulting Git tree. If the build record has expired or the lookup fails, CI runs the selected checks. A release always runs all suites.

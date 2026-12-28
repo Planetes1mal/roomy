@@ -174,11 +174,50 @@ async function runLocal(base: string | undefined) {
     if (failed) process.exitCode = 1;
 }
 
+const FAILURE = /AssertionError|^FAIL|^\w*Error\b|CommandTimeout|error TS\d+|Chrome exited/;
+
+export function failureLines(log: string, most = 25): string[] {
+    const lines = log.replace(/\x1b\[[0-9;]*[A-Za-z]/g, '').split('\n').map(line => line.replace(/^\S+Z /, '').trimEnd());
+    const first = lines.findIndex(line => FAILURE.test(line));
+    if (first < 0) return lines.filter(line => line.startsWith('##[error]')).slice(0, most);
+    const end = lines.findIndex((line, index) => index > first && line.startsWith('##['));
+    return lines.slice(first, end < 0 ? undefined : end).filter(line => !/^(pass|skip) |^\s+at (process|node|async Promise|new Promise|Module)|\(node:/.test(line)).slice(0, most);
+}
+
+function gh(...args: string[]): string {
+    return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+}
+
+async function watchPullRequest(argument: string | undefined) {
+    const number = argument ?? gh('pr', 'view', '--json', 'number', '--jq', '.number');
+    const repo = gh('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner');
+    const token = gh('auth', 'token');
+    const get = (path: string) => fetch(`https://api.github.com/repos/${repo}/${path}`, { headers: { authorization: `Bearer ${token}` } });
+    const { head } = await (await get(`pulls/${number}`)).json() as { head: { sha: string } };
+    const started = Date.now();
+    const reported = new Set<number>();
+    type Check = { id: number; name: string; status: string; conclusion: string | null };
+    for (;;) {
+        const { check_runs: checks } = await (await get(`commits/${head.sha}/check-runs?filter=latest&per_page=100`)).json() as { check_runs: Check[] };
+        for (const check of checks.filter(check => check.status === 'completed' && check.conclusion !== 'skipped' && !reported.has(check.id))) {
+            reported.add(check.id);
+            console.log(`${((Date.now() - started) / 1000).toFixed(0)} s, ${reported.size}/${checks.length} ${check.conclusion} ${check.name}`);
+            if (check.conclusion !== 'failure') continue;
+            console.log(failureLines(await (await get(`actions/jobs/${check.id}/logs`)).text()).join('\n'));
+            process.exitCode = 1;
+            return;
+        }
+        if (checks.length > 1 && checks.every(check => check.status === 'completed')) return;
+        await new Promise(resolve => setTimeout(resolve, 4000));
+    }
+}
+
 if (import.meta.main) {
     const command = process.argv[2];
     if (command === 'plan') prepare(process.argv[3] ?? '');
     else if (command === 'local') runLocal(process.argv[3]).catch(error => { console.error(error); process.exitCode = 1; });
+    else if (command === 'watch') watchPullRequest(process.argv[3]).catch(error => { console.error(error); process.exitCode = 1; });
     else if (command === 'run') runTests(process.argv.slice(3));
     else if (command && Object.hasOwn(suites, command)) runTests(suites[command as keyof typeof suites]);
-    else throw new Error('Expected plan [base], local [base], run <test> ..., smoke, layout, sites or popup');
+    else throw new Error('Expected plan [base], local [base], watch [pull request], run <test> ..., smoke, layout, sites or popup');
 }

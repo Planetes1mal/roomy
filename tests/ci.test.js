@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { existsSync, readdirSync } = require('node:fs');
 const { join } = require('node:path');
-const { browserJobs, localTests, plan, siteParts, suites } = require('../scripts/ci.ts');
+const { browserJobs, failureLines, localTests, plan, siteParts, suites } = require('../scripts/ci.ts');
 const { SITES } = require('../src/shared/sites.ts');
 
 const notes = ['CHANGELOG.md', 'docs/i18n/CHANGELOG.zh-CN.md', 'docs/i18n/CHANGELOG.zh-TW.md'];
@@ -45,4 +45,8 @@ for (const site of SITES) {
     }
     if (site.capabilities.includes('reading')) assert(selected.includes('layout'), site.id + ' needs the reading scroll checks');
 }
+const log = ['##[group]timeline', 'pass  one check', 'FAIL  another check', '      expected 1, got 2', 'pass  a third check', '    at process.x (node:internal/a:1:2)',
+    '##[endgroup]', 'timeline: 30 ms', '##[error]timeline failed on darwin'].map(line => `2026-12-28T20:00:00.0000000Z \x1b[31m${line}\x1b[0m`).join('\n');
+assert.deepEqual(failureLines(log), ['FAIL  another check', '      expected 1, got 2'], 'the summary keeps the failed check and its reason');
+assert.deepEqual(failureLines('2026-12-28T20:00:00.0Z ##[error]The runner stopped.'), ['##[error]The runner stopped.'], 'a log without a test failure shows the error of the job');
 console.log('CI routing and browser coverage passed');
