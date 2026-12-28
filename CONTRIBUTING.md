@@ -76,6 +76,8 @@ WG_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" node te
 | `node tests/e2e/package-load.js <extension folder>` | The popup, the settings page, and the settings report in a built or extracted extension |
 | `node tests/e2e/performance.js [<results file>] [<runs>]` | Measures generated Gemini conversations. Use it when you investigate performance. |
 
+To run one check of `timeline.js` or `popup-sites.js`, add `--only` and a part of its name, for example `node tests/e2e/timeline.js --only "long answer"`. Each check there must pass on its own.
+
 A browser test deletes its temporary files when it passes. When it fails, it keeps them and prints the folder. Pass a folder to save popup and settings screenshots. CI omits the folder and still checks layout, focus, text, and the first paint.
 
 ### What CI runs

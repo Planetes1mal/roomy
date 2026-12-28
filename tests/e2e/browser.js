@@ -263,6 +263,36 @@ async function withChrome({ extension, args = [], screenshots }, check) {
     }
 }
 
+function onlyOption() {
+    const index = process.argv.indexOf('--only');
+    return index < 0 ? null : process.argv.splice(index, 2)[1].toLowerCase();
+}
+
+async function runSections(options, sections, only, prepare) {
+    const queue = sections.filter(({ name }) => !only || name.toLowerCase().includes(only));
+    assert(queue.length, `No check contains "${only}". The checks are:\n${sections.map(({ name }) => name).join('\n')}`);
+    async function runQueue() {
+        while (queue.length) {
+            await withChrome(options, async chrome => {
+                const started = Date.now();
+                while (queue.length && Date.now() - started < MOST_MS_PER_CHROME) {
+                    const { name, run } = queue.shift();
+                    try {
+                        await prepare(chrome);
+                        await run(chrome);
+                    } catch (error) {
+                        queue.length = 0;
+                        console.error(`FAIL: ${name}`);
+                        throw error;
+                    }
+                    console.log(`PASS: ${name}`);
+                }
+            });
+        }
+    }
+    await Promise.all([runQueue(), runQueue()]);
+}
+
 function contrastRatio(foreground, background) {
     function luminance(rgb) {
         const [r, g, b] = rgb.match(/[\d.]+/g).slice(0, 3).map(channel => {
@@ -276,4 +306,4 @@ function contrastRatio(foreground, background) {
     return (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
 }
 
-module.exports = { withChrome, withPages, testFolder, chromeProfile, contrastRatio };
+module.exports = { withChrome, withPages, onlyOption, runSections, testFolder, chromeProfile, contrastRatio };
