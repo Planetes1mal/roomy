@@ -188,6 +188,14 @@ function gh(...args: string[]): string {
     return execFileSync('gh', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
 }
 
+type Result = { status: string; conclusion: string | null };
+const failed = ({ status, conclusion }: Result) => status === 'completed' && !['success', 'skipped', 'neutral'].includes(conclusion ?? '');
+
+export function watchState(checks: Result[], runs: Result[]): 'failed' | 'passed' | 'waiting' {
+    if ([...checks, ...runs].some(failed)) return 'failed';
+    return runs.length > 0 && [...checks, ...runs].every(({ status }) => status === 'completed') ? 'passed' : 'waiting';
+}
+
 async function watchPullRequest(argument: string | undefined) {
     const number = argument ?? gh('pr', 'view', '--json', 'number', '--jq', '.number');
     const repo = gh('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner');
@@ -196,18 +204,21 @@ async function watchPullRequest(argument: string | undefined) {
     const { head } = await (await get(`pulls/${number}`)).json() as { head: { sha: string } };
     const started = Date.now();
     const reported = new Set<number>();
-    type Check = { id: number; name: string; status: string; conclusion: string | null };
+    type Check = Result & { id: number; name: string };
     for (;;) {
+        const { workflow_runs: runs } = await (await get(`actions/runs?head_sha=${head.sha}&event=pull_request&per_page=100`)).json() as { workflow_runs: Result[] };
         const { check_runs: checks } = await (await get(`commits/${head.sha}/check-runs?filter=latest&per_page=100`)).json() as { check_runs: Check[] };
         for (const check of checks.filter(check => check.status === 'completed' && check.conclusion !== 'skipped' && !reported.has(check.id))) {
             reported.add(check.id);
             console.log(`${((Date.now() - started) / 1000).toFixed(0)} s, ${reported.size}/${checks.length} ${check.conclusion} ${check.name}`);
-            if (check.conclusion !== 'failure') continue;
+            if (!failed(check)) continue;
             console.log(failureLines(await (await get(`actions/jobs/${check.id}/logs`)).text()).join('\n'));
             process.exitCode = 1;
             return;
         }
-        if (checks.length > 1 && checks.every(check => check.status === 'completed')) return;
+        const state = watchState(checks, runs);
+        if (state === 'failed') process.exitCode = 1;
+        if (state !== 'waiting') return console.log(`The checks ${state}.`);
         await new Promise(resolve => setTimeout(resolve, 4000));
     }
 }
