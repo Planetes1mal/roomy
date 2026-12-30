@@ -63,6 +63,7 @@ class FakeCanvas {
 
 const sandbox = {
     console: { log() {}, error() {} },
+    addEventListener(type, listener) { listeners[type] = listener; },
     URL,
     fetch: async () => ({ blob: async () => ({}) }),
     createImageBitmap: async () => ({}),
@@ -164,6 +165,7 @@ vm.runInContext(backgroundSource, context, { filename: 'background.js' });
 
 assert.ok(listeners.onStartup, 'browser startup must trigger re-injection');
 assert.ok(listeners.onInstalled, 'install/update must trigger re-injection');
+assert.ok(listeners.activate, 'enabling Roomy again must trigger re-injection');
 
 function typesFor(tabId) {
     return calls.filter(call => call.tabId === tabId).map(call => call.type);

@@ -16,6 +16,7 @@ Release notes on GitHub are generated from the matching `## <release-version>` s
 - When Roomy cannot read your settings, the popup and the settings page say so instead of reporting a failed save.
 - The settings page drops an old **Saved.** or failed-save message when you switch the unit or the site, and no longer shows a second scrollbar.
 - The toolbar icon turns gray as soon as you give Roomy access to a site that you switched off.
+- After you disable Roomy and enable it again, tabs that are already open follow your settings right away, without a reload.
 - In right-to-left languages, thinking text and generated images on **Gemini** line up with the answer.
 - Paragraph spacing stays right when you reset the text settings and set them again while an answer is still being written.
 - In the Timeline, the highlighted question follows the pointer while you scroll the list with the wheel.

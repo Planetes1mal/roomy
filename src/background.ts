@@ -252,6 +252,7 @@ async function onPermissionsChanged(change: chrome.permissions.Permissions = {})
 }
 
 chrome.runtime.onStartup.addListener(onStart);
+addEventListener('activate', onStart);
 chrome.runtime.onInstalled.addListener(onInstalled);
 chrome.permissions.onAdded.addListener(onPermissionsChanged);
 chrome.permissions.onRemoved.addListener(() => Promise.all([onPermissionsChanged(), askForAccess()]));
