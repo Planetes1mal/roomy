@@ -1,7 +1,7 @@
 import type { SiteSettings } from '../../shared/codecs.ts';
 import { ATTRIBUTES, VARIABLES } from '../../shared/markers.ts';
 import type { ReadingProfile, Surface } from './adapter.ts';
-import type { Declaration, Writes } from './ledger.ts';
+import { plain, type Declaration, type Writes } from './ledger.ts';
 import type { Reads } from './reads.ts';
 
 export const OVERLAY = '[role="dialog"], [role="menu"], dialog';
@@ -82,8 +82,6 @@ export type ReadingInput = {
     readonly surface: Surface;
 };
 
-const plain = (value: string): Declaration => ({ value, priority: '' });
-
 export function tokensFor(settings: SiteSettings): string | null {
     const progress = settings.messageCompactness / 100;
     const tokens: string[] = [];
@@ -103,6 +101,16 @@ export function rootVariables(settings: SiteSettings): Map<string, Declaration> 
         [VARIABLES.manualLine, plain(String(settings.messageLineHeight))],
         [VARIABLES.manualGap, plain(`${settings.messageParagraphSpacing}px`)]
     ]);
+}
+
+export const lineCut = (font: number, line: number) => line - Math.min(line, Math.max(font * 1.15, line * 0.82));
+
+export function textMetrics(reads: Reads, nodes: readonly Element[], scroller: Element | null) {
+    return reads.native(() => nodes.map(node => ({
+        node, display: reads.computed(node, 'display'), gap: parseFloat(reads.computed(node, 'row-gap')),
+        font: parseFloat(reads.computed(node, 'font-size')), line: parseFloat(reads.computed(node, 'line-height')),
+        top: parseFloat(reads.computed(node, 'margin-top')), bottom: parseFloat(reads.computed(node, 'margin-bottom'))
+    })), scroller, 'reading');
 }
 
 export function createReading(rules: ReadingRules) {
@@ -152,13 +160,8 @@ export function createReading(rules: ReadingRules) {
     }
 
     function sample(reads: Reads, nodes: readonly Element[], scroller: Element | null): NodeMarks[] {
-        const metrics = reads.native(() => nodes.map(node => ({
-            node, display: reads.computed(node, 'display'),
-            font: parseFloat(reads.computed(node, 'font-size')), line: parseFloat(reads.computed(node, 'line-height')),
-            top: parseFloat(reads.computed(node, 'margin-top')), bottom: parseFloat(reads.computed(node, 'margin-bottom'))
-        })), scroller, 'reading');
         const marks: NodeMarks[] = [];
-        for (const { node, display, font, line, top, bottom } of metrics) {
+        for (const { node, display, font, line, top, bottom } of textMetrics(reads, nodes, scroller)) {
             measured.add(node);
             if (!(node instanceof HTMLElement)) continue;
             const styles = new Map<string, Declaration>();
@@ -171,7 +174,7 @@ export function createReading(rules: ReadingRules) {
             if (line > 0 && (user || node.matches(`${PROSE_LINE}, ${rules.fixedLine}`))) {
                 const prose = user || node.matches(PROSE_LINE);
                 styles.set(VARIABLES.line, plain(`${line}px`));
-                if (prose) styles.set(VARIABLES.lineCut, plain(`${line - Math.min(line, Math.max(font * 1.15, line * 0.82))}px`));
+                if (prose) styles.set(VARIABLES.lineCut, plain(`${lineCut(font, line)}px`));
                 attributes.set(ATTRIBUTES.line, prose ? 'prose' : 'fixed');
             }
             if (!user && node.matches(BLOCK_SPACING) && display !== 'inline' && display !== 'contents' &&
@@ -186,9 +189,6 @@ export function createReading(rules: ReadingRules) {
     }
 
     return {
-        get scope() {
-            return scope;
-        },
         hasMessages(): boolean {
             return Boolean(scope && rules.messageRoot && scope.querySelector(rules.messageRoot));
         },
@@ -213,8 +213,7 @@ export function createReading(rules: ReadingRules) {
             if (!rules.messageRoot) return { kind: 'none' };
             if (!input.siteActive) {
                 pending = [];
-                if (!active && !scope) return { kind: 'none' };
-                return { kind: 'stop' };
+                return { kind: active ? 'stop' : 'none' };
             }
             const { settings, surface } = input;
             const next = surface.kind === 'chat' ? surface.root : null;
@@ -222,23 +221,24 @@ export function createReading(rules: ReadingRules) {
             const apply = reset || settings !== applied;
             const scopes: Element[] = reset ? [] : pending;
             pending = [];
-            if (reset) measured = new WeakSet();
-            if (next && (reset || (apply && tokens === null))) scopes.push(next);
+            if (reset || (apply && tokens === null)) {
+                measured = new WeakSet();
+                if (next) scopes.push(next);
+            }
             scope = next;
             active = true;
             applied = settings;
-            const sampling = settings.messageFontSize !== 100 || settings.messageCompactness !== 0 || settings.messageSpacingCustom;
+            if (apply) tokens = tokensFor(settings);
             const fullWidth = settings.userFullWidth && input.widthActive;
             let marks: NodeMarks[] = [];
             let bubbles: Element[] = [];
-            if (scope && scopes.length && (sampling || fullWidth)) {
+            if (scope && scopes.length && (tokens || fullWidth)) {
                 const found = collect(scopes, scope);
                 if (fullWidth) bubbles = found.bubbles;
-                if (sampling && found.nodes.length) {
+                if (tokens && found.nodes.length) {
                     marks = sample(reads, found.nodes, surface.kind === 'chat' ? surface.scroll ?? document.scrollingElement : null);
                 }
             }
-            if (apply) tokens = tokensFor(settings);
             return {
                 kind: 'apply', reset, marks, bubbles,
                 root: apply ? { tokens, full: settings.userFullWidth, variables: rootVariables(settings) } : null
@@ -248,9 +248,6 @@ export function createReading(rules: ReadingRules) {
             if (plan.kind === 'stop') {
                 scope = null;
                 active = false;
-                applied = null;
-                tokens = null;
-                measured = new WeakSet();
             }
             writeReading(plan, writes);
         }

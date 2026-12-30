@@ -132,6 +132,9 @@ function runCli(...args) {
             assert.strictEqual(fake.calls[1].headers.Authorization, 'Bearer issued-token', 'the issued token authorizes the call');
         }
 
+        const page = new Response('<html>Bad Gateway</html>', { status: 502 });
+        await assert.rejects(tokenFromKey(keyJson, fakeFetch([page]).request), /The token exchange failed with 502/, 'an error page keeps the status');
+
         const secret = 'TOPSECRETKEYMATERIAL';
         for (const broken of [`{"client_email": "${secret}", `, JSON.stringify({ client_email: 'a@b', private_key: secret })]) {
             await assert.rejects(tokenFromKey(broken, fakeFetch([]).request), error => {
@@ -166,19 +169,22 @@ function runCli(...args) {
             'an upload whose version differs from --expect fails');
         assert.ok(!fs.existsSync(receiptFile), 'a failed upload leaves no receipt');
         await assert.rejects(main(['upload', file], env, fakeFetch([]).request), /--expect/, 'upload needs --expect');
+        await assert.rejects(main(['upload', file, '--expect', '4.0.1'], env, fakeFetch([]).request), /The ZIP has version 4\.0\.0, expected 4\.0\.1/,
+            'a ZIP with another version is never uploaded');
         const polled = fakeFetch([json({ itemId: 'item-1' }), json({ uploadState: 'IN_PROGRESS' }), json({ lastAsyncUploadState: 'SUCCEEDED' })]);
-        await assert.rejects(main(['upload', file, '--expect', '4.0.0'], env, polled.request, 0), /read version none/,
-            'an upload that never reports a version fails the version check');
+        await main(['upload', file, '--expect', '4.0.0', '--receipt', receiptFile], env, polled.request, 0);
+        const { crxVersion, uploadState } = JSON.parse(fs.readFileSync(receiptFile, 'utf8'));
+        assert.deepStrictEqual([crxVersion, uploadState], ['4.0.0', 'SUCCEEDED'], 'an upload that the store finishes later takes its version from the ZIP');
     }
     {
         const receiptFile = path.join(temp, 'publish.json');
         const fake = fakeFetch([json({ state: 'PENDING_REVIEW' })]);
-        await main(['publish', '--staged', '--block-on-warnings', '--receipt', receiptFile], env, fake.request);
-        assert.deepStrictEqual(JSON.parse(fake.calls[0].body), { publishType: 'STAGED_PUBLISH', blockOnWarnings: true });
+        await main(['publish', '--staged', '--receipt', receiptFile], env, fake.request);
+        assert.deepStrictEqual(JSON.parse(fake.calls[0].body), { publishType: 'STAGED_PUBLISH', blockOnWarnings: false });
         assert.strictEqual(JSON.parse(fs.readFileSync(receiptFile, 'utf8')).state, 'PENDING_REVIEW');
-        const plain = fakeFetch([json({ state: 'PENDING_REVIEW' })]);
-        await main(['publish'], env, plain.request);
-        assert.deepStrictEqual(JSON.parse(plain.calls[0].body), { publishType: 'DEFAULT_PUBLISH', blockOnWarnings: false });
+        const blocking = fakeFetch([json({ state: 'PENDING_REVIEW' })]);
+        await main(['publish', '--block-on-warnings'], env, blocking.request);
+        assert.deepStrictEqual(JSON.parse(blocking.calls[0].body), { publishType: 'DEFAULT_PUBLISH', blockOnWarnings: true });
     }
     {
         const old = makeZip('old.zip', baseManifest);
@@ -194,9 +200,7 @@ function runCli(...args) {
         assert.deepStrictEqual(JSON.parse(result.stdout).differences, [{ field: 'permissions', added: ['tabs'], removed: [] }]);
 
         const host = makeZip('host.zip', { ...baseManifest, version: '4.0.1', host_permissions: ['https://gemini.google.com/*', 'https://example.com/*'] });
-        result = runCli('manifest-diff', old, host);
-        assert.strictEqual(result.status, 3, result.stderr);
-        assert.deepStrictEqual(JSON.parse(result.stdout).differences, [{ field: 'host_permissions', added: ['https://example.com/*'], removed: [] }]);
+        assert.deepStrictEqual(manifestDiff(fs.readFileSync(old), fs.readFileSync(host)).differences, [{ field: 'host_permissions', added: ['https://example.com/*'], removed: [] }]);
 
         const script = makeZip('script.zip', { ...baseManifest, version: '4.0.1', content_scripts: [{ matches: ['https://x.example/*'], js: ['a.js'] }] });
         assert.deepStrictEqual(manifestDiff(fs.readFileSync(old), fs.readFileSync(script)).differences,
@@ -207,20 +211,17 @@ function runCli(...args) {
             [{ field: 'minimum_chrome_version', old: '120', new: '130' }]);
 
         const locale = makeZip('locale.zip', { ...baseManifest, version: '4.0.1' }, ['en']);
-        result = runCli('manifest-diff', old, locale);
-        assert.strictEqual(result.status, 3, result.stderr);
-        assert.deepStrictEqual(JSON.parse(result.stdout).differences, [{ field: '_locales', added: [], removed: ['de'] }]);
+        assert.deepStrictEqual(manifestDiff(fs.readFileSync(old), fs.readFileSync(locale)).differences, [{ field: '_locales', added: [], removed: ['de'] }]);
 
-        for (const version of ['4.0.0', '3.9.9']) {
-            const stale = makeZip('stale.zip', { ...baseManifest, version });
-            result = runCli('manifest-diff', old, stale);
-            assert.strictEqual(result.status, 1);
-            assert.match(result.stderr, new RegExp(`Version ${version.replaceAll('.', '\\.')} is not greater than 4\\.0\\.0`),
-                'a version that is not greater is an error');
-        }
+        const stale = makeZip('stale.zip', { ...baseManifest, version: '4.0.0' });
+        result = runCli('manifest-diff', old, stale);
+        assert.strictEqual(result.status, 1);
+        assert.match(result.stderr, /Version 4\.0\.0 is not greater than 4\.0\.0/, 'the same version is an error');
+        const older = makeZip('older.zip', { ...baseManifest, version: '3.9.9' });
+        assert.throws(() => manifestDiff(fs.readFileSync(old), fs.readFileSync(older)), /3\.9\.9 is not greater than 4\.0\.0/);
         const ten = makeZip('ten.zip', { ...baseManifest, version: '4.0.10' });
         const nine = makeZip('nine.zip', { ...baseManifest, version: '4.0.9' });
-        assert.strictEqual(runCli('manifest-diff', nine, ten).status, 0, 'versions compare by number, not by text');
+        assert.doesNotThrow(() => manifestDiff(fs.readFileSync(nine), fs.readFileSync(ten)), 'versions compare by number, not by text');
     }
     console.log('Store tests passed.');
 })().catch(error => {

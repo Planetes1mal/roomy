@@ -23,24 +23,7 @@ function strings(dictionary: typeof en, demo: {
     const text = Object.fromEntries(Object.entries(dictionary).map(([key, entry]) => [key, entry.message])) as Record<keyof typeof en, string>;
     return {
         ...text, ...demo,
-        width: text.widthLabel,
-        originalWidth: text.nativeWidth,
         spacingSteps: { original: text.spacingOriginal, compact: text.spacingCompact, tighter: text.spacingTighter, custom: text.spacingCustom },
-        lineHeight: text.lineHeightLabel,
-        paragraphSpacing: text.paragraphSpacingLabel,
-        timeline: text.navigationLabel,
-        dotsTimeline: text.dotsTimelineLabel,
-        userFullWidth: text.userFullWidthLabel,
-        codeWrap: text.codeWrapLabel,
-        outdated: text.pageOutdated,
-        reload: text.reloadTab,
-        reportProblem: text.helpReportIssue,
-        percent: text.percentOfWindow,
-        from: text.rangeFrom,
-        to: text.rangeTo,
-        language: text.uiLanguageLabel,
-        languageAuto: text.uiLanguageAuto,
-        appearance: text.themeLabel,
         themes: { auto: text.themeAuto, light: text.themeLight, dark: text.themeDark }
     };
 }
@@ -109,17 +92,4 @@ export const STRINGS: Record<Lang, Strings> = {
     })
 };
 
-export const fill = (text: string, vars: Record<string, string | number> = {}) =>
-    text.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ''));
-
-const HAN_LATIN = /(?<=\p{Script=Han})(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=\p{Script=Han})/gu;
-
-export function names(list: string[], lang: Lang): string {
-    const joined = new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(list);
-    return lang.startsWith('zh') ? joined.replace(HAN_LATIN, ' ') : joined;
-}
-
-export function helpUrl(lang: Lang, section?: 'report'): string {
-    const siteLang = lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'en';
-    return `https://planetes1mal.github.io/roomy/?lang=${siteLang}#/help${section ? `/${section}` : ''}`;
-}
+export { fill, helpUrl, names } from '../../../src/ui/text.ts';

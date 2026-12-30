@@ -1,14 +1,13 @@
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 const fontsDir = join(root, 'fonts');
 const packages = join(root, 'website', 'node_modules');
 
-export const FUNNEL_RANGE = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
+const FUNNEL_RANGE = 'U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD';
 const FUNNEL = [
     { family: 'Funnel Sans', package: '@fontsource/funnel-sans', file: 'funnel-sans', weights: [400, 500, 600] },
     { family: 'Funnel Display', package: '@fontsource/funnel-display', file: 'funnel-display', weights: [300, 400, 500] }
@@ -21,14 +20,14 @@ const NOTO_WEIGHTS = { min: 400, max: 600 };
 const CJK_PUNCTUATION = '，。、：；！？（）《》「」『』【】…—～·';
 const HAN = /\p{Script=Han}/u;
 
-function parseRange(range: string): [number, number][] {
+export function parseRange(range: string): [number, number][] {
     return range.split(',').map(part => {
         const [from = '', to = from] = part.trim().replace(/^U\+/i, '').split('-');
         return [parseInt(from, 16), parseInt(to, 16)];
     });
 }
 
-const funnelCovers = (() => {
+export const funnelCovers = (() => {
     const ranges = parseRange(FUNNEL_RANGE);
     return (code: number) => ranges.some(([from, to]) => code >= from && code <= to);
 })();
@@ -47,7 +46,7 @@ export function chineseCharacters(locale: string): Set<number> {
 }
 
 export function sourceCharacters(): Set<number> {
-    return codePoints(sourceFiles(join(root, 'src', 'ui')).concat(sourceFiles(join(root, 'src', 'popup')), sourceFiles(join(root, 'src', 'options')))
+    return codePoints(['shared', 'ui', 'popup', 'options'].flatMap(dir => sourceFiles(join(root, 'src', dir)))
         .flatMap(file => [...readFileSync(file, 'utf8')].filter(char => HAN.test(char))));
 }
 
@@ -99,13 +98,7 @@ export function cmapCodePoints(data: Buffer): Set<number> {
     for (let i = 0; i < cmap.readUInt16BE(2); i++) {
         const table = cmap.subarray(cmap.readUInt32BE(4 + i * 8 + 4));
         const format = table.readUInt16BE(0);
-        if (format === 12) {
-            for (let g = 0; g < table.readUInt32BE(12); g++) {
-                const start = table.readUInt32BE(16 + g * 12);
-                const end = table.readUInt32BE(20 + g * 12);
-                for (let code = start; code <= end; code++) codes.add(code);
-            }
-        } else if (format === 4) {
+        if (format === 4) {
             const segments = table.readUInt16BE(6) / 2;
             const ends = 14;
             const starts = ends + segments * 2 + 2;
@@ -147,7 +140,7 @@ function oflBody(packageName: string): string {
 
 const hex = (code: number) => code.toString(16).toUpperCase().padStart(4, '0');
 
-function rangeOf(codes: number[]): string {
+export function rangeOf(codes: number[]): string {
     const sorted = [...codes].sort((a, b) => a - b);
     const parts: string[] = [];
     for (let i = 0; i < sorted.length; i++) {

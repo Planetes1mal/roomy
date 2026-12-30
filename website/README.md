@@ -28,6 +28,6 @@ After that, `npm run dev` starts the dev server and `npm run preview` serves `di
 - `#/`: home with the demo
 - `#/help`: help, which the extension's Help link opens
 - `#/popup`, `#/popup/<state>`, `#/popup/settings`: the popup and settings page in every state
-- `#/store/{small,marquee,shot,social}`: store and GitHub images
+- `#/store/feature/{1-5}`, `#/store/card/{small,marquee,social}`, `#/store/readme`: store and GitHub images
 
 Add `?lang=en`, `?lang=zh-CN` or `?lang=zh-TW` to pick the language. `?theme=dark` applies on the gallery and store routes.

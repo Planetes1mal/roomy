@@ -1,10 +1,9 @@
-import { build as buildAsync, buildSync, type BuildOptions, type Plugin } from 'esbuild';
-import { cpSync, mkdirSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { build as buildAsync, buildSync, type BuildOptions } from 'esbuild';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { SITES, getBundleSources } from '../src/shared/sites.ts';
+import { SHARED_CSS, SITES } from '../src/shared/sites.ts';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 export const outDir = join(root, 'dist');
 
 const STATIC_FILES = ['manifest.json', 'LICENSE', 'icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png'];
@@ -41,18 +40,15 @@ export function bundleScript(files: ScriptEntry, format: Format = 'iife'): strin
     return buildSync(scriptOptions(files, format)).outputFiles![0]!.text;
 }
 
-export async function bundleScriptWith(files: ScriptEntry, format: Format, overrides: Record<string, string>): Promise<string> {
-    const replaced = new Map(Object.entries(overrides).map(([file, contents]) => [resolve(root, file), contents]));
-    const plugin: Plugin = {
-        name: 'override',
-        setup(build) {
-            build.onLoad({ filter: /\.[jt]s$/ }, args => {
-                const contents = replaced.get(resolve(args.path));
-                return contents === undefined ? undefined : { contents, loader: args.path.endsWith('.ts') ? 'ts' : 'js' };
-            });
-        }
-    };
-    const result = await buildAsync({ ...scriptOptions(files, format), plugins: [plugin] });
+export async function bundleWithSite(files: ScriptEntry, site: string): Promise<string> {
+    const registry = readFileSync(join(root, 'src/shared/sites.ts'), 'utf8');
+    const start = 'export const SITES: Site[] = [';
+    if (!registry.includes(start)) throw new Error(`src/shared/sites.ts no longer contains: ${start}`);
+    const contents = registry.replace(start, `${start}${site},`);
+    const result = await buildAsync({ ...scriptOptions(files, 'iife'), plugins: [{
+        name: 'site',
+        setup: build => build.onLoad({ filter: /[\\/]src[\\/]shared[\\/]sites\.ts$/ }, () => ({ contents, loader: 'ts' }))
+    }] });
     return result.outputFiles![0]!.text;
 }
 
@@ -66,12 +62,6 @@ export function bundleStyle(files: string[]): string {
     return result.outputFiles[0]!.text;
 }
 
-function pageFiles(page: string): string[] {
-    return readdirSync(join(root, 'src', page), { withFileTypes: true })
-        .filter(entry => entry.isFile() && entry.name.endsWith('.html'))
-        .map(entry => `${page}/${entry.name}`);
-}
-
 function localeFiles(): string[] {
     return readdirSync(join(root, '_locales'), { withFileTypes: true })
         .filter(entry => entry.isDirectory())
@@ -80,7 +70,7 @@ function localeFiles(): string[] {
 
 function fontFiles(): string[] {
     return readdirSync(join(root, 'fonts'), { withFileTypes: true, recursive: true })
-        .filter(entry => entry.isFile())
+        .filter(entry => entry.isFile() && /\.(css|woff2|txt)$/.test(entry.name))
         .map(entry => relative(root, join(entry.parentPath, entry.name)));
 }
 
@@ -95,51 +85,41 @@ function copy(from: string, to: string) {
     cpSync(join(root, from), join(outDir, to));
 }
 
-export function build(): string[] {
+export function build() {
     rmSync(outDir, { recursive: true, force: true });
-    const files = [...STATIC_FILES, ...localeFiles(), ...fontFiles()];
-    for (const file of files) copy(file, file);
+    for (const file of [...STATIC_FILES, ...localeFiles(), ...fontFiles()]) copy(file, file);
     for (const page of PAGES) {
-        for (const file of pageFiles(page)) {
-            copy(join('src', file), file);
-            files.push(file);
-        }
+        copy(`src/${page}/${page}.html`, `${page}/${page}.html`);
         emit(`${page}/${page}.js`, bundleScript([`src/${page}/${page}.ts`], 'esm'));
-        emit(`${page}/${page}.css`, bundleStyle(['src/ui/ui.css', `src/${page}/${page}.css`]));
-        files.push(`${page}/${page}.js`, `${page}/${page}.css`);
+        emit(`${page}/${page}.css`, bundleStyle(['src/ui/tokens.css', 'src/ui/page.css', 'src/ui/ui.css', `src/${page}/${page}.css`]));
     }
     emit('ui/theme.js', bundleScript(['src/ui/theme.ts']));
-    files.push('ui/theme.js');
     for (const site of SITES) {
-        const sources = getBundleSources(site.id)!;
-        emit(`content/${site.id}.js`, bundleScript(runtimeEntry(sources.adapter)));
-        emit(`content/${site.id}.css`, bundleStyle(sources.css));
-        files.push(`content/${site.id}.js`, `content/${site.id}.css`);
+        emit(`content/${site.id}.js`, bundleScript(runtimeEntry(site.adapter.ts)));
+        emit(`content/${site.id}.css`, bundleStyle(site.adapter.css ? [...SHARED_CSS, site.adapter.css] : SHARED_CSS));
     }
     emit('background.js', bundleScript(['src/background.ts']));
-    files.push('background.js');
-    return files.map(file => file.replaceAll('\\', '/')).sort();
 }
 
 if (import.meta.main) {
     const started = performance.now();
-    const files = build();
-    console.log(`Built ${files.length} files into dist/ in ${Math.round(performance.now() - started)} ms`);
+    build();
+    console.log(`Built dist/ in ${Math.round(performance.now() - started)} ms`);
     if (process.argv.includes('--watch')) {
         let timer: ReturnType<typeof setTimeout> | undefined;
         const rebuild = () => {
             clearTimeout(timer);
             timer = setTimeout(() => {
                 try {
-                    const count = build().length;
-                    console.log(`${new Date().toLocaleTimeString()} rebuilt ${count} files`);
+                    build();
+                    console.log(`${new Date().toLocaleTimeString()} rebuilt dist/`);
                 } catch (error) {
                     console.error(`${new Date().toLocaleTimeString()} build failed: ${(error as Error).message}`);
                 }
             }, 50);
         };
         for (const dir of ['src', '_locales', 'icons', 'fonts']) watch(join(root, dir), { recursive: true }, rebuild);
-        watch(join(root, 'manifest.json'), rebuild);
+        watch(root, (_, file) => { if (file === 'manifest.json') rebuild(); });
         console.log('Watching src/, _locales/, icons/, fonts/ and manifest.json');
     }
 }

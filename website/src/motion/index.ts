@@ -22,6 +22,11 @@ const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const INTERRUPTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
 
+export function onInterrupt(stop: () => void): () => void {
+    for (const name of INTERRUPTS) addEventListener(name, stop, { once: true, passive: true });
+    return () => { for (const name of INTERRUPTS) removeEventListener(name, stop); };
+}
+
 export function glideTo(target: HTMLElement, instant = false): AnimationPlaybackControls | null {
     const margin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
     const top = Math.max(0, Math.min(target.getBoundingClientRect().top + scrollY - margin, document.documentElement.scrollHeight - innerHeight));
@@ -32,9 +37,7 @@ export function glideTo(target: HTMLElement, instant = false): AnimationPlayback
         return null;
     }
     const controls = animate(scrollY, top, { ...transition(M.scroll), onUpdate: y => scrollTo(0, y), onComplete: settle });
-    const stop = () => controls.stop();
-    for (const name of INTERRUPTS) addEventListener(name, stop, { once: true, passive: true });
-    controls.finished.finally(() => { for (const name of INTERRUPTS) removeEventListener(name, stop); });
+    controls.finished.finally(onInterrupt(() => controls.stop()));
     return controls;
 }
 
@@ -62,7 +65,7 @@ function splitLines(heading: HTMLElement) {
         return line;
     });
     heading.replaceChildren(...lines);
-    return { lines, restore: () => heading.replaceChildren(node) };
+    return { lines, restore: () => { if (heading.contains(lines[0])) heading.replaceChildren(node); } };
 }
 
 export function useEntrance(root: RefObject<HTMLElement | null>) {

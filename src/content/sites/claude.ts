@@ -1,4 +1,4 @@
-import { chat, defineAdapter, home, NOT_APPLICABLE, owners, UNKNOWN } from '../runtime/adapter.ts';
+import { chat, home, NOT_APPLICABLE, owners, UNKNOWN, type SiteAdapter } from '../runtime/adapter.ts';
 import { findVisible, scrollOwner } from '../runtime/reads.ts';
 
 export const selectors = {
@@ -9,7 +9,6 @@ export const selectors = {
     chatBody: '[data-testid="chat-column-body"]',
     turn: '[data-turn-key]',
     userMessage: '[data-testid="user-message"]',
-    assistantMessage: '[data-testid="assistant-message"]',
     assistantBody: '[data-testid="assistant-message"] :is(.standard-markdown, .prose)',
     messageActions: '[data-testid="message-actions"], [data-testid="user-message-actions"]',
     editor: '[data-testid="chat-input"]',
@@ -22,7 +21,7 @@ export const selectors = {
         '[data-testid="transcript-row"], [data-testid="chat-input"], main'
 };
 
-export default defineAdapter({
+export default {
     id: 'claude',
     selectors,
     discover(reads) {
@@ -44,14 +43,9 @@ export default defineAdapter({
         if (editor) {
             const grid = editor.closest(selectors.homeGrid);
             if (grid) return home({ pane: grid, width: owners({ element: grid, strategy: 'variable' }) });
-            const slot = editor.closest(selectors.homeSlot);
-            let owner: Element | null = null;
-            for (let element: Element | null = editor; slot && element && element !== slot; element = element.parentElement) {
-                if (element.parentElement === slot) owner = element;
-            }
-            if (owner && slot?.parentElement) {
-                return home({ pane: slot.parentElement, width: owners({ element: owner, strategy: 'maxWidth' }) });
-            }
+            const owner = editor.closest(`${selectors.homeSlot} > *`);
+            const pane = owner?.parentElement?.parentElement;
+            if (owner && pane) return home({ pane, width: owners({ element: owner, strategy: 'maxWidth' }) });
         }
         return findVisible(reads, selectors.chatColumn) || findVisible(reads, selectors.chatBody) ? UNKNOWN : NOT_APPLICABLE;
     },
@@ -62,11 +56,10 @@ export default defineAdapter({
         exclude: `${selectors.messageActions}, .sr-only`
     },
     turnKey: element => element.closest(selectors.turn)?.getAttribute('data-turn-key') ?? null,
-    rail: { topInset: 56, bottomInset: 8, scrollInset: 72 },
     watch: {
         markers: selectors.markers,
         attributes: ['data-testid', 'data-is-streaming', 'data-chat-hidden', 'data-turn-key', 'data-autoscroll-container',
             'data-chat-input-container', 'data-chorus-card-slot'],
         timing: 'frame'
     }
-});
+} satisfies SiteAdapter;

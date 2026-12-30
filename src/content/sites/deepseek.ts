@@ -1,11 +1,10 @@
-import { chat, defineAdapter, home, NOT_APPLICABLE, owners, UNKNOWN } from '../runtime/adapter.ts';
+import { chat, home, NOT_APPLICABLE, owners, UNKNOWN, type SiteAdapter } from '../runtime/adapter.ts';
 import { findVisible, type Reads } from '../runtime/reads.ts';
 
 export const selectors = {
     scroll: '.ds-virtual-list',
     list: '.ds-virtual-list-items',
     column: '.ds-virtual-list-visible-items',
-    message: '.ds-message',
     assistantBody: '.ds-message .ds-markdown',
     userBubble: '.ds-message > div:has(> .ds-collapsible-text)',
     codeBanner: '.md-code-block-banner-wrap',
@@ -22,7 +21,7 @@ function widthOwner(reads: Reads, editor: Element): Element | null {
     return null;
 }
 
-export default defineAdapter({
+export default {
     id: 'deepseek',
     selectors,
     discover(reads) {
@@ -46,4 +45,4 @@ export default defineAdapter({
         exclude: `${selectors.codeBanner}, ${selectors.controls}`
     },
     watch: { markers: selectors.markers, timing: 'frame' }
-});
+} satisfies SiteAdapter;

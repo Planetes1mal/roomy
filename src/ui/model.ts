@@ -2,28 +2,34 @@ import { SITES, hasCapability, get as getSite } from '../shared/sites.ts';
 import type { SiteSettings } from '../shared/codecs.ts';
 import { PROTOCOL_VERSION, type LayoutStatus } from '../shared/protocol.ts';
 
-export type SiteStatus = 'on' | 'off' | 'needsAccess';
+type SiteStatus = 'on' | 'off' | 'needsAccess';
 export type SpacingStep = 'original' | 'compact' | 'tighter';
 export type PageCondition = 'ok' | 'outdated' | 'unavailable' | 'widthUnknown' | 'readingUnknown' | 'notApplicable' | 'loading';
-export type LayoutReason = 'width' | 'reading' | 'notApplicable' | 'loading';
 export type WidthChoice = 'original' | number | null;
 
 export const SPACING_STEPS: Readonly<Record<SpacingStep, number>> = { original: 0, compact: 50, tighter: 100 };
-export const FONT_STEPS = [100, 110, 125, 140] as const;
+export const SPACING_LABELS = { original: 'spacingOriginal', compact: 'spacingCompact', tighter: 'spacingTighter', custom: 'spacingCustom' } as const;
+export const STATUS_LABELS = { on: 'statusOn', off: 'statusOff', needsAccess: 'statusNeedsAccess' } as const;
+export const FONT_STEPS: readonly number[] = [100, 110, 125, 140];
+
+export const siteName = (site: string) => getSite(site)!.name;
+export const siteHost = (site: string) => new URL(getSite(site)!.url).hostname;
+export const openUrl = (site: string) => getSite(site)!.openUrl ?? getSite(site)!.url;
+export const widthText = ({ value, unit }: SiteSettings['chatWidthSetting']) => unit === 'px' ? `${value} px` : `${value}%`;
 
 export type Settings = Readonly<Record<string, SiteSettings>>;
-export type Granted = Readonly<Record<string, boolean>>;
+type Granted = Readonly<Record<string, boolean>>;
 
-export function siteStatus(site: string, settings: Settings, granted: Granted): SiteStatus {
+function siteStatus(site: string, settings: Settings, granted: Granted): SiteStatus {
     if (!granted[site]) return 'needsAccess';
     return settings[site]?.siteEnabled === false ? 'off' : 'on';
 }
 
-export function missingSites(granted: Granted): string[] {
+function missingSites(granted: Granted): string[] {
     return SITES.filter(site => !granted[site.id]).map(site => site.id);
 }
 
-export function spacingStep(settings: SiteSettings): SpacingStep | 'custom' | null {
+export function spacingStep(settings: Pick<SiteSettings, 'messageCompactness' | 'messageSpacingCustom'>): SpacingStep | 'custom' | null {
     if (settings.messageSpacingCustom) return 'custom';
     return (Object.keys(SPACING_STEPS) as SpacingStep[]).find(step => SPACING_STEPS[step] === settings.messageCompactness) ?? null;
 }
@@ -39,19 +45,17 @@ export interface Panel {
     site: string;
     settings: SiteSettings;
     reading: boolean;
-    width: WidthChoice;
-    spacing: SpacingStep | 'custom' | null;
 }
 
 export type PopupView =
     | { kind: 'unsupportedPage'; sites: readonly { site: string; status: SiteStatus }[]; missing: readonly string[] }
-    | { kind: 'needsAccess'; site: string; missing: readonly string[] }
+    | { kind: 'needsAccess'; site: string }
     | { kind: 'off'; site: string }
     | { kind: 'ready'; panel: Panel; fresh: readonly string[]; reloaded: boolean }
     | { kind: 'pageOutdated'; panel: Panel; cause: 'outdated' | 'unavailable' }
-    | { kind: 'layoutUnknown'; panel: Panel; reason: LayoutReason };
+    | { kind: 'layoutUnknown'; panel: Panel; reason: Exclude<PageCondition, 'ok' | 'outdated' | 'unavailable'> };
 
-export interface PopupInputs {
+interface PopupInputs {
     tabSite: string | null;
     page: PageCondition;
     settings: Settings;
@@ -60,28 +64,22 @@ export interface PopupInputs {
     reloaded: boolean;
 }
 
-const LAYOUT_REASONS: Partial<Record<PageCondition, LayoutReason>> = {
-    widthUnknown: 'width', readingUnknown: 'reading', notApplicable: 'notApplicable', loading: 'loading'
-};
-
 function panelFor(site: string, settings: SiteSettings): Panel {
-    return { site, settings, reading: hasCapability(site, 'reading'), width: widthChoice(settings), spacing: spacingStep(settings) };
+    return { site, settings, reading: hasCapability(site, 'reading') };
 }
 
 export function popupView(inputs: PopupInputs): PopupView {
-    const { tabSite, page, settings, granted } = inputs;
+    const { tabSite: site, page, settings, granted } = inputs;
     const missing = missingSites(granted);
-    const site = tabSite && getSite(tabSite) && settings[tabSite] ? tabSite : null;
     if (!site) {
         return { kind: 'unsupportedPage', sites: SITES.map(entry => ({ site: entry.id, status: siteStatus(entry.id, settings, granted) })), missing };
     }
     const status = siteStatus(site, settings, granted);
-    if (status === 'needsAccess') return { kind: 'needsAccess', site, missing };
+    if (status === 'needsAccess') return { kind: 'needsAccess', site };
     if (status === 'off') return { kind: 'off', site };
     const panel = panelFor(site, settings[site]!);
     if (page === 'outdated' || page === 'unavailable') return { kind: 'pageOutdated', panel, cause: page };
-    const reason = LAYOUT_REASONS[page];
-    if (reason) return { kind: 'layoutUnknown', panel, reason };
+    if (page !== 'ok') return { kind: 'layoutUnknown', panel, reason: page };
     return { kind: 'ready', panel, fresh: inputs.fresh.filter(id => !granted[id]), reloaded: inputs.reloaded };
 }
 
@@ -94,7 +92,7 @@ const WIDTH_CONDITIONS: Partial<Record<string, PageCondition>> = { unsupported: 
 export function pageCondition(site: string, status: LayoutStatus | undefined | 'failed', settings: SiteSettings): PageCondition {
     if (status === 'failed') return 'unavailable';
     if (!status || status.site !== site) return 'ok';
-    if ((status.protocolVersion ?? 0) < PROTOCOL_VERSION || (!status.capabilities && settings.navigationEnabled)) return 'outdated';
+    if ((status.protocolVersion ?? 0) < PROTOCOL_VERSION) return 'outdated';
     const width = status.siteEnabled && status.widthEnabled ? WIDTH_CONDITIONS[status.status ?? ''] : undefined;
     if (width) return width;
     if (status.siteEnabled && status.reading?.status === 'unsupported' && hasReadingEffect(settings)) return 'readingUnknown';
@@ -119,7 +117,7 @@ export function sectionHash(section: Section): string {
 }
 
 export type SiteRow = 'siteEnabled' | 'timeline' | 'dotsTimeline' | 'userFullWidth' | 'codeWrap';
-export type PopupValue = 'width' | 'textSize' | 'spacing';
+type PopupValue = 'width' | 'textSize' | 'spacing';
 
 export interface SitePage {
     site: string;
@@ -130,7 +128,7 @@ export interface SitePage {
     spacing: SpacingStep | 'custom' | null;
 }
 
-export interface SettingsView {
+interface SettingsView {
     section: Section;
     nav: readonly { site: string; status: SiteStatus }[];
     missing: readonly string[];

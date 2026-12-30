@@ -55,7 +55,7 @@ function Contents({ kind, parts, label }: { kind: DocKind; parts: Part[]; label:
     );
 }
 
-function Changelog({ parts }: { parts: Part[] }) {
+function Sections({ parts }: { parts: Part[] }) {
     return parts.map(part => {
         const { lead, parts: groups } = split(part.blocks, 3);
         return (
@@ -68,15 +68,6 @@ function Changelog({ parts }: { parts: Part[] }) {
             </section>
         );
     });
-}
-
-function Sections({ parts }: { parts: Part[] }) {
-    return parts.map(part => (
-        <section key={part.id} id={part.id} className="doc__section" aria-labelledby={`${part.id}-title`}>
-            <h2 id={`${part.id}-title`} tabIndex={-1}><Text parts={part.title} /></h2>
-            <div className="doc__flow"><Blocks blocks={part.blocks} /></div>
-        </section>
-    ));
 }
 
 function Licenses({ lang }: { lang: SiteLang }) {
@@ -92,20 +83,17 @@ function Licenses({ lang }: { lang: SiteLang }) {
     );
 }
 
-function sectioned(kind: 'changelog' | 'privacy', lang: SiteLang): { lead: ReactNode; parts: Part[]; body: ReactNode; docLang: string } {
+function sectioned(kind: 'changelog' | 'privacy', lang: SiteLang): { lead: ReactNode; parts: Part[]; body: ReactNode } {
     const c = SITE_COPY[lang];
     if (kind === 'changelog') {
         const { parts } = split(docs.changelog[lang], 2);
-        return { lead: null, parts, body: <Changelog parts={parts} />, docLang: lang };
+        return { lead: null, parts, body: <Sections parts={parts} /> };
     }
     const { date, intro, text } = docs.privacy;
     const { lead, parts } = split(text[lang], 3);
-    if (lang === 'en') return { lead: <><Blocks blocks={intro} /><Blocks blocks={lead} /></>, parts, body: <Sections parts={parts} />, docLang: 'en' };
+    if (lang === 'en') return { lead: <><Blocks blocks={intro} /><Blocks blocks={lead} /></>, parts, body: <Sections parts={parts} /> };
     const day = new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(date));
-    return {
-        lead: <><p><strong>{c.effectiveDate}：</strong>{day}</p><Blocks blocks={lead} /></>,
-        parts, body: <Sections parts={parts} />, docLang: lang
-    };
+    return { lead: <><p><strong>{c.effectiveDate}：</strong>{day}</p><Blocks blocks={lead} /></>, parts, body: <Sections parts={parts} /> };
 }
 
 export function Docs({ kind, lang, onLang }: { kind: DocKind; lang: SiteLang; onLang: (lang: SiteLang) => void }) {
@@ -113,29 +101,21 @@ export function Docs({ kind, lang, onLang }: { kind: DocKind; lang: SiteLang; on
     const title = { changelog: c.changelog, privacy: c.privacyPolicy, licenses: c.licenses }[kind];
     useEffect(() => { document.title = `Roomy: ${title}`; }, [title]);
     useEffect(() => { scrollTo(0, 0); }, [kind]);
-    if (kind === 'licenses') {
-        return (
-            <>
-                <SiteNav lang={lang} onLang={onLang} />
-                <main id="main" tabIndex={-1} className="doc container">
-                    <header className="doc__head"><h1>{title}</h1></header>
-                    <Licenses lang={lang} />
-                </main>
-                <SiteFooter lang={lang} />
-            </>
-        );
-    }
-    const { lead, parts, body, docLang } = sectioned(kind, lang);
+    const page = kind === 'licenses' ? null : sectioned(kind, lang);
     return (
         <>
             <SiteNav lang={lang} onLang={onLang} />
-            <main id="main" tabIndex={-1} className="doc doc--sections container">
+            <main id="main" tabIndex={-1} className={page ? 'doc doc--sections container' : 'doc container'}>
                 <header className="doc__head"><h1>{title}</h1></header>
-                <Contents kind={kind} parts={parts} label={kind === 'changelog' ? c.versions : c.contents} />
-                <article className="doc__body" lang={docLang}>
-                    {lead && <div className="doc__lead">{lead}</div>}
-                    {body}
-                </article>
+                {page ? (
+                    <>
+                        <Contents kind={kind} parts={page.parts} label={kind === 'changelog' ? c.versions : c.contents} />
+                        <article className="doc__body">
+                            {page.lead && <div className="doc__lead">{page.lead}</div>}
+                            {page.body}
+                        </article>
+                    </>
+                ) : <Licenses lang={lang} />}
             </main>
             <SiteFooter lang={lang} />
         </>

@@ -1,9 +1,9 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useReducer, useRef, useState, type ReactNode } from 'react';
 import { motion } from 'motion/react';
 import { DemoChat, demoStateOf, type ColumnSize, type DemoState } from '@/components/DemoChat';
 import { Ripples, RipplesToggle } from '@/components/Ripples';
 import { Popup } from '@/popup/Popup';
-import { initialState, type PopupState } from '@/popup/model';
+import { initialState, reduce } from '@/popup/model';
 import type { SiteLang } from '@/lib/route';
 import type { SiteCopy } from '@/pages/copy';
 import { M, transition, useEntrance } from '@/motion';
@@ -36,14 +36,12 @@ function Ruler({ size, c, atEdge, dragging }: { size: ColumnSize | null; c: Site
 }
 
 export function HeroStage({ lang, c, text }: { lang: SiteLang; c: SiteCopy; text: ReactNode }) {
-    const [popup, setPopup] = useState<PopupState | null>(null);
+    const [popup, dispatch] = useReducer(reduce, 'chatgpt', initialState);
     const [size, setSize] = useState<ColumnSize | null>(null);
     const [dragging, setDragging] = useState(false);
-    const initial = useMemo(() => initialState('chatgpt'), []);
-    const demo = useMemo(() => demoStateOf(popup ?? initial), [popup, initial]);
-    const onState = useCallback((state: PopupState) => setPopup(state), []);
+    const demo = useMemo(() => demoStateOf(popup), [popup]);
     const chat = <DemoChat className="stage__chat" lang={lang} state={demo} title={c.chatTitle} onColumn={setSize} />;
-    const control = <Popup lang={lang} initial={initial} onState={onState} widthOnly />;
+    const control = <Popup lang={lang} state={popup} dispatch={dispatch} widthOnly />;
 
     const hero = useRef<HTMLElement>(null);
     useEntrance(hero);
@@ -51,7 +49,7 @@ export function HeroStage({ lang, c, text }: { lang: SiteLang; c: SiteCopy; text
         <div className="lede container">
             <section className="hero" ref={hero}>
                 {text}
-                <div className="hero__popup pool" data-theme="light" data-ui="" role="group" aria-label={c.popupLabel}
+                <div className="hero__popup pool" data-theme="light" role="group" aria-label={c.popupLabel}
                     onGotPointerCapture={() => setDragging(true)} onLostPointerCapture={() => setDragging(false)}>
                     <Ripples />
                     {control}

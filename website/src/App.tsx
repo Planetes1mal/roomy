@@ -33,7 +33,7 @@ export function App() {
     return (
         <Suspense fallback={null}>
             {page === 'popup' ? <Gallery lang={lang} onLang={onLang} theme={theme} onTheme={onTheme} />
-                : page === 'store' ? <Store kind={route[1] ?? 'shot'} variant={route[2]} lang={storeLang} />
+                : page === 'store' ? <Store kind={route[1] ?? 'feature'} variant={route[2]} lang={storeLang} />
                     : page === 'help' ? <Help lang={lang} onLang={onLang} section={route[1]} />
                         : doc ? <Docs kind={doc} lang={lang} onLang={onLang} />
                             : <Site lang={lang} onLang={onLang} />}

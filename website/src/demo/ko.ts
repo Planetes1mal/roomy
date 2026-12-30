@@ -38,7 +38,7 @@ export const content: ChatContent = {
                     ask: '그걸 스타일시트에 바로 붙여 넣을 수 있는 CSS 사용자 지정 속성으로 바꿔 주세요.',
                     answer: [
                         { kind: 'p', text: '팔레트를 `:root` 블록으로 정리했습니다. 히어로 이미지 뒤에 깔 그라데이션도 넣었는데, 판화처럼 페이지가 하늘에서 물로 이어지며 옅어집니다. 나머지 값은 모두 기본 여섯 가지 색을 참조하므로 한 색만 조정해도 나머지가 따라옵니다.' },
-                        { kind: 'code', lang: 'css', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
+                        { kind: 'code', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
                         { kind: 'p', text: '긴 `--hero-wash` 줄만 눈으로 보며 다듬을 만합니다. 아래쪽 가장자리가 상품 사진에 비해 너무 무거워 보이면 마지막 색 위치를 70%에서 55%로 낮추세요.' }
                     ]
                 }
@@ -78,7 +78,7 @@ export const content: ChatContent = {
                             ['링크', '[swatch:#3E6A8F] 파도', '[swatch:#8DB4D8] 얕은 물', '7.9 : 1', '링크가 계속 파랗게 보이도록 더 밝은 파란색'],
                             ['강조', '[swatch:#C9A96E] 배', '[swatch:#D8BC86] 등불', '9.4 : 1', '가격과 장바구니 개수']
                         ] },
-                        { kind: 'code', lang: 'css', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
+                        { kind: 'code', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
                     ]
                 }
             ]
@@ -136,7 +136,7 @@ export const content: ChatContent = {
                     answer: [
                         { kind: 'p', text: '먼저 연 사이의 간격은 본문과 같은 기준선 격자 위에 빈 줄 정확히 하나로 유지하세요. 그러면 마주 보는 쪽의 줄이 맞아서 독자가 펼침면 전체에서 줄 수를 셀 수 있습니다. 연이 쪽을 넘어가야 한다면 한 쪽 아래에 최소 두 줄, 다음 쪽 위에 두 줄을 남기도록 하세요.' },
                         { kind: 'p', text: '진짜 함정은 쪽이 정확히 연의 끝에서 끝나는 경우입니다. 독자는 쪽을 넘겼을 때 그 빈 공간이 연 사이의 간격인지 쪽의 끝인지 알 수 없습니다. 많은 출판사는 쪽 아래에 작은 표시를 넣거나 한 줄을 옮겨 연의 끝이 쪽 중간에 오게 해서 해결합니다. 무엇을 택하든 책 전체에서 똑같이 적용하세요.' },
-                        { kind: 'code', lang: 'css', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
+                        { kind: 'code', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
                     ]
                 },
                 {
@@ -163,7 +163,7 @@ export const content: ChatContent = {
                         { kind: 'p', text: '기법적으로는 그 빛을 층으로 쌓아 만들었습니다. 그림자는 얇고 어둡게, 때로는 차가운 밑칠 위에 깔았고, 빛을 받는 부분은 빛이 도는 불투명한 물감으로 더 두껍게 쌓았습니다. 가장 밝은 가장자리에는 연한 물감의 작은 점을 따로 찍었는데, 지금은 “푸앙티예”라고 부르는 경우가 많습니다. 덕분에 빵 껍질, 놋쇠, 진주가 빛을 받아 반짝이는 것처럼 보입니다. 또한 라피스 라줄리를 갈아 만든, 금보다 비싼 천연 울트라마린을 파란 옷에 쓰고 그림자에도 섞었습니다. 그의 흰색이 결코 회색으로 보이지 않는 이유 중 하나입니다.' },
                         { kind: 'table', head: ['작품', '연도', '소장처', '광원', '색조', '눈여겨볼 곳'], rows: [
                             ['장교와 웃는 소녀', '1657년경', '프릭 컬렉션, 뉴욕', '열린 창(왼쪽)', '따뜻한 붉은색, 지도의 갈색, 흰 벽', '거의 실루엣으로 보이는 장교'],
-                            ['우유를 따르는 여인', '1660년경', '암스테르담 국립미술관', '창(왼쪽 위)', '울트라마린, 연주황, 황토색', '빵 위의 빛 점'],
+                            ['우유를 따르는 여인', '1660년경', '암스테르담 국립미술관', '창(왼쪽 위)', '울트라마린, 납주석 황, 황토색', '빵 위의 빛 점'],
                             ['열린 창가에서 편지를 읽는 소녀', '1657~1659년경', '드레스덴 고전 거장 회화관', '열린 창(왼쪽)', '붉은 커튼, 초록 천, 올리브색 드레스', '유리에 비친 그녀의 모습'],
                             ['물 주전자를 든 젊은 여인', '1662년경', '메트로폴리탄 미술관, 뉴욕', '그녀가 여는 창(왼쪽)', '은청색, 흰 리넨, 놋쇠', '머릿수건의 푸른 그림자'],
                             ['저울을 든 여인', '1664년경', '내셔널 갤러리 오브 아트, 워싱턴', '주황색 커튼 뒤의 창', '푸른 재킷, 따뜻한 갈색, 금색', '빛 속의 빈 저울'],

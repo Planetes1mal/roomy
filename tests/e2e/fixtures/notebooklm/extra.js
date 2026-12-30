@@ -60,7 +60,7 @@ module.exports.pageScenario = `
             await save(keys.enabled, false);
             out.paused = measure();
             await save(keys.enabled, true);
-            delete window[widerRoomySites.CORE_LOADED_FLAG];
+            delete window.widerCoreContentLoaded;
             new Function(window.coreSources)();
             await wait();
             out.takeover = [contexts.length, contexts[0].retired, railCount()];

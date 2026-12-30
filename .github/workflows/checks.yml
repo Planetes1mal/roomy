@@ -9,16 +9,16 @@ on:
     outputs:
       website:
         value: ${{ jobs.prepare.outputs.website }}
-      artifact:
-        value: ${{ jobs.prepare.outputs.artifact }}
 
 jobs:
   prepare:
-    name: Validate and build
+    name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       website: ${{ steps.plan.outputs.website }}
       suites: ${{ steps.plan.outputs.suites }}
+      jobs: ${{ steps.plan.outputs.jobs }}
       artifact: ${{ steps.plan.outputs.artifact }}
     steps:
       - uses: actions/checkout@v7
@@ -28,7 +28,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          package-manager-cache: false
 
       - name: Select checks for the complete diff
         id: plan
@@ -40,15 +39,11 @@ jobs:
       - name: Check tracked files, release metadata and translated website documents
         run: node scripts/test.js --quick
 
-      - name: Install tools and check types
+      - name: Build dist/
         if: steps.plan.outputs.suites != '[]'
         run: |
           npm ci
-          npm run typecheck
-
-      - name: Build dist/ and run unit and packaging tests
-        if: steps.plan.outputs.suites != '[]'
-        run: node scripts/test.js --extension
+          npm run build
 
       - uses: actions/upload-artifact@v7
         if: steps.plan.outputs.suites != '[]'
@@ -59,39 +54,57 @@ jobs:
           retention-days: 3
           overwrite: true
 
-  smoke:
-    name: Load Roomy and use the Gemini composer on ${{ matrix.os }}
+  unit:
+    name: Types, unit and packaging tests
+    needs: prepare
+    if: needs.prepare.outputs.suites != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: node scripts/test.js --extension
+
+  browser:
+    name: ${{ join(matrix.tests, ', ') }} on ${{ matrix.os }}
     needs: prepare
     if: needs.prepare.outputs.suites != '[]'
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, macos-latest]
+        tests: ${{ fromJSON(needs.prepare.outputs.jobs) }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: ./.github/actions/browser
+      - uses: actions/setup-node@v7
         with:
-          artifact: ${{ needs.prepare.outputs.artifact }}
-          suite: smoke
-
-  regression:
-    name: ${{ matrix.suite }} on ${{ matrix.os }}
-    needs: [prepare, smoke]
-    if: needs.prepare.outputs.suites != '[]'
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-        suite: ${{ fromJSON(needs.prepare.outputs.suites) }}
-    runs-on: ${{ matrix.os }}
-    steps:
-      - uses: actions/checkout@v7
+          node-version: '24'
+      - uses: actions/download-artifact@v8
         with:
-          persist-credentials: false
-      - uses: ./.github/actions/browser
-        with:
-          artifact: ${{ needs.prepare.outputs.artifact }}
-          suite: ${{ matrix.suite }}
+          name: ${{ needs.prepare.outputs.artifact }}
+          path: dist/
+      - run: npm ci
+      - name: Run Chrome checks
+        shell: pwsh
+        env:
+          TESTS: ${{ join(matrix.tests, ' ') }}
+        run: |
+          if ($IsWindows) {
+            $env:WG_CHROME = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe').'(default)'
+            $version = (Get-Item -LiteralPath $env:WG_CHROME).VersionInfo.ProductVersion
+          } else {
+            $env:WG_CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
+            $version = & $env:WG_CHROME --version
+          }
+          Write-Host "Chrome $version ($env:WG_CHROME)"
+          node scripts/ci.ts run ($env:TESTS -split ' ')

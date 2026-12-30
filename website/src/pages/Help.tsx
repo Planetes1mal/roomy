@@ -1,15 +1,14 @@
 import { useEffect, useReducer, useRef, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Ripples, RipplesToggle } from '@/components/Ripples';
-import { Icon } from '@/components/Icon';
 import { SiteFooter, SiteNav } from '@/components/SiteChrome';
-import { SiteToggles, Spacing, SwitchRow, TextSize, WidthCard } from '@/popup/controls';
+import { SiteToggles, Spacing, TextSize, WidthCard } from '@/popup/controls';
 import { pageStateOf, reduce, seed, type StateId } from '@/popup/model';
 import { Notices, Popup } from '@/popup/Popup';
 import { STRINGS } from '@/popup/strings';
 import { ReportCard } from '@/settings/Settings';
 import type { SiteLang } from '@/lib/route';
-import { glideTo } from '@/motion';
+import { glideTo, onInterrupt } from '@/motion';
 import { ISSUE_URL, SITE_COPY } from './copy';
 import { HELP, type FigureId, type HelpCopy, type Part } from './help-copy';
 
@@ -55,7 +54,6 @@ function Text({ lang }: { lang: SiteLang }) {
 
 function Timeline({ lang }: { lang: SiteLang }) {
     const [state, dispatch] = useDemo('ready');
-    const t = STRINGS[lang];
     const sample = HELP[lang].timeline;
     return (
         <div className="timeline-figure">
@@ -63,7 +61,6 @@ function Timeline({ lang }: { lang: SiteLang }) {
                 <ol className="tlmock__list" aria-hidden="true">
                     {sample.questions.map((question, index) => (
                         <li key={question} className="tlmock__row" data-current={index === 2 || undefined}>
-                            {index === 0 && <span className="tlmock__file"><Icon name="clip" size={12} /></span>}
                             <span className="tlmock__line">{question}</span>
                             <span className="tlmock__mark" />
                         </li>
@@ -72,8 +69,7 @@ function Timeline({ lang }: { lang: SiteLang }) {
             </div>
             <SettingsPart>
                 <section className="group">
-                    <SwitchRow control="timeline" label={t.timeline} hint={t.timelineHint} checked={state.sites.chatgpt.navigation}
-                        onChange={on => dispatch({ type: 'site', id: 'chatgpt', patch: { navigation: on } })} />
+                    <SiteToggles state={state} id="chatgpt" t={STRINGS[lang]} dispatch={dispatch} controls={['timeline']} />
                 </section>
             </SettingsPart>
         </div>
@@ -117,7 +113,7 @@ function Figure({ id, lang, h }: { id: FigureId; lang: SiteLang; h: HelpCopy }) 
     return (
         <figure className="help__figure pool">
             <Ripples />
-            <div className="help__figure-ui" data-ui="">{figure.render(lang)}</div>
+            <div className="help__figure-ui">{figure.render(lang)}</div>
             <figcaption className="help__figure-caption">{h[figure.surface]}</figcaption>
         </figure>
     );
@@ -137,8 +133,14 @@ export function Help({ lang, onLang, section }: { lang: SiteLang; onLang: (lang:
         }
         if (first) {
             glideTo(target, true);
-            document.fonts.ready.then(() => glideTo(target, true));
-            return;
+            let left = false;
+            const leave = () => { left = true; };
+            const release = onInterrupt(leave);
+            document.fonts.ready.then(() => {
+                release();
+                if (!left) glideTo(target, true);
+            });
+            return leave;
         }
         const glide = glideTo(target);
         return () => glide?.stop();

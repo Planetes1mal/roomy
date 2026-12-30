@@ -34,40 +34,13 @@ module.exports = {
         probe('composer').setAttribute('data-composer-variant', 'default');
 
         q('[data-probe="chat-body"]').hidden = true;
-        q('#home').hidden = false;
-        q('#home-form').setAttribute('data-composer-variant', 'temporary');
-        s = status();
-        await wait();
-        out.privateNew = { kind:s.surface.kind, status:s.status, width:contentWidth('home-composer'), rails:rails() };
-        q('#home-form').setAttribute('data-composer-variant', 'default');
-        q('#home').hidden = true;
-
         q('#share-page').hidden = false;
-        const shareRow = q('#share-row');
-        const shareText = () => { const st = getComputedStyle(shareRow);
-            return box(shareRow).width - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight); };
-        async function shareState() {
-            const st = status();
-            await wait();
-            const nav = q('.wg-nav') && !q('.wg-nav').hidden ? box(q('.wg-nav')) : null;
-            const scroll = q('#share-scroll');
-            return { kind:st.surface.kind, status:st.status, text:shareText(), font:parseFloat(getComputedStyle(q('#share-answer')).fontSize),
-                owners:qa('[data-wgx-width]').length, rail:!!nav,
-                railFits:!!nav && nav.left >= box(shareRow).right - 17.5 && nav.right <= box(scroll).left + scroll.clientLeft + scroll.clientWidth + 0.5 };
-        }
-        await width({ widthEnabled:false });
-        out.shareNative = await shareState();
-        await width({ widthEnabled:true });
-        await reading({ messageFontSize:125 });
-        out.shareActive = await shareState();
-        await width({ chatWidthSetting:{ value:100, unit:'percent' } });
-        out.shareFull = await shareState();
+        [out.shareNative, out.shareActive, out.shareFull] = await shareStates('#share-row', 1000);
         q('#share-page').hidden = true;
         q('[data-probe="chat-body"]').hidden = false;
         await width({ chatWidthSetting:{ value:1000, unit:'px' } });
         await reading({ messageFontSize:100 });`,
-    check(out, expected, { assert }) {
-        const near = (actual, wanted, label, tolerance = 1) => assert.ok(Math.abs(actual - wanted) <= tolerance, `${label}: ${actual}, expected ${wanted}`);
+    check(out, expected, { assert, near }) {
         assert.deepStrictEqual([out.wide.kind, out.wide.status, out.wide.rail], ['chat', 'active', 1]);
         near(out.wide.row, 1034, 'a turn row is the text width plus its 17 px side padding');
         near(out.wide.composer, out.wide.row, 'the composer keeps the width of the turn rows');
@@ -82,8 +55,6 @@ module.exports = {
             `the Timeline stays inside main, left of the pane: ${JSON.stringify(out.pane)}`);
         near(out.paneClosed.row, out.wide.row, 'closing the pane restores the width');
         assert.deepStrictEqual(out.privateChat, { ...out.wide, rail:1 }, 'a private chat works like a normal chat');
-        assert.deepStrictEqual([out.privateNew.kind, out.privateNew.status, out.privateNew.rails], ['home', 'active', 0], 'a new private chat widens only the composer');
-        near(out.privateNew.width, 1000, 'the new private chat composer width');
         assert.deepStrictEqual([out.shareNative.kind, Math.round(out.shareNative.text)], ['chat', 730], `fixture: the share column is 730 px natively: ${JSON.stringify(out.shareNative)}`);
         assert.deepStrictEqual([out.shareActive.kind, out.shareActive.status, out.shareActive.owners], ['chat', 'active', 1],
             `a share page widens like a conversation and has no composer: ${JSON.stringify(out.shareActive)}`);

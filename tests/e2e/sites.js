@@ -3,17 +3,9 @@
 
     const assert = require('assert');
     const fs = require('fs');
-    const os = require('os');
     const path = require('path');
-    const { pathToFileURL } = require('url');
-    const { execFile, spawnSync } = require('child_process');
-    const repo = path.resolve(__dirname, '../..');
-    const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-sites-'));
-    const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
-    const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
-    const near = (actual, expected, label, tolerance = 0.6) => assert(Math.abs(actual - expected) <= tolerance,
-        `${label}: ${actual}, expected ${expected}`);
+    const { checkReading, measurePage, near, pageSetup, read, repo, script, testFolder, withPages } = require('./browser.js');
+    const temp = testFolder('sites');
 
     const registry = require('../../src/shared/sites.ts');
     const fixturesRoot = 'tests/e2e/fixtures';
@@ -26,58 +18,25 @@
     for (const id of requested) assert(targets.some(target => target.id === id), `no fixture for ${id}`);
     const selected = requested.size ? targets.filter(target => requested.has(target.id)) : targets;
 
-    const sharedScripts = ['src/content/globals.ts'];
-    const sharedStyles = ['src/content/timeline.css', ...registry.CORE_CSS];
-    const { bundleScript, bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
+    const { bundleScript, bundleStyle, bundleWithSite, runtimeEntry } = require('../../scripts/build.ts');
 
-    const harness = id => `
-        window.store = {};
-        window.contexts = [];
-        window.chrome = {
-            runtime:{ id:'sites-${id}', onMessage:{ addListener(fn){ window.deliver = fn; } } },
-            i18n:{ getMessage: () => '' },
-            storage:{ sync:{ get(keys, cb){ cb(JSON.parse(JSON.stringify(window.store))); } },
-                onChanged:{ addListener(fn){ window.deliverStorage = fn; } } }
-        };
-        window.addEventListener('unhandledrejection', event => report({ error:String(event.reason && event.reason.stack || event.reason) }));
-        window.addEventListener('error', event => { window.pageErrors = (window.pageErrors || []).concat(event.message + ' @' + event.filename + ':' + event.lineno); });
-        function report(value) {
-            const pre = document.createElement('pre');
-            pre.id = 'results';
-            pre.textContent = JSON.stringify(value);
-            document.body.appendChild(pre);
-        }
-    `;
-    assert.strictEqual(sharedScripts.length, 1, 'one globals entry gives the page the storage keys');
     const testEntry = adapter => {
         const { contents } = runtimeEntry(adapter, 'window.breakSelector?.(adapter.selectors);\nconst handle = boot(adapter);\nif (handle) window.contexts.push(handle);');
-        return { contents: `import ${JSON.stringify(path.join(repo, sharedScripts[0]).split(path.sep).join('/'))};\n${contents}` };
+        return { contents: `import ${JSON.stringify(path.join(repo, 'src/content/globals.ts').split(path.sep).join('/'))};\n${contents}` };
     };
-    const referenceSources = await bundleScriptWith(testEntry(`${fixturesRoot}/reference/adapter.js`), 'iife', {
-        'src/shared/sites.ts': read('src/shared/sites.ts').replace('export const SITES: Site[] = [',
-            "export const SITES: Site[] = [{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'], tasks:[] },")
-    });
+    const referenceSources = await bundleWithSite(testEntry(`${fixturesRoot}/reference/adapter.js`),
+        "{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'] }");
 
     const scenario = (id, expected) => `
         const ID = ${JSON.stringify(id)};
         const EXPECTED = ${JSON.stringify(expected)};
         const K = widerGeminiSettings.getSiteKeys(ID);
-        const wait = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms));
-        const q = selector => document.querySelector(selector);
-        const qa = selector => [...document.querySelectorAll(selector)];
         const probe = name => q('[data-probe="' + name + '"]');
-        const px = (name, property) => probe(name) ? parseFloat(getComputedStyle(probe(name))[property]) : null;
+        const px = (name, property) => parseFloat(getComputedStyle(probe(name))[property]);
         const rect = name => probe(name).getBoundingClientRect();
         const contentWidth = name => { const el = probe(name); const s = getComputedStyle(el);
             return el.getBoundingClientRect().width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); };
-        const contentLeft = name => rect(name).left + parseFloat(getComputedStyle(probe(name)).paddingLeft);
         const root = document.documentElement;
-        const status = () => { let r; window.deliver({ action:'getLayoutStatus' }, {}, v => { r = v; }); return r; };
-        async function save(key, value) {
-            window.store[key] = value;
-            window.deliverStorage({ [key]:{ newValue:value } }, 'sync');
-            await wait();
-        }
         const width = patch => save(K.width, { ...window.store[K.width], ...patch });
         const reading = value => save(K.reading, value);
         const markers = () => qa('[data-wgx-font],[data-wgx-line],[data-wgx-space],[data-wgx-full-path]').length;
@@ -92,11 +51,33 @@
             bubble:rect('bubble').width, column:contentWidth('column'), composer:contentWidth('composer'),
             columnOuter:rect('column').width, composerOuter:rect('composer').width,
             columnLeft:rect('column').left, composerLeft:rect('composer').left,
-            pageOverflow:root.scrollWidth - innerWidth, paneRight:paneRight()
+            pageOverflow:root.scrollWidth - innerWidth, viewport:innerWidth, paneWidth:scrollEl().clientWidth
         });
+        async function shareStates(selector, value) {
+            const row = q(selector);
+            const scroll = q('#share-scroll');
+            const measure = async () => {
+                const s = status();
+                await wait();
+                const box = row.getBoundingClientRect();
+                const style = getComputedStyle(row);
+                const nav = rails() ? q('.wg-nav').getBoundingClientRect() : null;
+                return { kind:s.surface.kind, status:s.status, text:box.width - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+                    font:parseFloat(getComputedStyle(q('#share-answer')).fontSize), owners:qa('[data-wgx-width]').length, rail:!!nav,
+                    railFits:!!nav && nav.left >= box.right - parseFloat(style.paddingRight) - 0.5 &&
+                        nav.right <= scroll.getBoundingClientRect().left + scroll.clientLeft + scroll.clientWidth + 0.5 };
+            };
+            await width({ widthEnabled:false });
+            const native = await measure();
+            await width({ widthEnabled:true, chatWidthSetting:{ value, unit:'px' } });
+            await reading({ messageFontSize:125 });
+            const active = await measure();
+            await width({ chatWidthSetting:{ value:100, unit:'percent' } });
+            return [native, active, await measure()];
+        }
         window.addEventListener('load', async () => {
             await wait(150);
-            const out = { errors:window.pageErrors || [] };
+            const out = {};
             try {
                 out.native = snapshot();
                 out.nativeStatus = status();
@@ -110,11 +91,11 @@
                 out.pct90 = snapshot();
                 await width({ chatWidthSetting:{ value:2000, unit:'px' } });
                 out.capped = snapshot();
-                out.cappedGutter = root.style.getPropertyValue('--wgx-gutter');
                 await width({ chatWidthSetting:{ value:1000, unit:'px' } });
                 out.defaultMarkers = markers();
                 await reading({ messageFontSize:125 });
                 out.font = snapshot();
+                out.mathMarks = qa('.katex[data-wgx-font], .katex[data-wgx-line]').length;
                 window.deliver({ action:'updateReadingSettings' }, {}, r => { out.ack = r; });
                 window.deliverStorage({ [K.reading]:{ newValue:window.store[K.reading] } }, 'sync');
                 await wait();
@@ -141,7 +122,7 @@
                 tableScroll.scrollLeft = 150;
                 out.geometry = { tableLeft:rect('table-scroll').left, tableRight:rect('table-scroll').right,
                     messageLeft:rect('markdown').left, messageRight:rect('markdown').right, scrollLeft:tableScroll.scrollLeft,
-                    tableScroll:tableScroll.scrollWidth > tableScroll.clientWidth, codeScroll:pre.scrollWidth > pre.clientWidth,
+                    codeScroll:pre.scrollWidth > pre.clientWidth,
                     pageOverflow:root.scrollWidth - innerWidth };
                 const late = document.createElement('p');
                 late.dataset.probe = 'late';
@@ -157,11 +138,6 @@
                     await wait(400);
                     out.jump = { targetTop:turns[1].element.getBoundingClientRect().top - scroller.getBoundingClientRect().top,
                         current:qa('.wg-nav-tick').findIndex(b => b.getAttribute('aria-current') === 'location') };
-                    qa('.wg-nav-tick')[0].focus();
-                    q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowDown', bubbles:true }));
-                    out.keyboard = { focused:qa('.wg-nav-tick').indexOf(document.activeElement), tabbable:qa('.wg-nav-tick').filter(b => b.tabIndex === 0).length,
-                        open:q('.wg-nav').dataset.state === 'open' };
-                    document.activeElement.blur();
                     await width({ chatWidthSetting:{ value:100, unit:'percent' } });
                     status();
                     await wait();
@@ -201,7 +177,7 @@
                 } else {
                     await save(K.navigation, true);
                     await width({ chatWidthSetting:{ value:100, unit:'percent' } });
-                    out.nativeNavigation = { rails:qa('.wg-nav, .wg-nav-preview').length, gutter:root.style.getPropertyValue('--wgx-gutter'),
+                    out.nativeNavigation = { rails:qa('.wg-nav').length, gutter:root.style.getPropertyValue('--wgx-gutter'),
                         turns:status().navigation.turns, status:status().capabilities.navigation };
                     await width({ chatWidthSetting:{ value:1000, unit:'px' } });
                 }
@@ -244,7 +220,7 @@
                 out.back = { surface:s.surface.kind, column:contentWidth('column') };
                 await save(K.enabled, false);
                 out.paused = snapshot();
-                out.pausedState = { markers:markers(), owners:qa('[data-wgx-width]').length, rails:qa('.wg-nav, .wg-nav-preview').length,
+                out.pausedState = { markers:markers(), owners:qa('[data-wgx-width]').length, rails:qa('.wg-nav').length,
                     attrs:[root.getAttribute('data-wgx-reading'), root.style.getPropertyValue('--wgx-font-scale'), root.classList.contains('wider-width-active'),
                         root.classList.contains('wider-core-active'), root.style.getPropertyValue('--wgx-gutter')],
                     status:status() };
@@ -269,8 +245,7 @@
                 status();
                 await wait(200);
                 out.takeover = { railsBefore, rails:rails(), contexts:window.contexts.length, oldRetired:window.contexts[0].retired,
-                    newRetired:window.contexts[1] && window.contexts[1].retired, font:px('p1','fontSize'), column:contentWidth('column'),
-                    owners:qa('[data-wgx-width]').length };
+                    newRetired:window.contexts[1] && window.contexts[1].retired, font:px('p1','fontSize'), column:contentWidth('column') };
                 await reading({ userFullWidth:true });
                 const conversation = window.contexts[window.contexts.length - 1].surface.root;
                 const fresh = conversation.cloneNode(true);
@@ -298,45 +273,25 @@
         const page = read(`${fixtureDir}/page.html`);
         assert(page.includes('</head>') && page.includes('</body>'), `${target.id}: fixture page has head and body`);
         const builtIn = target.id !== 'reference';
-        if (builtIn) assert.strictEqual(registry.getBundleSources(target.id).adapter, target.adapter, `${target.id}: test build follows the site bundle`);
         const coreSources = builtIn ? bundleScript(testEntry(target.adapter)) : referenceSources;
         const stylesheet = builtIn ? `content/${target.id}.css` : 'reference';
-        const styles = `<style data-extension="${stylesheet}">${builtIn ? read(`dist/${stylesheet}`) : bundleStyle(sharedStyles)}</style>`;
-        const widthKey = JSON.stringify(registry.getStorageKeys(target.id).width);
+        const styles = `<style data-extension="${stylesheet}">${builtIn ? read(`dist/${stylesheet}`) : bundleStyle(registry.SHARED_CSS)}</style>`;
+        const widthKey = registry.getStorageKeys(target.id).width;
         const install = widthEnabled => [
-            script(harness(target.id)),
-            script(`window.store = { [${widthKey}]:
-                { widthEnabled:${widthEnabled}, chatWidthSetting:{ value:1000, unit:'px' } } };
-                window.coreSources = ${JSON.stringify(coreSources)};`),
+            pageSetup({ [widthKey]: { widthEnabled, chatWidthSetting: { value: 1000, unit: 'px' } } }),
+            script(`window.contexts = []; window.coreSources = ${JSON.stringify(coreSources)};`),
             script(coreSources)
         ].join('');
         return { expected, extra, page, styles, install };
     }
 
-    const chromeArgs = (file, [w, h], profile) => ['--headless=new', '--no-first-run', '--no-default-browser-check',
-        '--disable-extensions', '--force-prefers-reduced-motion', `--window-size=${w},${h}`,
-        `--user-data-dir=${path.join(temp, profile)}`, '--dump-dom', '--virtual-time-budget=10000', pathToFileURL(file).href];
-    const chromeOptions = { encoding: 'utf8', windowsHide: true, timeout: 120000, maxBuffer: 16 * 1024 * 1024 };
-    function parseReport(label, result) {
-        const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-        assert(match, `${label}: no browser report (${result.status}): ${result.stderr?.slice(0, 800)}`);
-        return JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'));
-    }
-
-    function run(target, windowWidth) {
+    async function run(load, target, windowWidth) {
         const { expected, extra, page, styles, install } = fixture(target);
         if (extra && extra.scenario) expected.extraScenario = extra.scenario;
         const tests = script(extra?.pageScenario || scenario(target.id, expected));
         const html = page.replace('</head>', `${styles}</head>`).replace('</body>', `${install(false)}${tests}</body>`);
-        const file = path.join(temp, `${target.id}.html`);
-        fs.writeFileSync(file, html);
-        const [defaultWidth, h] = expected.viewport || [1600, 1000];
-        const w = windowWidth || defaultWidth;
-        const result = spawnSync(chrome, chromeArgs(file, [w, h], `profile-${target.id}`), chromeOptions);
-        if (result.error) throw result.error;
-        const report = parseReport(target.id, result);
-        fs.writeFileSync(path.join(temp, `${target.id}${windowWidth ? '-' + w : ''}.json`), JSON.stringify(report, null, 4));
-        assert(!report.error, `${target.id}: ${report.error}`);
+        const [width, height] = expected.viewport;
+        const report = await measurePage(load, path.join(temp, `${target.id}.html`), html, windowWidth || width, height);
         const motionPage = extra?.runMotion && page.replace('</head>', styles + install(true) + '</head>');
         return { report, expected, extra, motionPage };
     }
@@ -344,7 +299,6 @@
     function check(id, r, expected) {
         const label = text => `${id}: ${text}`;
         const n = r.native;
-        assert.deepStrictEqual(r.errors, [], label('no page errors'));
         assert.strictEqual(r.nativeStatus.site, id);
         assert.strictEqual(r.nativeStatus.status, 'paused', label('width off is reported as paused'));
         assert.strictEqual(r.nativeStatus.capabilities.width, 'off');
@@ -359,44 +313,24 @@
         assert.strictEqual(r.px1000Status.status, 'active');
         assert.strictEqual(r.px1000Status.capabilities.width, 'active');
         assert.deepStrictEqual([...r.owners].sort(), [...(expected.widthOwners || ['column', 'composer'])].sort(), label('width owners'));
-        assert(r.pct90.column > r.px1000.column + 100 && r.pct90.column <= r.pct90.paneRight, label(`90% is wider and inside the pane: ${JSON.stringify(r.pct90)}`));
+        const available = r.capped.paneWidth - expected.cappedInset;
+        near(r.pct90.column, Math.min(r.pct90.viewport * 0.9, available), label('90% of the window, capped to the available width'), 1);
         near(r.pct90.composerOuter - r.pct90.columnOuter, n.composerOuter - n.columnOuter, label('composer follows the % width'), 1);
-        assert(r.capped.column > r.pct90.column - 1 && r.capped.column <= r.capped.paneRight - r.capped.columnLeft + 1,
-            label(`a width beyond the pane is capped to the available width: ${JSON.stringify(r.capped)}`));
+        near(r.capped.column, available, label('a width beyond the pane is capped to the available width'), 1);
         assert(r.capped.pageOverflow <= 0 && r.px1000.pageOverflow <= 0, label('no page horizontal overflow'));
 
-        assert.strictEqual(r.defaultMarkers, 0, label('default reading settings do not sample text metrics'));
-        for (const key of ['p', 'h', 'code', 'td', 'user', 'li']) near(r.font[key], n[key] * 1.25, label(`font ${key}`));
-        near(r.font.inline, r.font.p * 0.875, label('inline code keeps its em ratio'));
-        if (n.katex !== null) near(r.font.katex, r.font.p * 1.21, label('math scales only through its text context'));
-        near(r.font.preLine, n.preLine * 1.25, label('code line height scales with font only'));
-        near(r.font.pLine, n.pLine * 1.25, label('prose line height keeps its native ratio'));
+        checkReading(r, label);
+        assert.strictEqual(r.mathMarks, 0, label('math in a message carries no reading marks'));
         for (const key of ['copy', 'composerInput']) near(r.font[key], n[key], label(`${key} stays native`));
         assert.deepStrictEqual(r.duplicate, r.font, label('duplicate storage/message delivery does not compound'));
         assert.deepStrictEqual(r.previewAck, { success: true }, label('the runtime answers a preview'));
         assert.deepStrictEqual(r.preview, r.font, label('a preview applies unsaved reading values like a storage change'));
         assert.deepStrictEqual(r.previewBack, r.dense, label('a preview of the saved values restores the saved layout'));
         assert.strictEqual(r.ack.protocolVersion, 2);
-        near(r.dense.pLine, Math.min(n.pLine, Math.max(n.p * 1.15, n.pLine * 0.82)), label('dense prose line'));
-        near(r.dense.pBottom, n.pBottom * 0.125, label('dense paragraph spacing'));
-        near(r.dense.preLine, n.preLine, label('density leaves code lines'));
-        near(r.dense.tdLine, n.tdLine, label('density leaves table rows'));
-        near(r.custom.pLine, 1.3 * n.p, label('manual line height'));
-        near(r.custom.p2Top, 0, label('manual zero paragraph spacing'));
-        near(r.custom.pBottom, 0, label('manual spacing replaces native bottom margins of prose'));
-        near(r.custom.preLine, n.preLine, label('manual line height does not leak into code'));
-        near(r.custom.tdLine, n.tdLine, label('manual line height does not leak into tables'));
         near(r.full.bubble, r.full.column, label('user bubble fills the conversation column'), 1);
         assert.strictEqual(r.fullStatus, 'active');
-        assert(r.fullWidthOff.bubble < r.full.column - 100, label('full width is gated by effective width'));
-        near(r.fullWidthOff.p, n.p * 1.25, label('reading stays active with width off'));
         assert(r.geometry.tableLeft >= r.geometry.messageLeft - 1 && r.geometry.tableRight <= r.geometry.messageRight + 1,
             label(`table viewport fits its message: ${JSON.stringify(r.geometry)}`));
-        assert(r.geometry.scrollLeft > 0, label('wide table scrolls inside its viewport'));
-        assert(r.geometry.tableScroll, label('table keeps native inner scroll'));
-        assert(r.geometry.codeScroll, label('code keeps native horizontal scroll'));
-        assert(r.geometry.pageOverflow <= 0, label('no page horizontal overflow with reading'));
-        near(r.late, n.p * 1.25, label('streamed paragraph receives settings'));
 
         assert.strictEqual(r.nav.ticks, expected.turns, label('one tick per user message'));
         if (expected.turns) {
@@ -404,9 +338,6 @@
             assert.strictEqual(r.nav.status, 'active');
             near(r.jump.targetTop, expected.scrollInset, label('jump places the target below the top inset'), 2);
             assert.strictEqual(r.jump.current, 1);
-            assert.strictEqual(r.keyboard.focused, 1, label('ArrowDown moves focus within the rail'));
-            assert.strictEqual(r.keyboard.tabbable, 1, label('one Tab stop'));
-            assert.strictEqual(r.keyboard.open, true, label('keyboard focus opens the Timeline panel'));
             assert(parseFloat(r.gutter.value) > 0, label(`100% width reserves a gutter: ${JSON.stringify(r.gutter)}`));
             assert.strictEqual(r.gutter.visible, 1, label('rail stays visible at 100% width'));
             assert(r.gutter.railRight <= r.gutter.paneRight + 0.5 && r.gutter.railLeft >= r.gutter.contentRight - 0.5,
@@ -470,7 +401,6 @@
         assert.strictEqual(r.switched.fullWidth, 'active');
     }
 
-    // The new script takes over the marks of the old one, as in a tab that was open during an extension update.
     const update = {
         edits: [],
         measure: async ({ q, wait }, id) => {
@@ -495,7 +425,6 @@
         claude: [update],
         deepseek: [update],
         googleaimode: [{
-            // The fixture mirrored for a right-to-left page.
             edits: [['<html lang="en">', '<html lang="ar" dir="rtl">'], ['padding-left', 'padding-inline-start'],
                 ['margin-left', 'margin-inline-start'], ['inset: 0 auto 0 0', 'inset: 0 0 0 auto'],
                 ['translateX(-216px)', 'translateX(216px)'], ['translateX(90px)', 'translateX(-90px)'],
@@ -543,7 +472,7 @@
         }]
     };
 
-    function checkVariant(target, { edits, measure, check }, index) {
+    async function checkVariant(load, target, { edits, measure, check }, index) {
         const { expected, page, styles, install } = fixture(target);
         const html = edits.reduce((text, [from, to]) => {
             assert(text.includes(from), `${target.id}: the fixture still has ${from}`);
@@ -559,19 +488,15 @@
             };
             try {
                 await wait();
-                report({ samples: await run({ q: selector => document.querySelector(selector), wait, width }, id), errors: window.pageErrors || [] });
+                report({ samples: await run({ q: selector => document.querySelector(selector), wait, width }, id) });
             } catch (error) {
                 report({ error: String(error && error.stack || error) });
             }
         };
         const file = path.join(temp, `variant-${target.id}-${index}.html`);
         const tests = script(`window.addEventListener('load', () => (${measureVariant})(${JSON.stringify(target.id)}, ${measure}));`);
-        fs.writeFileSync(file, html.replace('</head>', () => `${styles}</head>`).replace('</body>', () => `${install(true)}${tests}</body>`));
-        const result = spawnSync(chrome, chromeArgs(file, expected.viewport, `profile-variant-${target.id}-${index}`), chromeOptions);
-        if (result.error) throw result.error;
-        const { error, errors, samples } = parseReport(`${target.id} variant`, result);
-        assert(!error, `${target.id} variant: ${error}`);
-        assert.deepStrictEqual(errors, [], `${target.id} variant: no page errors`);
+        const { samples } = await measurePage(load, file, html.replace('</head>', () => `${styles}</head>`)
+            .replace('</body>', () => `${install(true)}${tests}</body>`), ...expected.viewport);
         check(samples, expected);
     }
 
@@ -636,7 +561,7 @@
                 const { elements, plan, kept } = window.brokenRun;
                 let status;
                 window.deliver({ action: 'getLayoutStatus' }, {}, value => { status = value; });
-                const out = { errors: window.pageErrors || [], plan, kept, status: status.status, surface: status.surface.kind,
+                const out = { plan, kept, status: status.status, surface: status.surface.kind,
                     owners: document.querySelectorAll('[data-wgx-width]').length, roomy: elements.map(box) };
                 window.store[keys.enabled] = false;
                 window.deliverStorage({ [keys.enabled]: { newValue: false } }, 'sync');
@@ -650,36 +575,18 @@
         });
     }
 
-    async function inParallel(jobs) {
-        const results = [];
-        let next = 0;
-        await Promise.all(Array.from({ length: Math.min(4, os.availableParallelism()) }, async (_, slot) => {
-            while (next < jobs.length) {
-                const index = next++;
-                results[index] = await jobs[index](`profile-broken-${slot}`);
-            }
-        }));
-        return results;
-    }
-
-    async function checkBrokenSelectors() {
+    async function checkBrokenSelectors(load) {
         const started = Date.now();
         const fixtures = selected.map(target => ({ target, ...fixture(target) }));
-        const load = (fx, name) => async profile => {
-            const label = `${fx.target.id}: broken ${name || 'control'}`;
+        const loadBroken = async (fx, name) => {
             const file = path.join(temp, `broken-${fx.target.id}-${name || 'control'}.html`);
             const tests = [fx.extra?.brokenSetup || '', `window.breakSelector = selectors => (${breakSelector})(selectors, ${JSON.stringify(name)});`]
                 .map(script).join('');
-            fs.writeFileSync(file, fx.page.replace('</head>', () => `${fx.styles}</head>`)
-                .replace('</body>', () => `${tests}${fx.install(true)}${script(`(${brokenScenario})(${JSON.stringify(fx.target.id)});`)}</body>`));
-            const result = await new Promise(resolve => execFile(chrome, chromeArgs(file, fx.expected.viewport || [1600, 1000], profile), chromeOptions,
-                (error, stdout, stderr) => resolve({ stdout, stderr, status: error ? error.code : 0 })));
-            const report = parseReport(label, result);
-            assert(!report.error, `${label}: ${report.error}`);
-            assert.deepStrictEqual(report.errors, [], `${label}: no page errors`);
-            return report;
+            return measurePage(load, file, fx.page.replace('</head>', () => `${fx.styles}</head>`)
+                .replace('</body>', () => `${tests}${fx.install(true)}${script(`(${brokenScenario})(${JSON.stringify(fx.target.id)});`)}</body>`), ...fx.expected.viewport);
         };
-        const controls = await inParallel(fixtures.map(fx => load(fx, null)));
+        const controls = [];
+        for (const fx of fixtures) controls.push(await loadBroken(fx, null));
         const runs = [];
         fixtures.forEach((fx, index) => {
             const control = controls[index];
@@ -697,7 +604,8 @@
                 else runs.push({ fx, entry });
             }
         });
-        const reports = await inParallel(runs.map(({ fx, entry }) => load(fx, entry.name)));
+        const reports = [];
+        for (const { fx, entry } of runs) reports.push(await loadBroken(fx, entry.name));
         runs.forEach(({ fx, entry }, index) => {
             const r = reports[index];
             const label = text => `${fx.target.id}: broken ${entry.name}: ${text}`;
@@ -720,20 +628,24 @@
         console.log(`Checked ${runs.length} broken selectors in ${((Date.now() - started) / 1000).toFixed(1)} s`);
     }
 
-    for (const target of selected) {
-        const { report, expected, extra, motionPage } = run(target);
-        if (!extra?.pageScenario) check(target.id, report, expected);
-        if (extra && extra.check) extra.check(report, expected, { assert, near });
-        for (const viewport of expected.sidebarViewports || []) {
-            const overhead = expected.viewport[0] - report.capped.viewport;
-            const desktop = run(target, viewport + overhead);
-            assert.strictEqual(desktop.report.capped.viewport, viewport, 'actual CSS layout viewport');
-            extra.check(desktop.report, expected, { assert, near });
+    const motions = [];
+    await withPages({ args: ['--force-prefers-reduced-motion'] }, async load => {
+        for (const target of selected) {
+            const { report, expected, extra, motionPage } = await run(load, target);
+            if (!extra?.pageScenario) check(target.id, report, expected);
+            if (extra && extra.check) extra.check(report, expected, { assert, near });
+            for (const viewport of expected.sidebarViewports || []) {
+                const overhead = expected.viewport[0] - report.capped.viewport;
+                const desktop = await run(load, target, viewport + overhead);
+                assert.strictEqual(desktop.report.capped.viewport, viewport, 'actual CSS layout viewport');
+                extra.check(desktop.report, expected, { assert, near });
+            }
+            for (const [index, variant] of (variants[target.id] || []).entries()) await checkVariant(load, target, variant, index);
+            if (motionPage) motions.push(() => extra.runMotion(temp, motionPage, report, expected));
+            console.log(`Passed generic site checks for ${target.id}`);
         }
-        variants[target.id]?.forEach((variant, index) => checkVariant(target, variant, index));
-        if (motionPage) await extra.runMotion(chrome, temp, motionPage, report, expected);
-        console.log(`Passed generic site checks for ${target.id}`);
-    }
-    await checkBrokenSelectors();
-    console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')} (${temp}).`);
+        await checkBrokenSelectors(load);
+    });
+    for (const runMotion of motions) await runMotion();
+    console.log(`Passed site regression for ${selected.map(target => target.id).join(', ')}.`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

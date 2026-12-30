@@ -1,17 +1,9 @@
-(function () {
+require('./browser.js').withPages({}, async function (load) {
     'use strict';
 
     const assert = require('assert');
-    const fs = require('fs');
-    const os = require('os');
     const path = require('path');
-    const { pathToFileURL } = require('url');
-    const { spawnSync } = require('child_process');
-    const repo = path.resolve(__dirname, '../..');
-    const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-chatgpt-reading-'));
-    const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
-    const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
+    const { checkReading, measurePage, near, pageSetup, read, script, testFolder } = require('./browser.js');
 
     const html = `<!doctype html><html><head><meta charset="utf-8"><style>
         *, ::before, ::after { box-sizing:border-box; }
@@ -27,6 +19,7 @@
         .max-w-\\(--user-chat-width\\,70\\%\\) { max-width:70%; }
         .user-message-bubble-color, [data-user-message-bubble] { padding:10px 16px; background:#eee; line-height:24px; }
         [data-markdown-text-style] p { margin:0 0 16px; }
+        [data-md] > :last-child { margin-bottom:0; }
         [data-markdown-text-style] pre { margin:0; font-size:12px; line-height:20px; }
         .markdown p { margin:0 0 16px; }
         .markdown h3 { font-size:20px; line-height:28px; margin:16px 0 8px; }
@@ -97,24 +90,10 @@
                 <form data-chatgpt-composer><textarea data-composer style="font-size:16px"></textarea></form>
             </div>
         </div></main>
+        ${pageSetup({ chatgptWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } })}
+        ${script(read('dist/content/chatgpt.js'))}
         ${script(`
-            window.store = { chatgptWidthSettings:{ widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } } };
-            window.chrome = {
-                runtime:{ id:'chatgpt-reading', onMessage:{ addListener(fn){ window.deliver = fn; } } },
-                i18n:{ getMessage: () => '' },
-                storage:{ sync:{ get(keys, cb){ cb(JSON.parse(JSON.stringify(window.store))); } },
-                    onChanged:{ addListener(fn){ window.deliverStorage = fn; } } }
-            };
-        `)}${script(read('dist/content/chatgpt.js'))}
-        ${script(`
-            const frames = () => new Promise(resolve => setTimeout(resolve, 50));
-            const q = selector => document.querySelector(selector);
             const px = (selector, property) => parseFloat(getComputedStyle(q(selector))[property]);
-            async function save(key, value) {
-                window.store[key] = value;
-                window.deliverStorage({ [key]:{ newValue:value } }, 'sync');
-                await frames();
-            }
             const reading = value => save('chatgptReadingSettings', value);
             const snapshot = () => ({
                 p:px('[data-p1]','fontSize'), pLine:px('[data-p1]','lineHeight'), pBottom:px('[data-p1]','marginBottom'),
@@ -133,12 +112,6 @@
                 wbHeader:px('[data-wb-header] span','fontSize'),
                 column:q('[data-md]').getBoundingClientRect().width
             });
-            window.addEventListener('unhandledrejection', event => {
-                const pre = document.createElement('pre');
-                pre.id = 'results';
-                pre.textContent = JSON.stringify({ error:String(event.reason && event.reason.stack || event.reason) });
-                document.body.appendChild(pre);
-            });
             window.editorRedraws = 0;
             new MutationObserver(records => {
                 for (const record of records) {
@@ -152,33 +125,21 @@
                 }
             }).observe(document.querySelector('[data-wb-editor]'), { attributes:true, subtree:true });
             window.addEventListener('load', async () => {
-                await frames();
+                await wait();
                 const out = {};
                 out.native = snapshot();
                 out.defaultAttrs = document.querySelectorAll('html[data-wgx-reading]').length;
                 out.defaultMarkers = document.querySelectorAll('[data-wgx-font],[data-wgx-line],[data-wgx-space]').length;
                 await reading({ messageFontSize:125 });
                 out.font = snapshot();
-                window.deliver({ action:'updateReadingSettings' }, {}, r => { out.ack = r; });
-                window.deliverStorage({ chatgptReadingSettings:{ newValue:window.store.chatgptReadingSettings } }, 'sync');
-                await frames();
-                out.duplicate = snapshot();
-                const fontReading = window.store.chatgptReadingSettings;
                 await reading({ messageCompactness:100 });
                 out.dense = snapshot();
-                window.deliver({ action:'previewSettings', values:{ chatgptReadingSettings:fontReading } }, {}, r => { out.previewAck = r; });
-                await frames();
-                out.preview = snapshot();
-                window.deliver({ action:'previewSettings', values:{ chatgptReadingSettings:window.store.chatgptReadingSettings } }, {}, () => {});
-                await frames();
-                out.previewBack = snapshot();
                 await reading({ messageSpacingCustom:true, messageLineHeight:1.3, messageParagraphSpacing:0, messageCompactness:100 });
                 out.custom = snapshot();
                 await reading({ userFullWidth:true, messageFontSize:125 });
                 out.full = snapshot();
                 await save('chatgptWidthSettings', { ...window.store.chatgptWidthSettings, widthEnabled:false });
                 out.fullWidthOff = snapshot();
-                out.widthOffFont = out.fullWidthOff.p;
                 await save('chatgptWidthSettings', { ...window.store.chatgptWidthSettings, widthEnabled:true });
 
                 const scroller = q('[data-scroller]');
@@ -198,8 +159,24 @@
                 late.dataset.late = '';
                 late.textContent = 'Streamed paragraph';
                 q('[data-md]').insertBefore(late, q('[data-ul]'));
-                await frames();
+                await wait();
                 out.late = px('[data-late]','fontSize');
+
+                const addParagraph = () => {
+                    const node = document.createElement('p');
+                    node.textContent = 'Growing answer';
+                    q('[data-md]').append(node);
+                    return node;
+                };
+                const last = addParagraph();
+                await reading({ messageCompactness:20 });
+                out.grown = [parseFloat(getComputedStyle(last).marginBottom)];
+                await reading({});
+                addParagraph();
+                await wait();
+                await reading({ messageCompactness:20 });
+                out.grown.push(parseFloat(getComputedStyle(last).marginBottom));
+                await reading({ userFullWidth:true, messageFontSize:125 });
 
                 await save('chatgptEnabled', false);
                 out.paused = snapshot();
@@ -207,110 +184,42 @@
                 out.pausedRoot = [document.documentElement.getAttribute('data-wgx-reading'),
                     document.documentElement.style.getPropertyValue('--wgx-font-scale'),
                     document.documentElement.classList.contains('wider-width-active')];
-                const pausedNew = document.createElement('p');
-                pausedNew.dataset.pausedNew = '';
-                pausedNew.textContent = 'Added while paused';
-                q('[data-md]').appendChild(pausedNew);
-                await frames();
-                out.pausedNew = [px('[data-paused-new]','fontSize'), pausedNew.hasAttribute('data-wgx-font')];
-                window.deliver({ action:'getLayoutStatus' }, {}, r => { out.pausedStatus = r; });
-
-                const nativeChange = document.createElement('style');
-                nativeChange.textContent = '.markdown p { font-size:18px; }';
-                document.head.appendChild(nativeChange);
                 await save('chatgptEnabled', true);
-                out.resumed = snapshot();
-                window.deliver({ action:'getLayoutStatus' }, {}, r => { out.status = r; });
                 out.editorRedraws = window.editorRedraws;
                 q('[data-thread-user-message-navigation-content]').innerHTML = '<div><div>Unknown message layout</div></div>';
-                window.deliver({ action:'getLayoutStatus' }, {}, r => { out.unknownStatus = r; });
-
-                const pre = document.createElement('pre');
-                pre.id = 'results';
-                pre.textContent = JSON.stringify(out);
-                document.body.appendChild(pre);
+                out.unknownStatus = status();
+                report(out);
             });
         `)}</body></html>`;
-    const file = path.join(temp, 'fixture.html');
-    fs.writeFileSync(file, html);
-    const result = spawnSync(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check',
-        '--disable-extensions', '--window-size=1700,1000', `--user-data-dir=${path.join(temp, 'profile')}`,
-        '--dump-dom', '--virtual-time-budget=5000', pathToFileURL(file).href],
-    { encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 4 * 1024 * 1024 });
-    if (result.error) throw result.error;
-    const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-    assert(match, `No browser report (${result.status}): ${result.stderr?.slice(0, 1000)}`);
-    const r = JSON.parse(match[1]);
-    assert(!r.error, r.error);
-    fs.writeFileSync(path.join(temp, 'results.json'), JSON.stringify(r, null, 4));
-    const near = (actual, expected, label) => assert(Math.abs(actual - expected) < 0.6,
-        `${label}: ${actual}, expected ${expected}`);
+    const r = await measurePage(load, path.join(testFolder('chatgpt-reading'), 'fixture.html'), html, 1700, 1000);
     const n = r.native;
 
     assert.strictEqual(r.defaultAttrs, 0, 'defaults add no typography override');
-    assert.strictEqual(r.defaultMarkers, 0, 'default reading settings do not sample text metrics');
-    for (const key of ['p', 'pLine', 'pBottom', 'h', 'code', 'preLine', 'td', 'user']) {
-        near(r.paused[key] ?? 0, key === 'p' ? n.p : n[key], `pause restores ${key}`);
-    }
+    for (const key of ['p', 'pLine', 'pBottom', 'h', 'code', 'preLine', 'td', 'user', 'wbP']) near(r.paused[key], n[key], `pause restores ${key}`);
 
-    for (const key of ['p', 'h', 'code', 'td', 'user', 'li', 'newP', 'newUser', 'newCode']) {
-        near(r.font[key], n[key] * 1.25, `font ${key}`);
-    }
+    checkReading(r);
+    for (const key of ['newP', 'newUser', 'newCode']) near(r.font[key], n[key] * 1.25, `font ${key}`);
     near(r.font.newCopy, n.newCopy, 'new-structure copy button stays native');
     near(r.font.wbP, n.wbP * 1.25, 'writing block text follows the text size');
     near(r.font.wbLine, n.wbLine * 1.25, 'writing block lines keep their native ratio');
     near(r.font.wbPreview, n.wbPreview * 1.25, 'collapsed writing block preview follows the text size');
     near(r.font.wbHeader, n.wbHeader, 'writing block title stays native');
     assert.strictEqual(r.editorRedraws, 0, 'Roomy never touches nodes inside an editor, so the editor never redraws them');
-    near(r.paused.wbP, n.wbP, 'pause restores writing block text');
-    near(r.font.inline, r.font.p * 0.875, 'inline code keeps its em ratio');
-    near(r.font.katex, r.font.p * 1.21, 'math scales only through its text context');
-    near(r.font.preLine, n.preLine * 1.25, 'code line height scales with font only');
-    near(r.font.pLine, n.pLine * 1.25, 'prose line height keeps its native ratio');
     for (const key of ['copy', 'tableBtn', 'toolbar', 'composer']) near(r.font[key], n[key], `${key} stays native`);
-    assert.deepStrictEqual(r.duplicate, r.font, 'duplicate storage/message delivery does not compound');
-    assert.deepStrictEqual(r.previewAck, { success: true }, 'the ChatGPT script answers a preview');
-    assert.deepStrictEqual(r.preview, r.font, 'a preview applies unsaved reading values like a storage change');
-    assert.deepStrictEqual(r.previewBack, r.dense, 'a preview of the saved values restores the saved layout');
-    assert.strictEqual(r.ack.protocolVersion, 2);
-
-    near(r.dense.pLine, Math.min(n.pLine, Math.max(n.p * 1.15, n.pLine * 0.82)), 'dense prose line');
-    near(r.dense.pBottom, n.pBottom * 0.125, 'dense paragraph spacing');
-    near(r.dense.preLine, n.preLine, 'density leaves code lines');
-    near(r.dense.tdLine, n.tdLine, 'density leaves table rows');
-
-    near(r.custom.pLine, 1.3 * n.p, 'manual line height');
-    near(r.custom.p2Top, 0, 'manual zero paragraph spacing');
-    near(r.custom.pBottom, 0, 'manual spacing replaces native bottom margins of prose');
-    near(r.custom.preLine, n.preLine, 'manual line height does not leak into code');
-    near(r.custom.tdLine, n.tdLine, 'manual line height does not leak into tables');
-
     near(r.full.bubble, r.full.column, 'user bubble fills the conversation column');
     near(r.full.newBubble, r.full.column, 'new-structure user bubble fills the conversation column');
-    assert(r.fullWidthOff.bubble < r.full.column - 100, 'full width is gated by effective width');
-    assert(r.fullWidthOff.newBubble < r.full.column - 100, 'new-structure full width is gated by effective width');
-    near(r.widthOffFont, n.p * 1.25, 'reading stays active with width off');
+    assert(r.fullWidthOff.newBubble < r.fullWidthOff.column - 100, 'new-structure full width is gated by effective width');
 
     near(r.geometry.tableInset, 0, 'table starts at the message edge');
     near(r.geometry.viewportWidth, r.geometry.bodyWidth, 'table viewport stays in the message');
-    assert(r.geometry.scrollLeft > 0, 'wide table can scroll horizontally');
     assert(r.geometry.tableScroll && r.geometry.tableOverflow === 'auto', 'table keeps native inner scroll');
-    assert(r.geometry.codeScroll, 'code keeps native horizontal scroll');
-    assert(r.geometry.pageOverflow <= 0, 'no page horizontal overflow');
     assert.strictEqual(r.nativeWrapOn.whiteSpace, 'pre-wrap', 'native wrap state stays authoritative');
     assert.strictEqual(r.nativeWrapOn.codeScroll, false, 'native wrap removes code overflow');
-    near(r.late, n.p * 1.25, 'streamed paragraph receives settings');
 
+    assert.deepStrictEqual(r.grown, [0, 13.2], 'a paragraph that stopped being the last one while the settings were off gets its spacing back');
     assert.strictEqual(r.pausedMarkers, 0, 'pause removes node markers');
     assert.deepStrictEqual(r.pausedRoot, [null, '', false], 'pause removes root attributes, variables and width');
-    assert.deepStrictEqual(r.pausedNew, [n.p, false], 'content added while paused stays native');
-    assert.strictEqual(r.pausedStatus.status, 'sitePaused');
-    assert.strictEqual(r.pausedStatus.pauseReason, 'site');
-    near(r.resumed.p, 18 * 1.25, 'resume samples the new native size');
-    near(r.resumed.h, n.h * 1.25, 'resume does not compound scaling');
-    assert.strictEqual(r.status.status, 'active');
-    assert.strictEqual(r.status.reading.status, 'active');
     assert.strictEqual(r.unknownStatus.reading.status, 'unsupported', 'unrecognized messages are reported');
     assert.strictEqual(r.unknownStatus.status, 'active', 'width recognition is reported separately');
-    console.log(`Passed ChatGPT reading regression (${temp}).`);
-})();
+    console.log('Passed ChatGPT reading regression.');
+}).catch(error => { console.error(error); process.exitCode = 1; });

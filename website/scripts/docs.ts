@@ -1,10 +1,9 @@
 import { readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 import type { Plugin } from 'vite';
 import type { Block, DocLang, Docs, Inline } from '../src/lib/doc.ts';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const root = join(import.meta.dirname, '..', '..');
 const CHANGELOGS: Record<DocLang, string> = {
     en: join(root, 'CHANGELOG.md'),
     'zh-CN': join(root, 'docs', 'i18n', 'CHANGELOG.zh-CN.md'),

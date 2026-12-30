@@ -38,7 +38,7 @@ export const content: ChatContent = {
                     ask: '帮我写成 CSS 自定义属性，我直接放进样式表。',
                     answer: [
                         { kind: 'p', text: '下面是放在 `:root` 里的写法，另外加了一条渐变，可以垫在首页大图后面，让页面像原画一样从天空过渡到海水。其余的值都引用这六个基础色，以后改一个色块，别处会跟着变。' },
-                        { kind: 'code', lang: 'css', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%); /* 天空 → 浪花 → 海水 */\n}' },
+                        { kind: 'code', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%); /* 天空 → 浪花 → 海水 */\n}' },
                         { kind: 'p', text: '只有 `--hero-wash` 这一长行值得凭眼睛再调。如果底边压着作品照片显得太重，把最后一档从 70% 降到 55%。' }
                     ]
                 }
@@ -78,7 +78,7 @@ export const content: ChatContent = {
                             ['链接', '[swatch:#3E6A8F] 浪蓝', '[swatch:#8DB4D8] 浅水', '7.9 : 1', '换成浅蓝，链接还是蓝的'],
                             ['强调', '[swatch:#C9A96E] 船', '[swatch:#D8BC86] 灯火', '9.4 : 1', '价格和购物袋数字']
                         ] },
-                        { kind: 'code', lang: 'css', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
+                        { kind: 'code', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
                     ]
                 }
             ]
@@ -136,7 +136,7 @@ export const content: ChatContent = {
                     answer: [
                         { kind: 'p', text: '首先，节与节之间只空一整行，而且这一行也落在正文的行格上，这样左右两页能对齐，读者跨页也数得清行数。如果一节诗非得跨页，尽量让上一页底部至少留两行，下一页顶部也至少有两行。' },
                         { kind: 'p', text: '最麻烦的是某一页恰好在节与节之间结束。读者翻过来，分不清那段空白是分节还是只是页面到头了。不少出版社会在页脚放一个小记号，或者挪动一行，让分节落在页面中间。不管选哪种办法，整本书都要用同一种。' },
-                        { kind: 'code', lang: 'css', text: '.poem { max-inline-size: 28em; font: 10.5pt/1.8 "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif; }\n.poem .line { padding-inline-start: 2em; text-indent: -2em; }\n.poem .stanza { margin-block-end: 1.8em; break-inside: avoid-page; }' }
+                        { kind: 'code', text: '.poem { max-inline-size: 28em; font: 10.5pt/1.8 "Source Han Serif SC", "Noto Serif SC", "Songti SC", serif; }\n.poem .line { padding-inline-start: 2em; text-indent: -2em; }\n.poem .stanza { margin-block-end: 1.8em; break-inside: avoid-page; }' }
                     ]
                 },
                 {

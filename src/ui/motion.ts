@@ -1,8 +1,6 @@
-import { MOTION, type Curve } from './curves.ts';
+import { css, MOTION, type Curve } from './curves.ts';
 
-export { MOTION, type Curve };
-
-document.documentElement.style.setProperty('--motion-indicator', `${MOTION.indicator.duration}ms ${MOTION.indicator.easing}`);
+document.documentElement.style.setProperty('--motion-indicator', css(MOTION.indicator));
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 

@@ -1,12 +1,12 @@
-import { useEffect, useId, useReducer, useRef, useState } from 'react';
+import { useId, useReducer, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { M, transition } from '@/motion';
 import { Fold } from '@/motion/Fold';
 import { Switch } from '@/components/ui/switch';
 import { RoomyIcon } from '@/components/RoomyIcon';
 import { Icon } from '@/components/Icon';
-import { CardSurface, ChromeDialog, Spacing, TextSize, WidthCard, fits } from './controls';
-import { SITES, freshSites, initialState, missingAccess, pageStateOf, reduce, siteInfo, type Action, type PageState, type PopupState, type SiteId } from './model';
+import { CardSurface, ChromeDialog, Spacing, TextSize, WidthCard } from './controls';
+import { SITES, freshSites, has, initialState, missingAccess, pageStateOf, reduce, siteInfo, type Action, type PageState, type PopupState, type SiteId } from './model';
 import { STRINGS, fill, helpUrl, names, type Lang, type Strings } from './strings';
 
 export type OpenSettings = (section: string, anchor?: string) => void;
@@ -16,17 +16,15 @@ export interface PopupProps {
     initial?: PopupState;
     state?: PopupState;
     dispatch?: (action: Action) => void;
-    onState?: (state: PopupState) => void;
     onSettings?: OpenSettings;
     widthOnly?: boolean;
 }
 
-export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, onState, onSettings, widthOnly }: PopupProps) {
+export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, onSettings, widthOnly }: PopupProps) {
     const [own, ownDispatch] = useReducer(reduce, initial ?? initialState());
     const state = shared ?? own;
     const dispatch = sharedDispatch ?? ownDispatch;
     const [focusWidth, setFocusWidth] = useState(false);
-    useEffect(() => { onState?.(state); }, [state, onState]);
     const t = STRINGS[lang];
     const view = pageStateOf(state);
     const id = state.current ?? state.site;
@@ -50,8 +48,9 @@ export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, 
     }
 
     return (
-        <div className="popup" data-view={view} data-asking={state.asking ? true : undefined}>
-            <Header state={state} id={id} t={t} view={view} showSwitch={view !== 'needsAccess' && view !== 'unsupportedPage'} dispatch={dispatch} />
+        <div className="popup" data-asking={state.asking ? true : undefined}>
+            <Header state={state} id={id} t={t} view={view} showSwitch={view !== 'needsAccess' && view !== 'unsupportedPage'}
+                dispatch={action => { setFocusWidth(false); dispatch(action); }} />
             <div className="popup__body" ref={body}>
                 <Fold group={group}>
                     {group === 'needsAccess' && <Grant {...props} only={id} title={fill(t.accessTitle, { site: siteInfo(id).name })} />}
@@ -61,7 +60,7 @@ export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, 
                 </Fold>
             </div>
             <footer className="popup__foot">
-                <button type="button" className="footlink" data-walk="settings" onClick={() => onSettings?.(view === 'unsupportedPage' ? 'general' : id)}>
+                <button type="button" className="footlink" onClick={() => onSettings?.(view === 'unsupportedPage' ? 'general' : id)}>
                     <Icon name="gear" size={15} />{t.settings}
                 </button>
                 <a className="footlink" href={helpUrl(lang)} target="_blank" rel="noreferrer">
@@ -113,20 +112,20 @@ function Header({ state, id, t, view, showSwitch, dispatch }: { state: PopupStat
     );
 }
 
-function Grant({ state, t, dispatch, title, compact, morph, only }: Body & { title: string; compact?: boolean; only?: SiteId }) {
+function Grant({ state, t, dispatch, title, morph, only }: Body & { title: string; only?: SiteId }) {
     const heading = useId();
     return (
-        <div role="group" className={compact ? 'card grant grant--compact' : 'card grant'} data-control="access" aria-labelledby={heading}>
-            {!compact && <CardSurface id={morph} />}
+        <div role="group" className={only ? 'card grant' : 'card grant grant--compact'} data-control="access" aria-labelledby={heading}>
+            {only && <CardSurface id={morph} />}
             <h2 id={heading}>{title}</h2>
-            {!compact && <p>{t.accessBody}</p>}
+            {only && <p>{t.accessBody}</p>}
             {state.denied && <p className="fielderror" role="status">{t.denied}</p>}
             {only ? (
                 <div className="grant__actions">
                     <button type="button" className="btn" data-walk="grant" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>
-                    <button type="button" className="textbtn" data-walk="grantSite" onClick={() => dispatch({ type: 'ask', only })}>{t.grantSite}</button>
+                    <button type="button" className="textbtn" onClick={() => dispatch({ type: 'ask', only })}>{t.grantSite}</button>
                 </div>
-            ) : <button type="button" className={compact ? 'btn btn--small' : 'btn'} data-walk="grant" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>}
+            ) : <button type="button" className="btn btn--small" data-walk="grant" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>}
         </div>
     );
 }
@@ -147,14 +146,14 @@ function Unsupported(props: Body) {
                     <li key={site.id}>
                         <a className="sitelink" href={site.url} target="_blank" rel="noreferrer">
                             <span className="sitelink__name">{site.name}<small>{site.host}</small></span>
-                            <span className="sitelink__status" data-status={!state.sites[site.id].granted ? 'access' : state.sites[site.id].paused ? 'off' : 'on'}>{status(site.id)}</span>
+                            <span className="sitelink__status" data-status={!state.sites[site.id].granted ? 'needsAccess' : state.sites[site.id].paused ? 'off' : 'on'}>{status(site.id)}</span>
                             <Icon name="external" size={14} />
                             <span className="visually-hidden"> {t.newTab}</span>
                         </a>
                     </li>
                 ))}
             </ul>
-            {missing.length > 0 && <Grant {...props} compact title={missing.length === 1 ? t.needOne : fill(t.needCount, { count: missing.length })} />}
+            {missing.length > 0 && <Grant {...props} title={missing.length === 1 ? t.needOne : fill(t.needCount, { count: missing.length })} />}
         </>
     );
 }
@@ -165,7 +164,7 @@ export function Notices({ state, id, t, dispatch, view, lang }: Pick<Body, 'stat
         <>
             {view === 'pageOutdated' && (
                 <div className="notice" data-kind="problem" role="status">
-                    <span>{t.outdated} <button type="button" className="textbtn" data-walk="reload" onClick={() => dispatch({ type: 'reload' })}>{t.reload}</button></span>
+                    <span>{t.pageOutdated} <button type="button" className="textbtn" onClick={() => dispatch({ type: 'reload' })}>{t.reloadTab}</button></span>
                 </div>
             )}
             {fresh.length > 0 && (
@@ -176,7 +175,7 @@ export function Notices({ state, id, t, dispatch, view, lang }: Pick<Body, 'stat
             {view === 'ready' && state.reloaded && <div className="notice" data-kind="done" role="status"><span>{t.reloaded}</span></div>}
             {view === 'layoutUnknown' && (
                 <div className="notice" data-kind="info" role="status">
-                    <span>{fill(t.layoutUnknown, { site: siteInfo(id).name })} <a className="textbtn" href={helpUrl(lang, 'report')} target="_blank" rel="noreferrer">{t.reportProblem}<span className="visually-hidden"> {t.newTab}</span></a></span>
+                    <span>{fill(t.layoutUnknown, { site: siteInfo(id).name })} <a className="textbtn" href={helpUrl(lang, 'report')} target="_blank" rel="noreferrer">{t.helpReportIssue}<span className="visually-hidden"> {t.newTab}</span></a></span>
                 </div>
             )}
         </>
@@ -189,7 +188,7 @@ function Controls(props: Body) {
         <>
             <Notices {...props} />
             <WidthCard state={state} id={id} t={t} dispatch={dispatch} focusOnMount={focusWidth} morph={morph} onEdit={onSettings && (() => onSettings(id, 'widths'))} />
-            {fits(id, 'textSize') && (
+            {has(id, 'reading') && (
                 <div className="card">
                     <TextSize state={state} id={id} t={t} dispatch={dispatch} />
                     <Spacing state={state} id={id} t={t} dispatch={dispatch} />

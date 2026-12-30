@@ -1,4 +1,4 @@
-import { chat, defineAdapter, home, NOT_APPLICABLE, owners, UNKNOWN } from '../runtime/adapter.ts';
+import { chat, home, NOT_APPLICABLE, owners, UNKNOWN, type SiteAdapter } from '../runtime/adapter.ts';
 import { findVisible, type Reads } from '../runtime/reads.ts';
 
 export const selectors = {
@@ -12,9 +12,7 @@ export const selectors = {
     turnHeading: '[id^="turn-heading-"]',
     messageActions: '[data-testid="user-message-actions"], [data-testid="response-footer-actions"]',
     composer: 'form[data-composer-surface]',
-    suggestions: '[data-slot="follow-up-suggestions"]',
-    markers: '[role="main"], [data-transcript-renderer], [id^="response-"], [data-testid="user-message"], ' +
-        '[data-testid="assistant-message"], form[data-composer-surface], [data-slot="follow-up-suggestions"]'
+    suggestions: '[data-slot="follow-up-suggestions"]'
 };
 
 const NATIVE_PATHS = /^\/(automations|tasks)\/?$/;
@@ -27,7 +25,7 @@ function limiters(reads: Reads, start: Element): Element[] {
     return found;
 }
 
-export default defineAdapter({
+export default {
     id: 'grok',
     selectors,
     discover(reads) {
@@ -62,12 +60,13 @@ export default defineAdapter({
     turns(surface) {
         return Array.from(surface.root.querySelectorAll(selectors.userMessage), element => ({
             element, key: element.closest(selectors.response)?.id ?? null,
-            text: (element.querySelector(selectors.userText) ?? element).textContent, attachments: []
+            text: (element.querySelector(selectors.userText) ?? element).textContent
         }));
     },
     watch: {
-        markers: selectors.markers,
+        markers: [selectors.main, selectors.transcript, selectors.response, selectors.message, selectors.composer,
+            selectors.suggestions].join(', '),
         attributes: ['data-testid', 'data-transcript-renderer', 'data-composer-surface'],
         timing: 'frame'
     }
-});
+} satisfies SiteAdapter;

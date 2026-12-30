@@ -5,7 +5,7 @@
 Roomy 是一款 Chrome 擴充功能，可以加寬 AI 聊天網站的對話區，並調整字型大小和間距，每個網站的設定分開儲存。它的舊名是 Wider Gemini。
 
 [![Chrome Web Store](https://img.shields.io/badge/Chrome_Web_Store-安裝-4285F4)](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=zh-tw)
-[![GitHub Release 4.0.4](https://img.shields.io/badge/release-v4.0.4-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.4)
+[![GitHub Release 4.0.5](https://img.shields.io/badge/release-v4.0.5-blue)](https://github.com/Planetes1mal/roomy/releases/tag/v4.0.5)
 [![MIT License](https://img.shields.io/badge/License-MIT-yellow.svg)](../../LICENSE)
 
 ![Roomy 加寬前後的同一段 ChatGPT 對話](../images/hero.zh-TW.png)
@@ -38,7 +38,7 @@ Roomy 調整的是這些網站在 Chrome 分頁中的網頁，透過 Chrome 安�
 
 到 [Chrome 線上應用程式商店](https://chromewebstore.google.com/detail/apadogadaahdjhhmbdhkmdecbobijoed?utm_source=github&utm_medium=readme&utm_campaign=zh-tw)安裝 Roomy。如果你已經安裝了 Wider Gemini，Chrome 會自動將它更新為 Roomy，並保留你的設定。
 
-GitHub 上的最新版本是 4.0.4。Chrome 線上應用程式商店的更新時間可能與 GitHub 不同。
+GitHub 上的最新版本是 4.0.5。Chrome 線上應用程式商店的更新時間可能與 GitHub 不同。
 
 <details>
 <summary>手動安裝 GitHub 發佈的 ZIP</summary>
@@ -96,4 +96,4 @@ Roomy 採用 [MIT 授權條款](../../LICENSE)。
 | Noto Sans SC，只保留介面用到的漢字 | 彈出視窗和設定頁的簡體中文 | [`fonts/OFL-NotoSansSC.txt`](../../fonts/OFL-NotoSansSC.txt) |
 | Noto Sans TC，只保留介面用到的漢字 | 彈出視窗和設定頁的繁體中文 | [`fonts/OFL-NotoSansTC.txt`](../../fonts/OFL-NotoSansTC.txt) |
 
-`website/` 中的官網使用 MIT、ISC 和 Apache-2.0 授權的 npm 套件，其中包括 [Lucide](https://lucide.dev/) 圖示；也使用 Funnel、Noto Sans SC、Noto Sans TC、霞鶩文楷和霞鶩文楷 TC 字型，皆為 OFL 1.1。
+`website/` 中的官網使用 MIT、ISC 和 0BSD 授權的 npm 套件，其中包括 [Lucide](https://lucide.dev/) 圖示；也使用 Funnel、Noto Sans SC、Noto Sans TC、霞鶩文楷和霞鶩文楷 TC 字型，皆為 OFL 1.1。

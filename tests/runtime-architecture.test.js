@@ -39,7 +39,7 @@ const sources = Object.fromEntries(['runtime', 'sites'].flatMap(folder => fs.rea
 assert.ok(sources['runtime/reads.ts'] && sources['runtime/ledger.ts'], 'runtime reads.ts and ledger.ts exist');
 assert.ok(Object.keys(sources).some(file => file.startsWith('sites/')), 'site adapters are scanned');
 assert.deepStrictEqual(violations(sources), [],
-    'Layout reads belong in runtime/reads.ts, DOM writes in runtime/ledger.ts (or the rail\'s own subtree in runtime/rail.ts), ' +
+    'Layout reads belong in runtime/reads.ts, DOM writes in runtime/ledger.ts (or the rail\'s own subtree in runtime/timeline.ts), ' +
     'observers and frames in runtime/scheduler.ts');
 
 assert.deepStrictEqual(violations({
@@ -48,7 +48,8 @@ assert.deepStrictEqual(violations({
     'runtime/boot.ts': "document.documentElement.classList.toggle('wider-width-active', true);",
     'sites/claude.ts': 'requestAnimationFrame(() => sync());'
 }).length, 4, 'the rules catch a direct read, an inline style write, a class write and a site frame request');
-assert.deepStrictEqual(violations({ 'sites/deepseek.ts': 'const width = reads.clientWidth(scroller);' }), [],
-    'reads through the Reads interface are allowed');
+
+assert.deepStrictEqual(Object.entries(sources).filter(([, source]) => /\bstorage\.\w+\.set\b|\bfetch\(|\bsendBeacon\b|\bXMLHttpRequest\b|\bWebSocket\b/.test(source)).map(([file]) => file), [],
+    'content scripts read conversation text for the Timeline, so they never write storage or use the network');
 
 console.log(`runtime architecture tests passed (${Object.keys(sources).length} files)`);

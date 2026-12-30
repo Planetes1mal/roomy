@@ -3,6 +3,7 @@
         1600,
         1000
     ],
+    "cappedInset": 50,
     "turns": 3,
     "scrollInset": 72,
     "unknown": {

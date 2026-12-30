@@ -1,14 +1,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const { pathToFileURL } = require('node:url');
-
-const repo = path.resolve(__dirname, '../..');
+const { repo, script, testFolder, withPages } = require('./browser.js');
 const { bundleScript } = require('../../scripts/build.ts');
 const slash = file => path.join(repo, file).split(path.sep).join('/');
-const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
 
 const entry = `
 import { boot } from ${JSON.stringify(slash('src/content/runtime/boot.ts'))};
@@ -126,26 +121,23 @@ async function scenario(storedFirst, timing) {
     report(out);
 }
 
-function run(chrome, temp, name, timing, enabled, storedFirst) {
+async function run(load, temp, name, timing, enabled, storedFirst) {
     const html = `<!doctype html><html><head>${script(harness(timing, enabled))}${script(bundleScript({ contents: entry }))}` +
         `${script(`(${scenario.toString()})(${storedFirst}, ${JSON.stringify(timing)});`)}</head><body><p>Page</p></body></html>`;
     const file = path.join(temp, `lifecycle-${name}.html`);
     fs.writeFileSync(file, html);
-    const result = spawnSync(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-        `--user-data-dir=${path.join(temp, `lifecycle-profile-${name}`)}`, '--dump-dom', '--virtual-time-budget=5000', pathToFileURL(file).href],
-    { encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
-    if (result.error) throw result.error;
-    const match = result.stdout.match(/<pre id="lifecycle">([^<]+)<\/pre>/);
-    assert.ok(match, `${name}: no lifecycle report (${result.status}): ${result.stderr.slice(0, 400)}`);
-    const out = JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'));
+    const text = await load(file, { width: 1200, height: 900, budget: 5000, report: 'lifecycle' });
+    assert.ok(text, `${name}: no lifecycle report`);
+    const out = JSON.parse(text);
     assert.ok(!out.error, `${name}: ${out.error}`);
     return out;
 }
 
-module.exports = function lifecycle(chrome, temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-lifecycle-'))) {
+withPages({}, async load => {
+    const temp = testFolder('lifecycle');
     for (const storedFirst of [true, false]) {
         const name = storedFirst ? 'stored-first' : 'mounted-first';
-        const out = run(chrome, temp, name, 'beforePaint', true, storedFirst);
+        const out = await run(load, temp, name, 'beforePaint', true, storedFirst);
         if (!storedFirst) assert.equal(out.outstanding, false, 'do not apply defaults while the preference is outstanding');
         assert.deepEqual(out.mounted, [true, true, 'variable'], `${name}: use the saved setting without a frame or DOMContentLoaded`);
         assert.equal(out.wrappers, 0, `${name}: streaming text wrappers do not trigger discovery`);
@@ -157,13 +149,9 @@ module.exports = function lifecycle(chrome, temp = fs.mkdtempSync(path.join(os.t
         assert.equal(out.afterReady, 1, `${name}: DOMContentLoaded does not register a second observer`);
         assert.deepEqual(out.retired, [true, 0], `${name}: the takeover event retires the observer and pending frames`);
     }
-    const paused = run(chrome, temp, 'paused', 'beforePaint', false, true);
+    const paused = await run(load, temp, 'paused', 'beforePaint', false, true);
     assert.deepEqual(paused.mounted, [false, true, null], 'saved site pause wins on first mount');
-    const ordinary = run(chrome, temp, 'ordinary', 'frame', true, true);
+    const ordinary = await run(load, temp, 'ordinary', 'frame', true, true);
     assert.deepEqual([ordinary.deferred, ordinary.framed], [false, true], 'the default observer still waits for a frame');
     console.log('Runtime lifecycle checks passed');
-};
-
-if (require.main === module) {
-    module.exports(process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe');
-}
+}).catch(error => { console.error(error); process.exitCode = 1; });

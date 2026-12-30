@@ -1,3 +1,5 @@
+import type { Ledger, NativeLayer } from './ledger.ts';
+
 export interface Reads {
     rect(element: Element): DOMRectReadOnly;
     computed(element: Element, property: string): string;
@@ -9,22 +11,17 @@ export interface Reads {
     scrollHeight(element: Element): number;
     viewportWidth(): number;
     animations(element: Element): Animation[];
-    isVisible(element: Element | null): element is Element;
     applied(element: Element, property: string): string | null;
     native<T>(sample: () => T, scroller: Element | null, layer: NativeLayer): T;
 }
 
-export type NativeLayer = 'width' | 'reading';
-export type NativeWindow = <T>(sample: () => T, layer: NativeLayer) => T;
-
 export type ReadPhase = {
     readonly reads: Reads;
-    readonly isOpen: boolean;
     open(): void;
     close(): void;
 };
 
-export function createReads(applied: (element: Element, property: string) => string | null, native: NativeWindow): ReadPhase {
+export function createReads({ applied, native }: Ledger): ReadPhase {
     let open = false;
     let rects = new Map<Element, DOMRectReadOnly>();
     let styles = new Map<Element, CSSStyleDeclaration>();
@@ -88,11 +85,6 @@ export function createReads(applied: (element: Element, property: string) => str
             guard();
             return element.getAnimations();
         },
-        isVisible(element): element is Element {
-            if (!element || element.closest('[inert], [hidden]')) return false;
-            const { width, height } = rect(element);
-            return width > 0 && height > 0 && style(element).visibility !== 'hidden';
-        },
         applied,
         native(sample, scroller, layer) {
             guard();
@@ -108,9 +100,6 @@ export function createReads(applied: (element: Element, property: string) => str
     };
     return {
         reads,
-        get isOpen() {
-            return open;
-        },
         open() {
             invalidate();
             open = true;
@@ -124,7 +113,9 @@ export function createReads(applied: (element: Element, property: string) => str
 export function findVisible(reads: Reads, selector: string, scope: ParentNode = document,
     accept: (element: Element) => boolean = () => true): Element | null {
     for (const element of scope.querySelectorAll(selector)) {
-        if (accept(element) && reads.isVisible(element)) return element;
+        if (!accept(element) || element.closest('[inert], [hidden]')) continue;
+        const { width, height } = reads.rect(element);
+        if (width > 0 && height > 0 && reads.computed(element, 'visibility') !== 'hidden') return element;
     }
     return null;
 }

@@ -1,0 +1,37 @@
+:root {
+    --font-body: "Funnel Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-display: "Funnel Display", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-mono: ui-monospace, "Cascadia Mono", "SF Mono", Consolas, monospace;
+    --tracking-display: -0.02em;
+}
+:lang(zh-CN) {
+    --font-body: "Funnel Sans", "Roomy Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+    --font-display: "Funnel Display", "Roomy Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}
+:lang(zh-TW) {
+    --font-body: "Funnel Sans", "Roomy Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif;
+    --font-display: "Funnel Display", "Roomy Noto Sans TC", "PingFang TC", "Microsoft JhengHei UI", "Microsoft JhengHei", sans-serif;
+}
+:lang(ja) {
+    --font-body: "Funnel Sans", "Hiragino Sans", "Yu Gothic UI", "Meiryo UI", "Meiryo", sans-serif;
+    --font-display: "Funnel Display", "Hiragino Sans", "Yu Gothic UI", "Meiryo UI", "Meiryo", sans-serif;
+}
+:lang(ko) {
+    --font-body: "Funnel Sans", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    --font-display: "Funnel Display", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; }
+body { background: var(--color-paper); color: var(--color-ink); font: 400 var(--text-sm)/1.45 var(--font-body); }
+button, input, select, textarea { font: inherit; color: inherit; }
+:where([lang]:not(html)) { font-family: var(--font-body); }
+h1, h2, h3, p, ul, fieldset, legend { margin: 0; }
+ul { padding: 0; list-style: none; }
+:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+[tabindex="-1"]:focus { outline: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+}

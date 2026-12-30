@@ -1,10 +1,12 @@
-import { SITES, get as getSite } from '../shared/sites.ts';
+import { SITES } from '../shared/sites.ts';
 import { getSiteStorageKeys, normalizeSiteSettings, type SiteSettings } from '../shared/codecs.ts';
 import {
-    DEFAULTS, PERCENT_RANGE, PX_RANGE, UI_THEMES, getDefaultPresetsForUnit, getRangeForUnit, type Preset, type Range, type Stored, type UiLanguage, type Unit,
-    type WidthSetting
+    DEFAULTS, LANGUAGES, PERCENT_RANGE, PX_RANGE, UI_THEMES, getDefaultPresetsForUnit, getRangeForUnit, widthError, type Preset, type Range, type Stored, type UiLanguage,
+    type Unit, type WidthSetting
 } from '../shared/settings.ts';
-import { parseSection, sectionHash, settingsView, type Section, type SitePage, type SiteRow, type SiteStatus } from '../ui/model.ts';
+import {
+    SPACING_LABELS, STATUS_LABELS, openUrl, parseSection, sectionHash, settingsView, siteHost, siteName, widthText, type Section, type SitePage, type SiteRow
+} from '../ui/model.ts';
 import { announce, h, icon, loadFonts, toggle, uid } from '../ui/dom.ts';
 import { resume, running } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
@@ -16,17 +18,12 @@ import {
 type Snapshot = { min: number; max: number; presets: Preset[]; width: WidthSetting; restored?: WidthSetting };
 
 const root = document.getElementById('settings')!;
-const LANGUAGES: { id: UiLanguage; name: string; lang?: string }[] = [
-    { id: 'auto', name: '' }, { id: 'en', name: 'English', lang: 'en' }, { id: 'zh_CN', name: '简体中文', lang: 'zh-CN' },
-    { id: 'zh_TW', name: '繁體中文', lang: 'zh-TW' }, { id: 'ja', name: '日本語', lang: 'ja' }, { id: 'ko', name: '한국어', lang: 'ko' },
-    { id: 'es', name: 'Español', lang: 'es' }
-];
 const THEME_NAMES = { auto: 'themeAuto', light: 'themeLight', dark: 'themeDark' };
 const ISSUE_URL = 'https://github.com/Planetes1mal/roomy/issues/new/choose';
 let shownSection = '';
 
 const state = {
-    section: parseSection(location.hash) as Section,
+    section: parseSection(location.hash),
     unit: null as Unit | null,
     denied: false,
     granted: false,
@@ -39,10 +36,6 @@ const state = {
     scrollToWidths: false
 };
 
-const siteName = (site: string) => getSite(site)!.name;
-const siteHost = (site: string) => new URL(getSite(site)!.url).hostname;
-const widthText = (value: number, unit: Unit) => unit === 'px' ? `${value} px` : `${value}%`;
-const statusText = (status: SiteStatus) => ({ on: t('statusOn'), off: t('statusOff'), needsAccess: t('statusNeedsAccess') })[status];
 const external = () => [icon('external', 13), h('span', { class: 'visually-hidden' }, ` ${t('newTab')}`)];
 
 function go(section: Section) {
@@ -95,14 +88,13 @@ function nav(view: ReturnType<typeof settingsView>): HTMLElement {
     return h('nav', { class: 'settings__nav', 'aria-label': t('sections') },
         h('h2', { class: 'settings__group' }, t('sitesNav')),
         h('ul', {}, ...view.nav.map(row => item({ kind: 'site', site: row.site, widths: false },
-            h('span', {}, siteName(row.site)), h('span', { class: 'navitem__status', 'data-status': row.status }, statusText(row.status))))),
+            h('span', {}, siteName(row.site)), h('span', { class: 'navitem__status', 'data-status': row.status }, t(STATUS_LABELS[row.status]))))),
         h('ul', { class: 'settings__nav-end' }, item({ kind: 'general' }, t('general')), item({ kind: 'diagnostics' }, t('diagnostics'))));
 }
 
 function switchRow(key: string, label: string, hint: string, checked: boolean, onChange: (value: boolean) => void): HTMLElement {
-    const input = toggle(label, checked, onChange);
+    const input = toggle(checked, onChange);
     const help = uid('hint');
-    input.removeAttribute('aria-label');
     input.setAttribute('aria-describedby', help);
     input.dataset.key = key;
     input.dataset.control = key;
@@ -132,15 +124,14 @@ function numberField(key: string, label: string, value: number, limits: Range, o
     const error = state.errors.get(key);
     let settled = false;
     const commit = (next: string | null) => {
-        if (settled) return;
+        if (settled || rendering) return;
+        typing = null;
         const typed = Number(input.value);
-        let message = '';
-        if (!input.value || typed < limits.min || typed > limits.max) message = fill(t('outside'), { min: limits.min, max: limits.max });
-        else if (typed % limits.step) message = fill(t('rangeInvalid'), { step: limits.step, min: limits.min, max: limits.max });
-        settled = Boolean(message) || state.errors.has(key) || typed !== value;
+        const problem = widthError(input.value, limits);
+        settled = problem !== null || state.errors.has(key) || typed !== value;
         focusAfterEdit = settled && fieldPress === null ? [next, key] : [];
-        if (message) {
-            state.errors.set(key, message);
+        if (problem) {
+            state.errors.set(key, fill(t(problem), limits));
             render();
             return;
         }
@@ -152,7 +143,10 @@ function numberField(key: string, label: string, value: number, limits: Range, o
         class: 'num', inputMode: 'numeric', autocomplete: 'off', value: String(value), 'data-key': key,
         'aria-invalid': error ? 'true' : null, 'aria-describedby': error ? errorId : null,
         onkeydown: (event: KeyboardEvent) => { if (event.key === 'Enter') commit(key); },
-        oninput: () => { input.value = input.value.replace(/[^\d]/g, ''); },
+        oninput: () => {
+            input.value = input.value.replace(/[^\d]/g, '');
+            typing = input;
+        },
         onblur: (event: FocusEvent) => commit((event.relatedTarget as HTMLElement | null)?.dataset.key ?? null)
     });
     return h('label', { class: 'field' }, h('span', {}, label), input, error && h('small', { id: errorId, class: 'fielderror', role: 'alert' }, error));
@@ -186,11 +180,11 @@ function widths(site: string, settings: SiteSettings): HTMLElement {
     const restore = () => {
         const defaults = getRangeForUnit(DEFAULTS, unit);
         const presets = getDefaultPresetsForUnit(unit);
-        const before: Snapshot = { min: range.min, max: range.max, presets: settings.presetsByUnit[unit], width: settings.chatWidthSetting };
+        const before: Snapshot = state.undo.get(undoKey) ?? { min: range.min, max: range.max, presets: settings.presetsByUnit[unit], width: settings.chatWidthSetting };
         state.undo.set(undoKey, before);
         state.errors.clear();
         saveWidth(site, { [fields[0]]: defaults.min, [fields[1]]: defaults.max, presetsByUnit: { ...settings.presetsByUnit, [unit]: presets } }, 'restored');
-        before.restored = store.settings[site]!.chatWidthSetting;
+        before.restored ??= store.settings[site]!.chatWidthSetting;
     };
     const undo = () => {
         const before = state.undo.get(undoKey);
@@ -206,15 +200,19 @@ function widths(site: string, settings: SiteSettings): HTMLElement {
         state.undo.delete(undoKey);
         saveWidth(site, edit, 'saved');
     };
+    const pick = (next: Unit) => {
+        state.unit = next;
+        state.widthStatus = '';
+        state.errors.clear();
+        render();
+    };
     const tab = (value: Unit, label: string) => h('button', {
         type: 'button', role: 'tab', class: 'tabs__tab', id: `tab-${value}`, 'aria-selected': String(value === unit), 'aria-controls': 'widths-panel',
         tabIndex: value === unit ? 0 : -1, 'data-key': `tab-${value}`, 'data-unit': value,
-        onclick: () => { state.unit = value; state.widthStatus = ''; state.errors.clear(); render(); },
+        onclick: () => pick(value),
         onkeydown: (event: KeyboardEvent) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-            state.unit = value === 'px' ? 'percent' : 'px';
-            state.errors.clear();
-            render();
+            pick(value === 'px' ? 'percent' : 'px');
             root.querySelector<HTMLElement>(`#tab-${state.unit}`)?.focus();
         }
     }, label);
@@ -240,16 +238,14 @@ function widths(site: string, settings: SiteSettings): HTMLElement {
 
 function sitePanel(page: SitePage): HTMLElement[] {
     const { site, settings } = page;
-    const { unit, value } = settings.chatWidthSetting;
-    const spacing = { original: t('spacingOriginal'), compact: t('spacingCompact'), tighter: t('spacingTighter'), custom: t('spacingCustom') };
     const values = {
-        width: `${t('widthLabel')} ${settings.widthEnabled ? widthText(value, unit) : t('original')}`,
+        width: `${t('widthLabel')} ${settings.widthEnabled ? widthText(settings.chatWidthSetting) : t('original')}`,
         textSize: `${t('textSize')} ${settings.messageFontSize}%`,
-        spacing: page.spacing ? `${t('spacing')} ${spacing[page.spacing]}` : `${t('spacing')} ${settings.messageCompactness}%`
+        spacing: page.spacing ? `${t('spacing')} ${t(SPACING_LABELS[page.spacing])}` : `${t('spacing')} ${settings.messageCompactness}%`
     };
     const nodes: HTMLElement[] = [
         h('div', { class: 'panel__head' }, h('h1', { tabIndex: -1 }, siteName(site)),
-            h('a', { class: 'panel__link', href: getSite(site)!.openUrl ?? getSite(site)!.url, target: '_blank', rel: 'noreferrer' },
+            h('a', { class: 'panel__link', href: openUrl(site), target: '_blank', rel: 'noreferrer' },
                 fill(t('openSite'), { host: siteHost(site) }), ...external())),
         h('p', { class: 'panel__popup' }, h('span', {}, t('inPopup')), ...page.popup.map(key => h('span', { class: 'tag num' }, values[key])))
     ];
@@ -302,7 +298,7 @@ function browser() {
 }
 
 async function createReport(): Promise<string> {
-    const keys = [...new Set(SITES.flatMap(site => getSiteStorageKeys(site.id))), 'uiLanguage'];
+    const keys = [...new Set(SITES.flatMap(site => getSiteStorageKeys(site.id)))];
     const [stored, platform] = await Promise.all([chrome.storage.sync.get(keys), chrome.runtime.getPlatformInfo()]);
     const manifest = chrome.runtime.getManifest();
     const access = await Promise.all(SITES.map(async site => [site.id, site.access === 'required' ? 'required'
@@ -321,9 +317,10 @@ async function createReport(): Promise<string> {
         return [site.id, {
             enabled: settings.siteEnabled,
             navigationEnabled: settings.navigationEnabled,
+            dotsTimeline: settings.dotsTimeline,
             width: {
                 widthEnabled: settings.widthEnabled,
-                chatWidthSetting: { value: settings.chatWidthSetting.value, unit: settings.chatWidthSetting.unit },
+                chatWidthSetting: settings.chatWidthSetting,
                 widthMin: settings.widthMin,
                 widthMax: settings.widthMax,
                 widthPercentMin: settings.widthPercentMin,
@@ -350,24 +347,24 @@ function diagnostics(): HTMLElement[] {
     const create = async () => {
         try {
             state.report = await createReport();
-            state.reportStatus = t('reportReady');
+            state.reportStatus = 'reportReady';
         } catch (error) {
             console.error('[Roomy] Could not create the settings report:', error);
-            state.reportStatus = t('reportError');
+            state.reportStatus = 'reportError';
         }
         render();
-        announce(state.reportStatus);
+        announce(t(state.reportStatus));
     };
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(state.report);
-            state.reportStatus = t('copied');
+            state.reportStatus = 'copied';
             render();
-            announce(state.reportStatus);
+            announce(t(state.reportStatus));
         } catch {
-            state.reportStatus = t('copyFallback');
+            state.reportStatus = 'copyFallback';
             render();
-            announce(state.reportStatus);
+            announce(t(state.reportStatus));
             const text = root.querySelector<HTMLTextAreaElement>('textarea');
             text?.focus();
             text?.select();
@@ -382,15 +379,16 @@ function diagnostics(): HTMLElement[] {
                 h('button', { type: 'button', class: 'btn', 'data-action': 'createReport', 'data-key': 'createReport', onclick: () => void create() }, t('createReport')),
                 state.report && h('button', { type: 'button', class: 'btn btn--quiet', 'data-action': 'copyReport', 'data-key': 'copyReport', onclick: () => void copy() }, t('copyReport')),
                 state.report && h('a', { class: 'textbtn', href: ISSUE_URL, target: '_blank', rel: 'noreferrer' }, t('newIssue'), ...external())),
-            h('p', { class: 'inline-status' }, state.reportStatus),
+            h('p', { class: 'inline-status' }, state.reportStatus && t(state.reportStatus)),
             area && h('label', { class: 'report' }, h('span', { class: 'visually-hidden' }, t('reportLabel')), area))
     ];
 }
 
-// A field saves on blur, between pointerdown and click. Keep the pressed control mounted until click.
 let fieldPress: number | null = null;
 let focusAfterEdit: (string | null)[] = [];
 let pendingRender = false;
+let typing: HTMLInputElement | null = null;
+let rendering = false;
 root.addEventListener('pointerdown', event => {
     if (event.isPrimary && document.activeElement?.matches('.field input')) fieldPress = event.pointerId;
 });
@@ -401,10 +399,9 @@ function releaseField(event: PointerEvent) {
 }
 window.addEventListener('pointerup', releaseField);
 window.addEventListener('pointercancel', releaseField);
-// On macOS the native menu keeps the pointerup.
 window.addEventListener('contextmenu', releaseField);
 
-export function render() {
+function render() {
     pendingRender = fieldPress !== null;
     if (pendingRender) return;
     const wanted = [(document.activeElement as HTMLElement | null)?.dataset.key, ...focusAfterEdit];
@@ -414,6 +411,8 @@ export function render() {
     const switches = section === shownSection
         ? new Map([...root.querySelectorAll<HTMLInputElement>('input.switch[data-key]')].map(input => [input.dataset.key, running(input)]))
         : new Map();
+    const draft = section === shownSection && typing ? { value: typing.value, start: typing.selectionStart, end: typing.selectionEnd } : null;
+    typing = null;
     shownSection = section;
     const view = settingsView(state.section, store.settings, store.granted);
     const manifest = chrome.runtime.getManifest();
@@ -421,6 +420,7 @@ export function render() {
     const panel = h('main', { class: 'settings__panel' },
         state.failed && h('p', { class: 'notice', 'data-kind': 'problem' }, h('span', {}, t('saveFailed'))),
         ...(view.page ? sitePanel(view.page) : view.section.kind === 'general' ? general() : diagnostics()));
+    rendering = true;
     root.replaceChildren(
         h('header', { class: 'settings__bar' },
             h('span', { class: 'settings__brand' }, h('img', { src: '../icons/icon48.png', width: 28, height: 28, alt: '' }), t('settingsTitle')),
@@ -429,12 +429,18 @@ export function render() {
                 h('a', { href: helpUrl(), target: '_blank', rel: 'noreferrer' }, t('helpLink'), ...external()))),
         banner(view.missing) ?? '',
         h('div', { class: 'settings__main' }, nav(view), panel));
+    rendering = false;
     panel.scrollTop = scroll;
     for (const input of root.querySelectorAll<HTMLInputElement>('input.switch[data-key]')) resume(input, switches.get(input.dataset.key) ?? []);
     for (const key of wanted) {
         const target = key && root.querySelector<HTMLElement>(`[data-key="${key}"]`);
         if (!target) continue;
         target.focus();
+        if (draft && target instanceof HTMLInputElement) {
+            target.value = draft.value;
+            target.setSelectionRange(draft.start, draft.end);
+            typing = target;
+        }
         break;
     }
     if (state.scrollToWidths) {
@@ -449,6 +455,7 @@ function openHash() {
     state.section = parseSection(location.hash);
     state.unit = null;
     state.widthStatus = '';
+    state.failed = false;
     state.errors.clear();
     state.scrollToWidths = state.section.kind === 'site' && state.section.widths;
 }
@@ -486,5 +493,6 @@ chrome.permissions.onRemoved.addListener(onAccessChange);
 
 initialize().catch(error => {
     console.error('[Roomy] Settings could not be loaded:', error);
-    root.replaceChildren(h('p', { class: 'notice', 'data-kind': 'problem', role: 'alert' }, h('span', {}, t('saveFailed'))));
+    root.replaceChildren(h('p', { class: 'notice', 'data-kind': 'problem', role: 'alert' }, h('span', {}, t('reportError'))));
+    root.removeAttribute('aria-busy');
 });

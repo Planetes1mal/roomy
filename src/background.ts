@@ -1,7 +1,5 @@
-import { SITES, addedSince, forUrl, getContentScript, getStorageKeys, optional, type Site, type SiteContentScript } from './shared/sites.ts';
+import { CORE_LOADED_FLAG, SITES, addedSince, forUrl, getContentScript, getStorageKeys, optional, type Site, type SiteContentScript } from './shared/sites.ts';
 import type { BackgroundMessage, RestoreReply } from './shared/protocol.ts';
-
-type Registration = Omit<SiteContentScript, 'loadedFlag'>;
 
 const EXTENSION_PAGES = ['popup/popup.html', 'options/options.html'];
 const STALE_LOCAL_KEYS = SITES.map(site => site.storage === 'gemini-legacy' ? 'taskPresetUndo' : `${site.id}TaskPresetUndo`);
@@ -10,19 +8,19 @@ let greyIcon: Promise<Record<number, ImageData>> | null = null;
 
 let permissionUpdate: Promise<unknown> = Promise.resolve();
 
-async function isContentScriptLoaded(tabId: number, loadedFlag: string): Promise<boolean> {
+async function isContentScriptLoaded(tabId: number): Promise<boolean> {
     const results = await chrome.scripting.executeScript({
         target: { tabId },
         injectImmediately: true,
         func: (flag: string) => (window as unknown as Record<string, unknown>)[flag] === true,
-        args: [loadedFlag]
+        args: [CORE_LOADED_FLAG]
     });
     return Boolean(results && results[0] && results[0].result);
 }
 
 async function injectContentScript(tab: chrome.tabs.Tab, contentScript: SiteContentScript) {
     if (tab.id === undefined || tab.discarded) return;
-    if (await isContentScriptLoaded(tab.id, contentScript.loadedFlag)) return;
+    if (await isContentScriptLoaded(tab.id)) return;
 
     await chrome.scripting.insertCSS({
         target: { tabId: tab.id },
@@ -55,26 +53,25 @@ function isGranted(site: Site): Promise<boolean> {
     return chrome.permissions.contains({ origins: site.matches });
 }
 
-function isCurrent(registered: chrome.scripting.RegisteredContentScript, wanted: Registration): boolean {
-    return (Object.keys(wanted) as (keyof Registration)[])
+function isCurrent(registered: chrome.scripting.RegisteredContentScript, wanted: SiteContentScript): boolean {
+    return (Object.keys(wanted) as (keyof SiteContentScript)[])
         .every(key => JSON.stringify(registered[key]) === JSON.stringify(wanted[key]));
 }
 
 async function reconcile(site: Site) {
-    const contentScript = getContentScript(site.id)!;
+    const contentScript = getContentScript(site);
     if (site.access === 'required') {
         await injectIntoOpenTabs(contentScript);
         return;
     }
-    const { loadedFlag, ...wanted } = contentScript;
     const granted = await isGranted(site);
-    const [registered] = await chrome.scripting.getRegisteredContentScripts({ ids: [wanted.id] });
+    const [registered] = await chrome.scripting.getRegisteredContentScripts({ ids: [contentScript.id] });
     if (!granted) {
-        if (registered) await chrome.scripting.unregisterContentScripts({ ids: [wanted.id] });
+        if (registered) await chrome.scripting.unregisterContentScripts({ ids: [contentScript.id] });
         return;
     }
-    if (!registered) await chrome.scripting.registerContentScripts([wanted]);
-    else if (!isCurrent(registered, wanted)) await chrome.scripting.updateContentScripts([wanted]);
+    if (!registered) await chrome.scripting.registerContentScripts([contentScript]);
+    else if (!isCurrent(registered, contentScript)) await chrome.scripting.updateContentScripts([contentScript]);
     await injectIntoOpenTabs(contentScript);
 }
 
@@ -133,7 +130,7 @@ async function isOff(site: Site): Promise<boolean> {
 }
 
 async function paintSite(site: Site, off: boolean) {
-    const tabs = await chrome.tabs.query({ url: getContentScript(site.id)!.matches });
+    const tabs = await chrome.tabs.query({ url: getContentScript(site).matches });
     await Promise.all(tabs.filter(tab => tab.id !== undefined && forUrl(tab.url) === site)
         .map(tab => paintTab(tab.id!, off)));
 }
@@ -199,7 +196,7 @@ function introSitesFor(details: Partial<chrome.runtime.InstalledDetails>): Site[
 
 async function showIntroBadge() {
     await chrome.action.setBadgeBackgroundColor({ color: '#006C9C' });
-    await chrome.action.setBadgeText({ text: chrome.i18n.getMessage('badgeNew') || 'NEW' });
+    await chrome.action.setBadgeText({ text: chrome.i18n.getMessage('badgeNew') });
 }
 
 async function ungrantedWithIntro(stored: Record<string, unknown>) {
@@ -251,10 +248,11 @@ async function onInstalled(details: Partial<chrome.runtime.InstalledDetails> = {
 
 async function onPermissionsChanged(change: chrome.permissions.Permissions = {}) {
     const restored = SITES.filter(site => site.access === 'required' && site.matches.some(match => change.origins?.includes(match)));
-    await Promise.all([reconcileAll([...restored, ...optional()]), refreshIntro()]);
+    await Promise.all([reconcileAll([...restored, ...optional()]), refreshIntro(), paintAll()]);
 }
 
 chrome.runtime.onStartup.addListener(onStart);
+addEventListener('activate', onStart);
 chrome.runtime.onInstalled.addListener(onInstalled);
 chrome.permissions.onAdded.addListener(onPermissionsChanged);
 chrome.permissions.onRemoved.addListener(() => Promise.all([onPermissionsChanged(), askForAccess()]));

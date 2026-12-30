@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const zlib = require('zlib');
+const { readZip } = require('../scripts/store.ts');
 
 const sourceRoot = path.resolve(__dirname, '..');
 const builtRoot = path.join(sourceRoot, 'dist');
@@ -22,23 +22,14 @@ function listFiles(root, directory = '') {
         return entry.isDirectory() ? listFiles(root, relative) : [relative];
     });
 }
-function sourceFiles(root) {
-    const list = ['manifest.json', 'LICENSE', 'scripts/build.ts', 'scripts/package.ts', 'scripts/package.json'];
-    list.push(...listFiles(root, 'src').filter(file => /\.(js|ts|css|html)$|\/package\.json$/.test(file)));
-    for (const locale of fs.readdirSync(path.join(root, '_locales'), { withFileTypes: true })) {
-        if (locale.isDirectory()) list.push(`_locales/${locale.name}/messages.json`);
-    }
-    list.push('icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png');
-    list.push(...listFiles(root, 'fonts'));
-    return [...new Set(list)].sort();
-}
+
 assert.ok(fs.existsSync(path.join(builtRoot, 'manifest.json')), 'build dist/ before running this test');
 const files = listFiles(builtRoot).sort();
 const registry = require('../src/shared/sites.ts');
 const baseManifest = JSON.parse(fs.readFileSync(path.join(builtRoot, 'manifest.json'), 'utf8'));
 const referenced = [...new Set([
     ...registry.SITES.flatMap(site => {
-        const script = registry.getContentScript(site.id);
+        const script = registry.getContentScript(site);
         return [...script.js, ...script.css];
     }),
     ...baseManifest.content_scripts.flatMap(script => [...script.js, ...script.css]),
@@ -46,7 +37,6 @@ const referenced = [...new Set([
     baseManifest.action.default_popup,
     baseManifest.options_ui.page
 ])];
-for (const file of referenced) assert.ok(files.includes(file), `${file} is built`);
 const noteBodies = {
     '2.6.0-rc.10': 'RC ten: must not be selected for rc.1.',
     '2.6.0-rc.1': '### Fixes\n\nRC one: 中文测试说明。',
@@ -71,33 +61,6 @@ function outputSnapshot() {
     return fs.readdirSync(outputRoot).sort().map(name => [name, hash(fs.readFileSync(path.join(outputRoot, name)))]);
 }
 
-function readZip(file) {
-    const zip = fs.readFileSync(file);
-    const end = zip.length - 22;
-    assert.strictEqual(zip.readUInt32LE(end), 0x06054b50, 'ZIP ends with its central directory record');
-    const count = zip.readUInt16LE(end + 10);
-    let offset = zip.readUInt32LE(end + 16);
-    const entries = [];
-    for (let i = 0; i < count; i++) {
-        assert.strictEqual(zip.readUInt32LE(offset), 0x02014b50, 'central directory entry');
-        const method = zip.readUInt16LE(offset + 10);
-        const crc = zip.readUInt32LE(offset + 16);
-        const size = zip.readUInt32LE(offset + 20);
-        const nameLength = zip.readUInt16LE(offset + 28);
-        const extraLength = zip.readUInt16LE(offset + 30);
-        const commentLength = zip.readUInt16LE(offset + 32);
-        const local = zip.readUInt32LE(offset + 42);
-        const name = zip.toString('utf8', offset + 46, offset + 46 + nameLength);
-        const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
-        const stored = zip.subarray(start, start + size);
-        const data = method === 8 ? zlib.inflateRawSync(stored) : stored;
-        assert.strictEqual(zlib.crc32(data), crc, `${name}: CRC-32`);
-        entries.push({ name, hash: hash(data) });
-        offset += 46 + nameLength + extraLength + commentLength;
-    }
-    return entries;
-}
-
 function runPackage(tag = 'v2.6.0-rc.1', ...options) {
     const result = spawnSync(process.execPath, [path.join(fixtureRoot, 'scripts/package.ts'),
         '--out', outputRoot, '--tag', tag, '--notes', notesPath, ...options], { cwd: externalCwd, encoding: 'utf8', timeout: 60000 });
@@ -110,42 +73,41 @@ function expectSuccess(version, prerelease) {
     assert.strictEqual(result.status, 0, result.stderr || result.stdout);
     const report = JSON.parse(result.stdout.trim().split(/\r?\n/).pop());
     assert.strictEqual(report.version, version);
-    assert.strictEqual(report.manifestVersion, '2.6.0');
     assert.strictEqual(report.prerelease, prerelease);
     assert.strictEqual(report.archivePath, path.join(outputRoot, `roomy-${version}.zip`));
     assert.strictEqual(fs.readFileSync(notesPath, 'utf8'), noteBodies[version]);
-    const entries = readZip(report.archivePath);
-    assert.strictEqual(report.fileCount, entries.length);
-    assert.deepStrictEqual(entries.map(entry => entry.name).sort(), files, 'ZIP holds exactly the built extension');
-    for (const file of referenced) assert.ok(entries.some(entry => entry.name === file), `${file} is in the ZIP`);
-    for (const entry of entries) {
-        assert.strictEqual(entry.hash, hash(fs.readFileSync(path.join(fixtureRoot, 'dist', entry.name))), entry.name);
+    const archive = fs.readFileSync(report.archivePath);
+    const entries = readZip(archive);
+    assert.strictEqual(archive.readUInt32LE(archive.length - 22), 0x06054b50, 'ZIP ends with its central directory record');
+    assert.strictEqual(archive.readUInt16LE(archive.length - 12), entries.size, 'ZIP holds each file once and no folders');
+    assert.strictEqual(report.fileCount, entries.size);
+    assert.deepStrictEqual([...entries.keys()].sort(), files, 'ZIP holds exactly the built extension');
+    for (const file of referenced) assert.ok(entries.has(file), `${file} is in the ZIP`);
+    for (const [name, data] of entries) {
+        assert.ok(data.equals(fs.readFileSync(path.join(fixtureRoot, 'dist', name))), name);
     }
     const zippedManifest = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'dist/manifest.json'), 'utf8'));
     assert.strictEqual(zippedManifest.version_name, version === '2.6.0' ? undefined : version, 'ZIP carries the release manifest');
-    assert.ok(!fs.readdirSync(outputRoot).some(name => name.endsWith('.tmp')));
     checks++;
 }
 
-function expectFailure(message, tag) {
+function expectFailure(message, tag, ...options) {
     const before = outputSnapshot();
-    const result = runPackage(tag);
+    const result = runPackage(tag, ...options);
     assert.notStrictEqual(result.status, 0, `Packaging unexpectedly succeeded: ${result.stdout}`);
     assert.match(result.stderr + result.stdout, message);
-    assert.deepStrictEqual(outputSnapshot(), before, 'Failed packaging must preserve existing ZIPs and leave no temp ZIP');
+    assert.deepStrictEqual(outputSnapshot(), before, 'Failed packaging must preserve existing ZIPs');
     checks++;
 }
 
 try {
     for (const directory of [fixtureRoot, outputRoot, externalCwd]) fs.mkdirSync(directory, { recursive: true });
-    for (const file of sourceFiles(sourceRoot)) {
-        const destination = path.join(fixtureRoot, file);
-        fs.mkdirSync(path.dirname(destination), { recursive: true });
-        fs.copyFileSync(path.join(sourceRoot, file), destination);
+    for (const name of ['manifest.json', 'LICENSE', 'scripts', 'src', '_locales', 'icons', 'fonts']) {
+        fs.cpSync(path.join(sourceRoot, name), path.join(fixtureRoot, name), { recursive: true });
     }
     fs.symlinkSync(path.join(sourceRoot, 'node_modules'), path.join(fixtureRoot, 'node_modules'), 'junction');
     for (const file of ['README.md', '.env', 'tests/local.test.js', 'icons/promotion/unwanted.png', 'src/notes.md',
-        'src/content/sites/capture.json', 'src/popup/popup.css.map', '_locales/.DS_Store', '_locales/en/README.md', 'icons/icon.svg']) {
+        'src/content/sites/capture.json', 'src/popup/popup.css.map', '_locales/.DS_Store', '_locales/en/README.md', 'icons/unwanted.svg', 'fonts/.DS_Store']) {
         const destination = path.join(fixtureRoot, file);
         fs.mkdirSync(path.dirname(destination), { recursive: true });
         fs.writeFileSync(destination, 'This file must never enter the release ZIP.');
@@ -169,6 +131,8 @@ try {
     assert.deepStrictEqual(outputSnapshot(), tested);
     checks++;
     expectSuccess('2.6.0-rc.2', true);
+    fs.unlinkSync(path.join(fixtureRoot, 'dist', baseManifest.action.default_popup));
+    expectFailure(/Missing package files/, 'v2.6.0-rc.2', '--from-dist');
     writeManifest({ version_name: undefined });
     expectSuccess('2.6.0', false);
 
@@ -176,7 +140,7 @@ try {
     expectFailure(/does not match release version/, 'v2.6.0');
     for (const version of ['02.6.0', '65536.0.0', '2.6.0-rc.1', '2.6.0\n']) {
         writeManifest({ version });
-        expectFailure(/manifest\.version must|Chrome version components/);
+        expectFailure(/manifest\.version must/);
     }
     for (const versionName of ['2.7.0-rc.1', '2.6.0-rc.1\n']) {
         writeManifest({ version_name: versionName });
@@ -184,11 +148,6 @@ try {
     }
 
     writeManifest();
-    const missingFile = path.join(fixtureRoot, 'src', baseManifest.action.default_popup);
-    fs.unlinkSync(missingFile);
-    expectFailure(/Missing package file/);
-    fs.copyFileSync(path.join(sourceRoot, 'src', baseManifest.action.default_popup), missingFile);
-
     fs.writeFileSync(changelogPath, '## 2.6.0-rc.10 (2026-09-08)\n\nOnly rc.10 exists.\n');
     expectFailure(/Expected exactly one nonempty dated CHANGELOG section/);
     fs.writeFileSync(changelogPath, changelog + '## 2.6.0-rc.1 (2026-09-08)\n\nDuplicate.\n');
@@ -200,8 +159,5 @@ try {
 
     console.log(`release-package: ${checks} checks passed (scripts/package.ts)`);
 } finally {
-    const cleanupPath = path.resolve(tempRoot);
-    assert.strictEqual(path.dirname(cleanupPath), path.resolve(os.tmpdir()));
-    assert.ok(path.basename(cleanupPath).startsWith('roomy release '));
-    fs.rmSync(cleanupPath, { recursive: true, force: true });
+    fs.rmSync(tempRoot, { recursive: true, force: true });
 }

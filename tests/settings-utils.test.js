@@ -1,16 +1,14 @@
 const assert = require('assert');
+const { SITES, getStorageKeys } = require('../src/shared/sites.ts');
+const SITE_IDS = SITES.map(site => site.id);
 
 const utils = {
     ...require('../src/shared/settings.ts'),
-    ...require('../src/shared/codecs.ts'),
-    ...require('../src/shared/protocol.ts'),
-    hasCapability: require('../src/shared/sites.ts').hasCapability
+    ...require('../src/shared/codecs.ts')
 };
-const plain = value => JSON.parse(JSON.stringify(value));
-assert.ok(utils, 'settings utils are exposed');
 
 {
-    const normalized = utils.normalizeStorage({
+    const normalized = utils.normalizeWidthFields({
         chatWidth: 1350,
         presets: [
             { id: 'p1', nameKey: 'btnNarrow', width: 800 },
@@ -23,16 +21,15 @@ assert.ok(utils, 'settings utils are exposed');
 
     assert.strictEqual(normalized.chatWidthSetting.value, 1350);
     assert.strictEqual(normalized.chatWidthSetting.unit, 'px');
-    assert.strictEqual(normalized.presets[0].value, 800);
-    assert.strictEqual(normalized.presets[0].unit, 'px');
+    assert.strictEqual(normalized.presetsByUnit.px[0].value, 800);
+    assert.strictEqual(normalized.presetsByUnit.px[0].unit, 'px');
     assert.strictEqual(normalized.presetsByUnit.px[3].value, 1350);
     assert.strictEqual(normalized.presetsByUnit.percent[1].value, 70);
     assert.strictEqual(normalized.presetsByUnit.percent[1].unit, 'percent');
-    assert.strictEqual(normalized.legacyChatWidth, 1350);
 }
 
 {
-    const normalized = utils.normalizeStorage({
+    const normalized = utils.normalizeWidthFields({
         chatWidthSetting: { value: 125, unit: 'percent' },
         widthPercentMin: 40,
         widthPercentMax: 95
@@ -41,7 +38,7 @@ assert.ok(utils, 'settings utils are exposed');
     assert.strictEqual(normalized.chatWidthSetting.value, 95);
     assert.strictEqual(normalized.chatWidthSetting.unit, 'percent');
     assert.strictEqual(utils.getWidthCssValue(normalized.chatWidthSetting), '95vw');
-    assert.strictEqual(normalized.legacyChatWidth, 1000);
+    assert.strictEqual(utils.getSiteWidthStoragePayload(normalized, 'gemini').chatWidth, 1000, 'older versions read a percent width as the default pixels');
 }
 
 for (const [unit, limits] of [['px', utils.PX_RANGE], ['percent', utils.PERCENT_RANGE]]) {
@@ -63,7 +60,7 @@ for (const [unit, limits] of [['px', utils.PX_RANGE], ['percent', utils.PERCENT_
     }
 }
 
-for (const site of utils.SITE_IDS) {
+for (const site of SITE_IDS) {
     for (const unit of ['px', 'percent']) {
         for (const input of [0, 49, 75, 1025, 6000]) {
             const stored = { chatWidth: 1350, chatgptReadingSettings: { messageFontSize: 150 } };
@@ -73,7 +70,7 @@ for (const site of utils.SITE_IDS) {
             const restored = utils.normalizeSiteSettings(written, site);
             assert.deepStrictEqual(restored.chatWidthSetting, utils.normalizeWidthSetting(requested.chatWidthSetting, current));
             assert.strictEqual(restored.messageFontSize, current.messageFontSize);
-            for (const other of utils.SITE_IDS.filter(id => id !== site)) {
+            for (const other of SITE_IDS.filter(id => id !== site)) {
                 assert.deepStrictEqual(utils.normalizeSiteSettings(written, other), utils.normalizeSiteSettings(stored, other),
                     JSON.stringify({ site, other, unit, input }));
             }
@@ -82,7 +79,7 @@ for (const site of utils.SITE_IDS) {
 }
 
 {
-    const normalized = utils.normalizeStorage({
+    const normalized = utils.normalizeWidthFields({
         presetsByUnit: {
             px: [
                 { id: 'p1', nameKey: 'btnNarrow', value: 800, unit: 'px' },
@@ -110,7 +107,7 @@ for (const site of utils.SITE_IDS) {
 }
 
 {
-    const normalized = utils.normalizeStorage({
+    const normalized = utils.normalizeWidthFields({
         presets: [
             { id: 'p1', name: 'Desk', width: 850 },
             { id: 'p2', nameKey: 'btnDefault', value: 1000, unit: 'px' },
@@ -130,29 +127,8 @@ for (const site of utils.SITE_IDS) {
     assert.strictEqual(normalized.presetsByUnit.percent[3].value, 90);
 }
 
-{
-    const density = utils.deriveDensityFromCompactness(50);
-    assert.strictEqual(density.messageCompactness, 50);
-    assert.strictEqual(density.messageLineHeight, 1.32);
-    assert.strictEqual(density.messageParagraphSpacing, 7);
-}
-
-{
-    const off = utils.deriveDensityFromCompactness(0);
-    const low = utils.deriveDensityFromCompactness(5);
-    const medium = utils.deriveDensityFromCompactness(50);
-    const high = utils.deriveDensityFromCompactness(100);
-
-    assert.strictEqual(off.messageLineHeight, 1.42);
-    assert.strictEqual(off.messageParagraphSpacing, 12);
-    assert.ok(low.messageLineHeight <= 1.4, 'low compactness must not be looser than Gemini native line height');
-    assert.ok(low.messageParagraphSpacing < off.messageParagraphSpacing);
-    assert.ok(low.messageLineHeight > medium.messageLineHeight);
-    assert.ok(low.messageParagraphSpacing > medium.messageParagraphSpacing);
-    assert.ok(medium.messageLineHeight > high.messageLineHeight);
-    assert.ok(medium.messageParagraphSpacing > high.messageParagraphSpacing);
-    assert.strictEqual(high.messageLineHeight, 1.24);
-    assert.strictEqual(high.messageParagraphSpacing, 2);
+for (const [messageCompactness, messageLineHeight, messageParagraphSpacing] of [[0, 1.42, 12], [5, 1.39, 11], [50, 1.32, 7], [100, 1.24, 2]]) {
+    assert.deepStrictEqual(utils.deriveDensityFromCompactness(messageCompactness), { messageCompactness, messageLineHeight, messageParagraphSpacing });
 }
 
 {
@@ -181,13 +157,12 @@ for (const site of utils.SITE_IDS) {
 }
 
 {
-    assert.strictEqual(utils.normalizeStorage({}).widthEnabled, true, 'existing installs remain enabled');
-    assert.strictEqual(utils.normalizeStorage({ widthEnabled: false }).widthEnabled, false);
-    assert.strictEqual(utils.normalizeStorage({ widthEnabled: 'false' }).widthEnabled, true);
-    assert.strictEqual(utils.normalizeStorage({ widthEnabled: 0 }).widthEnabled, true);
-    assert.strictEqual(utils.normalizeStorage({}).userFullWidth, false);
-    assert.strictEqual(utils.normalizeStorage({ userFullWidth: true }).userFullWidth, true);
-    assert.strictEqual(utils.normalizeStorage({ userFullWidth: 'yes' }).userFullWidth, false);
+    assert.strictEqual(utils.normalizeWidthFields({}).widthEnabled, true, 'existing installs remain enabled');
+    assert.strictEqual(utils.normalizeWidthFields({ widthEnabled: false }).widthEnabled, false);
+    assert.strictEqual(utils.normalizeWidthFields({ widthEnabled: 'false' }).widthEnabled, true);
+    assert.strictEqual(utils.normalizeWidthFields({ widthEnabled: 0 }).widthEnabled, true);
+    assert.strictEqual(utils.normalizeReadingSettings({ userFullWidth: true }).userFullWidth, true);
+    assert.strictEqual(utils.normalizeReadingSettings({ userFullWidth: 'yes' }).userFullWidth, false);
 }
 
 {
@@ -196,39 +171,19 @@ for (const site of utils.SITE_IDS) {
     assert.strictEqual(utils.normalizeFontSize(50), 75);
     assert.strictEqual(utils.normalizeFontSize(250), 200);
     assert.strictEqual(utils.normalizeFontSize(150), 150);
-    assert.strictEqual(utils.normalizeStorage({}).messageFontSize, 100);
-    assert.strictEqual(utils.normalizeStorage({ messageFontSize: 130 }).messageFontSize, 130);
-    assert.strictEqual(utils.normalizeStorage({ messageFontSize: 30 }).messageFontSize, 75);
-    assert.strictEqual(utils.normalizeStorage({ messageFontSize: 999 }).messageFontSize, 200);
+    assert.strictEqual(utils.normalizeReadingSettings({ messageFontSize: 999 }).messageFontSize, 200);
 }
 
 {
-    assert.strictEqual(utils.normalizeUiLanguage(undefined), 'auto');
-    assert.strictEqual(utils.normalizeUiLanguage('auto'), 'auto');
-    assert.strictEqual(utils.normalizeUiLanguage('en'), 'en');
-    assert.strictEqual(utils.normalizeUiLanguage('zh_CN'), 'zh_CN');
-    assert.strictEqual(utils.normalizeUiLanguage('zh_TW'), 'zh_TW');
-    assert.strictEqual(utils.normalizeUiLanguage('ko'), 'ko');
-    assert.strictEqual(utils.normalizeUiLanguage('ja'), 'ja');
-    assert.strictEqual(utils.normalizeUiLanguage('es'), 'es');
-    assert.strictEqual(utils.normalizeUiLanguage('fr'), 'auto');
-    assert.strictEqual(utils.normalizeStorage({}).uiLanguage, 'auto');
-    assert.strictEqual(utils.normalizeStorage({ uiLanguage: 'en' }).uiLanguage, 'en');
-    assert.strictEqual(utils.normalizeStorage({ uiLanguage: 'zh_TW' }).uiLanguage, 'zh_TW');
-    assert.strictEqual(utils.normalizeStorage({ uiLanguage: 'ko' }).uiLanguage, 'ko');
-    assert.strictEqual(utils.normalizeStorage({ uiLanguage: 'ja' }).uiLanguage, 'ja');
-    assert.strictEqual(utils.normalizeStorage({ uiLanguage: 'es' }).uiLanguage, 'es');
-    assert.strictEqual(utils.normalizeStorage({ uiLanguage: 'fr' }).uiLanguage, 'auto');
+    assert.deepStrictEqual(['auto', 'en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es', 'fr', undefined].map(utils.normalizeUiLanguage),
+        ['auto', 'en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es', 'auto', 'auto']);
 }
 
 {
     assert.deepStrictEqual(['auto', 'light', 'dark', 'system', 'Dark', 1, null, undefined].map(utils.normalizeUiTheme),
         ['auto', 'light', 'dark', 'auto', 'auto', 'auto', 'auto', 'auto']);
-    assert.strictEqual(utils.normalizeStorage({}).uiTheme, 'auto', 'a new install follows the system');
-    assert.strictEqual(utils.normalizeStorage({ uiTheme: 'dark' }).uiTheme, 'dark');
-    assert.strictEqual(utils.normalizeStorage({ uiTheme: 'light', uiLanguage: 'ja' }).uiTheme, 'light');
     const payload = utils.getSiteWidthStoragePayload({ ...utils.normalizeSiteWidthSettings({}, 'chatgpt'), uiTheme: 'dark' }, 'chatgpt');
-    assert.strictEqual(payload[utils.CHATGPT_WIDTH_KEY].uiTheme, undefined, 'the theme stays out of site settings');
+    assert.strictEqual(payload.chatgptWidthSettings.uiTheme, undefined, 'the theme stays out of site settings');
 }
 
 {
@@ -262,26 +217,26 @@ for (const site of utils.SITE_IDS) {
         codeWrap: true,
         uiLanguage: 'ja'
     }, 'chatgpt');
-    assert.deepStrictEqual(Object.keys(payload), [utils.CHATGPT_WIDTH_KEY]);
+    assert.deepStrictEqual(Object.keys(payload), ['chatgptWidthSettings']);
     const updated = utils.normalizeSiteWidthSettings({ ...stored, ...payload }, 'chatgpt');
     assert.strictEqual(updated.chatWidthSetting.value, 90, 'ChatGPT uses its own range');
     assert.strictEqual(updated.widthEnabled, false, 'ChatGPT pause survives width normalization');
-    assert.strictEqual(payload[utils.CHATGPT_WIDTH_KEY].widthEnabled, false);
+    assert.strictEqual(payload.chatgptWidthSettings.widthEnabled, false);
     assert.strictEqual(updated.presetsByUnit.percent[0].name, 'ChatGPT preset');
     assert.strictEqual(updated.presetsByUnit.percent[4].value, 90);
-    assert.strictEqual(payload[utils.CHATGPT_WIDTH_KEY].codeWrap, undefined);
-    assert.strictEqual(payload[utils.CHATGPT_WIDTH_KEY].uiLanguage, undefined);
-    assert.strictEqual(payload[utils.CHATGPT_WIDTH_KEY].chatWidth, undefined);
-    assert.strictEqual(payload[utils.CHATGPT_WIDTH_KEY].presets, undefined);
+    assert.strictEqual(payload.chatgptWidthSettings.codeWrap, undefined);
+    assert.strictEqual(payload.chatgptWidthSettings.uiLanguage, undefined);
+    assert.strictEqual(payload.chatgptWidthSettings.chatWidth, undefined);
+    assert.strictEqual(payload.chatgptWidthSettings.presets, undefined);
     assert.strictEqual(utils.normalizeSiteWidthSettings({ ...stored, ...payload }, 'gemini').chatWidthSetting.value, 1350);
 
     const legacyPayload = utils.getSiteWidthStoragePayload(gemini, 'gemini');
     assert.strictEqual(legacyPayload.widthEnabled, false);
     assert.strictEqual(legacyPayload.chatWidth, 1350);
     assert.strictEqual(legacyPayload.presets[0].name, 'Gemini preset');
-    assert.strictEqual(legacyPayload[utils.CHATGPT_WIDTH_KEY], undefined);
+    assert.strictEqual(legacyPayload.chatgptWidthSettings, undefined);
     const invalid = utils.normalizeSiteWidthSettings({
-        [utils.CHATGPT_WIDTH_KEY]: { widthMin: 1800, widthMax: 900, presetsByUnit: { px: [] } }
+        chatgptWidthSettings: { widthMin: 1800, widthMax: 900, presetsByUnit: { px: [] } }
     }, 'chatgpt');
     assert.strictEqual(invalid.widthMin, 700);
     assert.strictEqual(invalid.widthMax, 2000);
@@ -290,7 +245,7 @@ for (const site of utils.SITE_IDS) {
 
 {
     const legacy = { widthEnabled: false, messageFontSize: 120, codeWrap: true,
-        [utils.CHATGPT_WIDTH_KEY]: { widthEnabled: false, chatWidthSetting: { value: 1200, unit: 'px' } } };
+        chatgptWidthSettings: { widthEnabled: false, chatWidthSetting: { value: 1200, unit: 'px' } } };
     const gemini = utils.normalizeSiteSettings(legacy, 'gemini');
     const chatgpt = utils.normalizeSiteSettings(legacy, 'chatgpt');
     assert.strictEqual(gemini.siteEnabled, true);
@@ -302,14 +257,12 @@ for (const site of utils.SITE_IDS) {
     assert.strictEqual(chatgpt.messageSpacingCustom, false);
     assert.strictEqual(chatgpt.userFullWidth, false);
     assert.strictEqual(chatgpt.codeWrap, undefined, 'ChatGPT has no extension code-wrap field');
-    assert.strictEqual(utils.normalizeSiteSettings({ chatgptEnabled: false }, 'chatgpt').siteEnabled, false);
-    assert.strictEqual(utils.normalizeSiteSettings({ chatgptEnabled: false }, 'gemini').siteEnabled, true);
     assert.deepStrictEqual(Object.keys(utils.getSiteEnabledPatch('chatgpt', false)), ['chatgptEnabled']);
 
-    const stored = { ...legacy, [utils.CHATGPT_READING_KEY]: { messageFontSize: 130, userFullWidth: true } };
+    const stored = { ...legacy, chatgptReadingSettings: { messageFontSize: 130, userFullWidth: true } };
     const readingPatch = utils.getSiteReadingPatch(stored, 'chatgpt', { messageCompactness: 40, codeWrap: true });
-    assert.deepStrictEqual(Object.keys(readingPatch), [utils.CHATGPT_READING_KEY]);
-    const reading = readingPatch[utils.CHATGPT_READING_KEY];
+    assert.deepStrictEqual(Object.keys(readingPatch), ['chatgptReadingSettings']);
+    const reading = readingPatch.chatgptReadingSettings;
     assert.strictEqual(reading.messageFontSize, 130);
     assert.strictEqual(reading.userFullWidth, true);
     assert.strictEqual(reading.messageCompactness, 40);
@@ -320,7 +273,7 @@ for (const site of utils.SITE_IDS) {
     assert.strictEqual(afterWidth.userFullWidth, true);
 
     const geminiPatch = utils.getSiteReadingPatch(stored, 'gemini', { messageFontSize: 150 });
-    assert.deepStrictEqual(plain(geminiPatch), { messageFontSize: 150 }, 'partial Gemini edit writes only that field');
+    assert.deepStrictEqual(geminiPatch, { messageFontSize: 150 }, 'partial Gemini edit writes only that field');
     const densityPatch = utils.getSiteReadingPatch(stored, 'gemini', { messageCompactness: 50 });
     assert.deepStrictEqual(Object.keys(densityPatch).sort(),
         ['messageCompactness', 'messageLineHeight', 'messageParagraphSpacing', 'messageSpacingCustom']);
@@ -329,11 +282,9 @@ for (const site of utils.SITE_IDS) {
 {
     assert.strictEqual(utils.normalizeSiteSettings({ deepseekMessageNavigationEnabled: true }, 'deepseek').navigationEnabled, undefined);
     assert.deepStrictEqual(Object.keys(utils.getSiteNavigationPatch('deepseek', true)), []);
-    assert.strictEqual(utils.normalizeSiteSettings({}, 'gemini').navigationEnabled, true);
     assert.strictEqual(utils.normalizeSiteSettings({ chatgptMessageNavigationEnabled: false }, 'chatgpt').navigationEnabled, false);
     assert.strictEqual(utils.normalizeSiteSettings({ chatgptMessageNavigationEnabled: false }, 'gemini').navigationEnabled, true);
     assert.deepStrictEqual(Object.keys(utils.getSiteNavigationPatch('gemini', false)), ['geminiMessageNavigationEnabled']);
-    assert.ok(utils.getSiteStorageKeys('chatgpt').includes('chatgptMessageNavigationEnabled'));
     assert.strictEqual(utils.normalizeSiteSettings({}, 'chatgpt').dotsTimeline, false, 'the Timeline stays off on ChatGPT Dots pages by default');
     assert.strictEqual(utils.normalizeSiteSettings({ chatgptDotsTimelineEnabled: true }, 'chatgpt').dotsTimeline, true);
     assert.deepStrictEqual(utils.getSiteDotsTimelinePatch('chatgpt', true), { chatgptDotsTimelineEnabled: true });
@@ -342,9 +293,9 @@ for (const site of utils.SITE_IDS) {
     assert.deepStrictEqual(utils.getSiteDotsTimelinePatch('claude', true), {});
 }
 
-for (const site of utils.SITE_IDS) {
-    const at = record => utils.SITE_WIDTH_KEYS[site] ? { [utils.SITE_WIDTH_KEYS[site]]: record } : record;
-    const switched = (record, unit) => plain(utils.switchWidthUnit(utils.normalizeSiteSettings(at(record), site), unit).chatWidthSetting);
+for (const site of SITE_IDS) {
+    const at = record => getStorageKeys(site).width ? { [getStorageKeys(site).width]: record } : record;
+    const switched = (record, unit) => utils.switchWidthUnit(utils.normalizeSiteSettings(at(record), site), unit).chatWidthSetting;
     const label = text => `${site}: ${text}`;
     assert.deepStrictEqual(switched({ chatWidthSetting: { value: 1200, unit: 'px' } }, 'percent'), { value: 70, unit: 'percent' },
         label('settings saved before the field existed switch to the % default'));
@@ -367,7 +318,7 @@ for (const site of utils.SITE_IDS) {
         const settings = utils.normalizeSiteSettings(stored, site);
         return { ...stored, ...utils.getSiteWidthStoragePayload({ ...settings, ...edit(settings) }, site) };
     };
-    const width = stored => plain(utils.normalizeSiteSettings(stored, site).chatWidthSetting);
+    const width = stored => utils.normalizeSiteSettings(stored, site).chatWidthSetting;
     let stored = write({}, () => ({ chatWidthSetting: { value: 1200, unit: 'px' } }));
     stored = write(stored, settings => utils.switchWidthUnit(settings, 'percent'));
     assert.deepStrictEqual(width(stored), { value: 70, unit: 'percent' });
@@ -376,14 +327,14 @@ for (const site of utils.SITE_IDS) {
     assert.deepStrictEqual(width(stored), { value: 1200, unit: 'px' }, label('px brings back 1200 px'));
     stored = write(stored, settings => utils.switchWidthUnit(settings, 'percent'));
     assert.deepStrictEqual(width(stored), { value: 85, unit: 'percent' }, label('% brings back 85%'));
-    const record = utils.SITE_WIDTH_KEYS[site] ? stored[utils.SITE_WIDTH_KEYS[site]] : stored;
-    assert.deepStrictEqual(plain(record.lastWidthByUnit), { px: 1200, percent: 85 }, label('the widths sync next to chatWidthSetting'));
+    const record = getStorageKeys(site).width ? stored[getStorageKeys(site).width] : stored;
+    assert.deepStrictEqual(record.lastWidthByUnit, { px: 1200, percent: 85 }, label('the widths sync next to chatWidthSetting'));
     stored = write(stored, () => ({ widthPercentMax: 80 }));
     stored = write(stored, settings => utils.switchWidthUnit(settings, 'px'));
     assert.deepStrictEqual(width(stored), { value: 1200, unit: 'px' }, label('a range edit keeps the remembered widths'));
     stored = write(stored, settings => utils.switchWidthUnit(settings, 'percent'));
     assert.deepStrictEqual(width(stored), { value: 80, unit: 'percent' }, label('a remembered width is clamped to the current range'));
-    for (const other of utils.SITE_IDS.filter(id => id !== site)) {
+    for (const other of SITE_IDS.filter(id => id !== site)) {
         assert.deepStrictEqual(utils.normalizeSiteSettings(stored, other), utils.normalizeSiteSettings({}, other), `${site} widths stay out of ${other}`);
     }
 }

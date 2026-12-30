@@ -52,9 +52,8 @@
 
     .markdown > * { margin: 0 0 16px; }
     .markdown > :last-child { margin-bottom: 0; }
-    .markdown h3 { margin-top: 24px; font-size: 18px; line-height: 1.4; }
     .markdown strong { font-weight: 600; }
-    .markdown ul, .markdown ol { padding-left: 24px; }
+    .markdown ul { padding-left: 24px; }
     .markdown li { margin: 6px 0; padding-left: 4px; }
     .markdown code { padding: 2px 5px; border-radius: 5px; background: var(--code); color: var(--code-ink); font: 0.875em/1.5 var(--mono); }
     .markdown .cursor { display: inline-block; width: 8px; height: 1em; margin-left: 2px; vertical-align: -0.12em; border-radius: 2px; background: var(--ink); animation: pulse 0.9s steps(1) infinite; }
@@ -168,14 +167,14 @@
     }
 
     function unitOf(block) {
-        if (block.kind === 'p' || block.kind === 'h') {
+        if (block.kind === 'p') {
             const parts = parseInline(block.text);
-            const element = document.createElement(block.kind === 'h' ? 'h3' : 'p');
+            const element = document.createElement('p');
             return { element, size: lengthOf(parts), tail: () => element, draw: n => { element.innerHTML = inlineHtml(parts, n); } };
         }
         if (block.kind === 'list') {
             const items = block.items.map(parseInline);
-            const element = document.createElement(block.ordered ? 'ol' : 'ul');
+            const element = document.createElement('ul');
             return { element, size: items.reduce((sum, item) => sum + lengthOf(item), 0), tail: () => element.lastElementChild, draw: n => {
                 let html = '';
                 for (const item of items) { if (n <= 0) break; html += `<li>${inlineHtml(item, n)}</li>`; n -= lengthOf(item); }
@@ -200,7 +199,7 @@
         }
         const element = document.createElement('div');
         element.className = 'codeblock';
-        element.innerHTML = `<div class="codeblock__head">${block.lang === 'css' ? 'CSS' : 'Text'}</div><pre><code></code></pre>`;
+        element.innerHTML = `<div class="codeblock__head">CSS</div><pre><code></code></pre>`;
         const code = element.querySelector('code');
         return { element, size: block.text.length, tail: () => null, draw: n => { code.textContent = block.text.slice(0, n); } };
     }
@@ -289,18 +288,18 @@
     }
 
     function enterChips() {
-        if (!motion) return;
         [...followups.children].forEach((element, index) => rise(element, motion.chips, motion.chipsRise, index * motion.chipsStagger));
     }
 
     function open(id, animated = false) {
         const token = ++run;
-        busy = false;
+        busy = true;
         const targets = [column, followups];
         const from = targets.map(element => getComputedStyle(element).opacity);
         fades.forEach(fade => fade.cancel());
         fades = [];
         const swap = () => {
+            busy = false;
             followups.removeAttribute('data-busy');
             current = threadById(id).id;
             const thread = threadById(current);
@@ -310,7 +309,7 @@
             renderTabs();
             renderFollowups();
         };
-        if (!animated || !motion) return swap();
+        if (!animated) return swap();
         const out = motion.threadOut;
         fades = targets.map((element, index) => element.animate([{ opacity: from[index] }, { opacity: 0 }], { duration: out.duration, easing: out.easing, fill: 'forwards' }));
         Promise.all(fades.map(fade => fade.finished)).then(() => {
@@ -389,9 +388,9 @@
 
     function setContent(next) {
         content = next.content;
-        motion = next.motion ?? null;
-        if (motion) followups.style.setProperty('--busy-out', `${motion.busyOut.duration}ms ${motion.busyOut.easing}`);
-        mode = next.mode === 'full' ? 'full' : 'live';
+        motion = next.motion;
+        followups.style.setProperty('--busy-out', `${motion.busyOut.duration}ms ${motion.busyOut.easing}`);
+        mode = next.mode;
         $('.input__text').textContent = content.chrome.composer;
         $('.note').textContent = content.chrome.note;
         open(next.thread);
@@ -400,14 +399,10 @@
     const store = {};
     const listeners = [];
     const clone = value => JSON.parse(JSON.stringify(value));
-    const area = {
-        get(keys, callback) { const result = clone(store); return callback ? callback(result) : Promise.resolve(result); },
-        set(values, callback) { write(values); return callback ? callback() : Promise.resolve(); }
-    };
     window.chrome = {
-        runtime: { id: 'roomy-demo', onMessage: { addListener() {} }, getURL: path => path },
+        runtime: { id: 'roomy-demo', onMessage: { addListener() {} } },
         i18n: { getMessage: () => '' },
-        storage: { sync: area, local: area, onChanged: { addListener(fn) { listeners.push(fn); } } }
+        storage: { sync: { get: (_, callback) => callback(clone(store)) }, onChanged: { addListener(fn) { listeners.push(fn); } } }
     };
     function write(values) {
         const changes = {};
@@ -420,14 +415,13 @@
     }
     function apply(state) {
         const settings = window.widerGeminiSettings;
-        if (!settings) return;
         const keys = settings.getSiteKeys('demo');
-        const density = settings.deriveDensityFromCompactness(state.compactness ?? 0);
+        const density = settings.deriveDensityFromCompactness(state.compactness);
         write({
-            [keys.enabled]: state.enabled !== false,
-            [keys.navigation]: state.navigation !== false,
+            [keys.enabled]: state.enabled,
+            [keys.navigation]: state.navigation,
             [keys.width]: { widthEnabled: state.width.on, chatWidthSetting: { value: state.width.value, unit: state.width.unit } },
-            [keys.reading]: { ...density, messageSpacingCustom: false, messageFontSize: state.fontSize ?? 100, userFullWidth: state.userFullWidth === true }
+            [keys.reading]: { ...density, messageSpacingCustom: false, messageFontSize: state.fontSize, userFullWidth: state.userFullWidth }
         });
     }
     window.addEventListener('message', event => {
@@ -435,8 +429,6 @@
         if (event.data.roomy) apply(event.data.roomy);
         if (event.data.chat) setContent(event.data.chat);
     });
-    window.roomyApply = apply;
-    addEventListener('load', () => parent.postMessage({ roomyDemoReady: true }, '*'));
 })();
 </script>
 <link rel="stylesheet" href="roomy-demo.css">

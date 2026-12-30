@@ -1,4 +1,4 @@
-import { chat, defineAdapter, home, NOT_APPLICABLE, owners, UNKNOWN } from '../runtime/adapter.ts';
+import { chat, home, NOT_APPLICABLE, owners, UNKNOWN, type SiteAdapter } from '../runtime/adapter.ts';
 import { findVisible } from '../runtime/reads.ts';
 
 export const selectors = {
@@ -14,7 +14,7 @@ export const selectors = {
 
 const HISTORY_PAGE = 10;
 
-export default defineAdapter({
+export default {
     id: 'notebooklm',
     selectors,
     discover(reads) {
@@ -32,9 +32,9 @@ export default defineAdapter({
     },
     turns(surface) {
         return Array.from(surface.root.querySelectorAll(selectors.userText), element => ({
-            element, key: null, text: element.textContent, attachments: []
+            element, key: null, text: element.textContent
         }));
     },
     rail: { topInset: 8, bottomInset: 8, scrollInset: 16 },
     watch: { markers: selectors.markers, timing: 'beforePaint' }
-});
+} satisfies SiteAdapter;

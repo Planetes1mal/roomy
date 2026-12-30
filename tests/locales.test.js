@@ -41,13 +41,8 @@ for (const locale of LOCALES) {
         `${locale}.appDesc must mention at most five supported sites, each once`);
 }
 
-function walk(directory) {
-    return fs.readdirSync(path.join(root, directory), { withFileTypes: true }).flatMap(entry => {
-        const relative = `${directory}/${entry.name}`;
-        return entry.isDirectory() ? walk(relative) : /\.(js|html)$/.test(entry.name) ? [relative] : [];
-    });
-}
-const sourceFiles = walk('dist').sort();
+const sourceFiles = fs.readdirSync(path.join(root, 'dist'), { recursive: true })
+    .filter(name => /\.(js|html)$/.test(name)).map(name => `dist/${name.replaceAll('\\', '/')}`);
 assert.ok(sourceFiles.includes('dist/popup/popup.js') && sourceFiles.includes('dist/background.js')
     && sourceFiles.includes('dist/content/gemini.js'), 'dist/ scan finds the scripts');
 const sources = ['dist/manifest.json', ...sourceFiles].map(read).join('\n');
@@ -57,6 +52,6 @@ const referenced = new Set([
     ...[...sources.matchAll(/\b(?:t|getMessage)\((['"])([A-Za-z0-9_]+)\1/g)].map(match => match[2])
 ]);
 assert.deepStrictEqual([...referenced].filter(key => !english[key]).sort(), [], 'code references missing message keys');
-assert.deepStrictEqual(keys.filter(key => !sources.includes(key)), [], 'unused message keys');
+assert.deepStrictEqual(keys.filter(key => !new RegExp(`["'\`]${key}["'\`]|__MSG_${key}__`).test(sources)), [], 'unused message keys');
 
 console.log(`locale tests passed (${LOCALES.length} locales, ${keys.length} keys)`);

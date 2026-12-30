@@ -1,11 +1,11 @@
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
-import { DEFAULTS, PERCENT_RANGE, PX_RANGE, getDefaultPresetsForUnit, getRangeForUnit, type Preset, type Range, type WidthFields, type WidthSetting } from '../../../src/shared/settings.ts';
+import { DEFAULTS, LANGUAGES, PERCENT_RANGE, PX_RANGE, getDefaultPresetsForUnit, getRangeForUnit, type Preset, type Range, type WidthFields, type WidthSetting } from '../../../src/shared/settings.ts';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RoomyIcon } from '@/components/RoomyIcon';
 import { Icon } from '@/components/Icon';
-import { ChromeDialog, NumberField, SiteToggles, SwitchRow, fits, type Control, type ControlProps } from '@/popup/controls';
+import { ChromeDialog, NumberField, SiteToggles, SwitchRow, type Control, type ControlProps } from '@/popup/controls';
 import {
-    SITES, UI_LANGUAGES, UI_THEMES, VERSION, formatWidth, missingAccess, settingsReport, siteInfo, spacingStepOf,
+    SITES, UI_THEMES, VERSION, formatWidth, has, missingAccess, settingsReport, siteInfo, spacingStepOf,
     type Action, type PopupState, type SiteId, type Unit, type UiTheme
 } from '@/popup/model';
 import type { Theme } from '@/lib/route';
@@ -33,8 +33,8 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
     const editor = useWidthEditor();
     const answer = (allow: boolean) => { dispatch({ type: 'answer', allow }); setGranted(allow); };
     const current: string = isSite(section) || section === 'general' || section === 'diagnostics' ? section : 'chatgpt';
-    const status = (id: SiteId) => !state.sites[id].granted ? 'access' : state.sites[id].paused ? 'off' : 'on';
-    const statusText = { on: t.statusOn, off: t.statusOff, access: t.statusNeedsAccess };
+    const status = (id: SiteId) => !state.sites[id].granted ? 'needsAccess' : state.sites[id].paused ? 'off' : 'on';
+    const statusText = { on: t.statusOn, off: t.statusOff, needsAccess: t.statusNeedsAccess };
     const bannerText = useId();
     return (
         <div className="settings" lang={lang}>
@@ -49,16 +49,16 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
                 <div className="settings__banner" data-control="access" role="region" aria-labelledby={bannerText}>
                     <p id={bannerText}>{fill(missing.length === 1 ? t.bannerOne : t.banner, { names: names(missing.map(site => site.name), lang) })}</p>
                     {state.denied && <p className="fielderror" role="status">{t.denied}</p>}
-                    <button type="button" className="btn" data-walk="grant" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>
+                    <button type="button" className="btn" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>
                 </div>
-            ) : granted && <p className="settings__banner settings__banner--done" role="status">{t.allOn}</p>}
+            ) : granted && <p className="settings__banner" role="status">{t.allOn}</p>}
             <div className="settings__main">
                 <nav className="settings__nav" aria-label={t.sections}>
                     <h2 className="settings__group">{t.sitesNav}</h2>
                     <ul>
                         {SITES.map(site => (
                             <li key={site.id}>
-                                <button type="button" className="navitem" aria-current={current === site.id ? 'page' : undefined} data-section={site.id} onClick={() => onSection(site.id)}>
+                                <button type="button" className="navitem" aria-current={current === site.id ? 'page' : undefined} onClick={() => onSection(site.id)}>
                                     <span>{site.name}</span>
                                     <span className="navitem__status" data-status={status(site.id)}>{statusText[status(site.id)]}</span>
                                 </button>
@@ -66,8 +66,8 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
                         ))}
                     </ul>
                     <ul className="settings__nav-end">
-                        <li><button type="button" className="navitem" aria-current={current === 'general' ? 'page' : undefined} data-section="general" onClick={() => onSection('general')}>{t.general}</button></li>
-                        <li><button type="button" className="navitem" aria-current={current === 'diagnostics' ? 'page' : undefined} data-section="diagnostics" onClick={() => onSection('diagnostics')}>{t.diagnostics}</button></li>
+                        <li><button type="button" className="navitem" aria-current={current === 'general' ? 'page' : undefined} onClick={() => onSection('general')}>{t.general}</button></li>
+                        <li><button type="button" className="navitem" aria-current={current === 'diagnostics' ? 'page' : undefined} onClick={() => onSection('diagnostics')}>{t.diagnostics}</button></li>
                     </ul>
                 </nav>
                 <main className="settings__panel" key={current}>
@@ -88,9 +88,9 @@ function SitePanel(props: SitePanelProps) {
     const info = siteInfo(id);
     const s = state.sites[id];
     const popupValues = [
-        `${t.width} ${formatWidth(s, t.original)}`,
-        fits(id, 'textSize') && `${t.textSize} ${s.fontSize}%`,
-        fits(id, 'spacing') && `${t.spacing} ${t.spacingSteps[spacingStepOf(s) ?? 'custom']}`
+        `${t.widthLabel} ${formatWidth(s, t.original)}`,
+        has(id, 'reading') && `${t.textSize} ${s.fontSize}%`,
+        has(id, 'reading') && `${t.spacing} ${t.spacingSteps[spacingStepOf(s) ?? 'custom']}`
     ].filter(Boolean);
     return (
         <>
@@ -174,14 +174,14 @@ function Widths({ state, id, t, dispatch, focus, editor }: SitePanelProps) {
             <Tabs value={unit} onValueChange={next => { if (next === 'px' || next === 'percent') editor.setUnit(next); setStatus(''); }}>
                 <TabsList className="tabs" aria-label={t.widths}>
                     <TabsTrigger value="px" className="tabs__tab">{t.pixels}</TabsTrigger>
-                    <TabsTrigger value="percent" className="tabs__tab">{t.percent}</TabsTrigger>
+                    <TabsTrigger value="percent" className="tabs__tab">{t.percentOfWindow}</TabsTrigger>
                 </TabsList>
                 <TabsContent key={`${unit}-${revision}`} value={unit} className="widths">
                     <fieldset className="widths__set">
                         <legend>{t.widthShortcuts}</legend>
                         <div className="fields fields--five">
                             {presets.map((preset, index) => (
-                                <NumberField key={preset.id} index={index} label={fill(t.shortcutN, { n: index + 1 })} value={preset.value} limits={range} t={t}
+                                <NumberField key={preset.id} label={fill(t.shortcutN, { n: index + 1 })} value={preset.value} limits={range} t={t}
                                     onCommit={value => shortcut(index, value)} />
                             ))}
                         </div>
@@ -190,15 +190,15 @@ function Widths({ state, id, t, dispatch, focus, editor }: SitePanelProps) {
                     <fieldset className="widths__set">
                         <legend>{t.sliderRange}</legend>
                         <div className="fields">
-                            <NumberField label={t.from} value={range.min} limits={{ ...hard, max: range.max - range.step }} t={t} onCommit={value => save({ [from]: value })} />
-                            <NumberField label={t.to} value={range.max} limits={{ ...hard, min: range.min + range.step }} t={t} onCommit={value => save({ [to]: value })} />
+                            <NumberField label={t.rangeFrom} value={range.min} limits={{ ...hard, max: range.max - range.step }} t={t} onCommit={value => save({ [from]: value })} />
+                            <NumberField label={t.rangeTo} value={range.max} limits={{ ...hard, min: range.min + range.step }} t={t} onCommit={value => save({ [to]: value })} />
                         </div>
                     </fieldset>
                 </TabsContent>
             </Tabs>
-            <p className="inline-status" role="status" data-walk="saved">
+            <p className="inline-status" role="status">
                 {status === 'restored' ? t.restored : status === 'saved' ? t.saved : ''}
-                {saved && <button type="button" className="textbtn" data-walk="undo" onClick={back}>{t.undo}</button>}
+                {saved && <button type="button" className="textbtn" onClick={back}>{t.undo}</button>}
             </p>
         </section>
     );
@@ -216,18 +216,18 @@ function General({ state, t, dispatch, onTheme }: GeneralProps) {
             <div className="panel__head"><h1>{t.general}</h1></div>
             <div className="panel__groups">
                 <fieldset className="group radios" data-control="language">
-                    <legend>{t.language}</legend>
-                    {UI_LANGUAGES.map(language => (
+                    <legend>{t.uiLanguageLabel}</legend>
+                    {LANGUAGES.map(language => (
                         <label key={language.id} className="radio">
-                            <input type="radio" name="uiLanguage" value={language.id} data-value={language.id === 'auto' ? 'auto' : localeOf(language.id)}
+                            <input type="radio" name="uiLanguage" value={language.id}
                                 checked={state.uiLanguage === language.id} onChange={() => dispatch({ type: 'language', value: language.id })} />
-                            <span lang={language.id === 'auto' ? undefined : localeOf(language.id)}>{language.name || t.languageAuto}</span>
+                            <span lang={language.id === 'auto' ? undefined : localeOf(language.id)}>{language.name || t.uiLanguageAuto}</span>
                         </label>
                     ))}
                     <p className="hint">{t.languageNote}</p>
                 </fieldset>
                 <fieldset className="group radios" data-control="theme">
-                    <legend>{t.appearance}</legend>
+                    <legend>{t.themeLabel}</legend>
                     {UI_THEMES.map(theme => (
                         <label key={theme} className="radio">
                             <input type="radio" name="uiTheme" value={theme} checked={state.uiTheme === theme} onChange={() => pickTheme(theme)} />

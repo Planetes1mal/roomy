@@ -1,24 +1,11 @@
-(function () {
+require('./browser.js').withPages({}, async function (load) {
     'use strict';
 
     const assert = require('assert');
-    const fs = require('fs');
-    const os = require('os');
     const path = require('path');
-    const { pathToFileURL } = require('url');
-    const { spawnSync } = require('child_process');
-    const repo = path.resolve(__dirname, '../..');
-    const chrome = process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-    const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-message-width-'));
-    const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
-    const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
-    const loadGemini = settings => script(`
-            window.settings = ${JSON.stringify(settings)};
-            window.chrome = {
-                runtime:{id:'width-regression',onMessage:{addListener(fn){window.deliver=fn;}}},
-                storage:{sync:{get(keys,cb){cb(window.settings);}},onChanged:{addListener(fn){window.deliverStorage=fn;}}}
-            };
-        `) + script(read('dist/content/gemini.js'));
+    const { measurePage, pageSetup, read, script, testFolder } = require('./browser.js');
+    const temp = testFolder('message-width');
+    const loadGemini = settings => pageSetup(settings) + script(read('dist/content/gemini.js'));
     const cases = ['baseline', 'response-content', 'anonymous', 'message-content', 'markdown',
         'tag-only', 'limited-parent', 'padded-body'];
     const fixture = name => {
@@ -176,13 +163,13 @@
                 };
                 for (const setting of [{value:700,unit:'px'}, {value:1600,unit:'px'},
                     {value:50,unit:'percent'}, {value:100,unit:'percent'}]) {
-                    window.settings.chatWidthSetting = setting;
+                    window.store.chatWidthSetting = setting;
                     send({action:'updateWidthSetting',setting});
                     for (const enabled of [false,true]) {
-                        window.settings.userFullWidth = enabled;
-                        window.settings.codeWrap = enabled;
-                        send({action:'updateUserFullWidth',enabled});
-                        send({action:'updateCodeWrap',enabled});
+                        window.store.userFullWidth = enabled;
+                        window.store.codeWrap = enabled;
+                        send({action:'previewSettings',values:{userFullWidth:enabled}});
+                        send({action:'previewSettings',values:{codeWrap:enabled}});
                         take(setting, enabled, enabled);
                     }
                 }
@@ -193,27 +180,25 @@
                 lateSection.querySelector('.response-content').style.maxWidth = '760px';
                 document.body.appendChild(lateSection);
                 await new Promise(resolve => setTimeout(resolve, 0));
-                take(window.settings.chatWidthSetting, true, true);
+                take(window.store.chatWidthSetting, true, true);
                 const pageProtected = [...document.querySelectorAll('body > .protected, body > .protected .protected')].map(width);
                 const pageOverlayContent = [...document.querySelectorAll('body > .protected .overlay-body')].map(width);
                 const captions = [];
+                const host = document.querySelector('[data-captions]');
+                const measure = (value, via) => captions.push({value,via,width:width(host),
+                    image:host.querySelector('img').getBoundingClientRect().left,
+                    caption:host.querySelector('.caption').getBoundingClientRect().left});
                 for (const value of [1000, 1400]) {
                     const setting = {value,unit:'px'};
-                    const host = document.querySelector('[data-captions]');
-                    const measure = via => captions.push({value,via,width:width(host),
-                        image:host.querySelector('img').getBoundingClientRect().left,
-                        caption:host.querySelector('.caption').getBoundingClientRect().left});
                     send({action:'previewSettings',values:{chatWidthSetting:setting}});
-                    measure('preview');
+                    measure(value, 'preview');
                     send({action:'updateWidthSetting',setting});
-                    measure('message');
+                    measure(value, 'message');
                     window.deliverStorage({chatWidthSetting:{newValue:setting}},'sync');
-                    measure('duplicate-storage');
+                    measure(value, 'duplicate-storage');
                 }
                 window.deliverStorage({chatWidthSetting:{newValue:{value:1200,unit:'px'}}},'sync');
-                const host = document.querySelector('[data-captions]');
-                captions.push({value:1200,via:'storage-only',image:host.querySelector('img').getBoundingClientRect().left,
-                    caption:host.querySelector('.caption').getBoundingClientRect().left});
+                measure(1200, 'storage-only');
                 const baseline = document.querySelector('[data-case="baseline"]');
                 const conversation = baseline.querySelector('.conversation-container');
                 const drop = baseline.querySelector('.upload-card');
@@ -238,10 +223,10 @@
                     return [s.fontSize, s.lineHeight, s.marginTop, s.marginBottom].map(parseFloat);
                 };
                 const reading = {native:readingStyle()};
-                send({action:'updateDensity',settings:{messageCompactness:50,messageFontSize:125}});
+                send({action:'previewSettings',values:{messageCompactness:50,messageFontSize:125}});
                 reading.compact = readingStyle();
                 for (const space of [8, 0]) {
-                    send({action:'updateDensity',settings:{messageSpacingCustom:true, messageLineHeight:1.5,
+                    send({action:'previewSettings',values:{messageSpacingCustom:true, messageLineHeight:1.5,
                         messageParagraphSpacing:space, messageFontSize:125}});
                     reading['spacing' + space] = readingStyle();
                 }
@@ -252,7 +237,7 @@
                 panel.querySelector('message-content').id = 'extended-response-message-content';
                 send({action:'updateWidthSetting',setting:{value:1200,unit:'px'}});
                 panelReport.chat = width(document.querySelector('[data-case="markdown"] .markdown'));
-                send({action:'updateWidthEnabled',enabled:false});
+                send({action:'previewSettings',values:{widthEnabled:false}});
                 panelReport.native = panelBoxes();
                 const paused = {
                     conversation:width(conversation), max:conversation.style.getPropertyValue('max-width'),
@@ -269,10 +254,25 @@
                 send({action:'updateWidthSetting',enabled:true,setting:{value:900,unit:'px'}});
                 const resumed = {conversation:width(conversation),
                     bubble:width(baseline.querySelector('.user-query-bubble-with-background'))};
+                const widths = () => [width(conversation), width(baseline.querySelector('input-area-v2')), width(drop)];
+                const drag = {before:widths()};
+                const pane = document.createElement('div');
+                pane.className = 'chat-container';
+                baseline.before(pane);
+                pane.append(baseline);
+                pane.classList.add('xap-drag-in-progress');
+                pane.dispatchEvent(new Event('dragenter', {bubbles:true}));
+                await new Promise(resolve => setTimeout(resolve, 100));
+                drag.during = widths();
+                pane.classList.remove('xap-drag-in-progress');
+                pane.dispatchEvent(new Event('drop', {bubbles:true}));
+                await new Promise(resolve => setTimeout(resolve, 300));
+                drag.after = widths();
+                pane.replaceWith(baseline);
                 conversation.style.setProperty('max-width','810px','important');
-                send({action:'updateWidthEnabled',enabled:false});
+                send({action:'previewSettings',values:{widthEnabled:false}});
                 const siteOwned = conversation.style.getPropertyValue('max-width');
-                send({action:'updateCodeWrap',enabled:false});
+                send({action:'previewSettings',values:{codeWrap:false}});
                 const imageHost = document.createElement('section');
                 imageHost.innerHTML = ${JSON.stringify(generatedFixture)};
                 document.body.appendChild(imageHost);
@@ -301,20 +301,12 @@
                     send({action:'updateWidthSetting',enabled:true,setting});
                     measureImage(setting);
                 }
-                send({action:'updateWidthEnabled',enabled:false});
+                send({action:'previewSettings',values:{widthEnabled:false}});
                 measureImage('paused');
-                const output=document.createElement('pre');
-                output.id='results';
-                output.textContent=JSON.stringify({rows,pageProtected,pageOverlayContent,captions,layout,reading,panel:panelReport,paused,resumed,siteOwned,generated});
-                document.body.appendChild(output);
+                report({rows,pageProtected,pageOverlayContent,captions,layout,reading,panel:panelReport,paused,resumed,drag,siteOwned,generated});
             });
         `)}</body></html>`;
-    const file = path.join(temp, 'fixture.html');
-    const runChrome = (profile, size = '2000,1200') => spawnSync(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check',
-        '--disable-extensions', `--window-size=${size}`, `--user-data-dir=${path.join(temp, profile)}`,
-        '--dump-dom', '--virtual-time-budget=1000', pathToFileURL(file).href],
-    { encoding:'utf8', windowsHide:true, timeout:90000, maxBuffer:4 * 1024 * 1024 });
-    fs.writeFileSync(file, `<!doctype html><style>
+    const {insets, rtlInsets, ...startupSizes} = await measurePage(load, path.join(temp, 'startup.html'), `<!doctype html><style>
         input-container, input-area-v2, share-viewer, share-turn-viewer { display:block; }
         input-container { position:relative; }
         .input-area-container { position:absolute; inset-inline:28px; }
@@ -348,8 +340,6 @@
                 };
                 const input = '<input-area-v2>Composer</input-area-v2>';
                 const wrapped = '<div class="input-area-container">' + input + '</div>';
-                const output = document.createElement('pre');
-                output.id = 'results';
                 const result = {
                     font: parseFloat(getComputedStyle(document.querySelector('p')).fontSize),
                     composer: await measure('input-container', input),
@@ -363,45 +353,57 @@
                 const container = host.getBoundingClientRect();
                 const composer = host.querySelector('input-area-v2').getBoundingClientRect();
                 result.insets = [composer.left - container.left, container.right - composer.right];
-                window.deliver({action:'updateUserFullWidth',enabled:true}, {}, () => {});
+                window.deliver({action:'previewSettings',values:{userFullWidth:true}}, {}, () => {});
                 document.body.insertAdjacentHTML('beforeend', ['rtl', 'ltr'].map(dir =>
                     '<div class="conversation-container" dir="' + dir + '"><user-query><div class="user-query-container"><user-query-content>' +
                     '<div class="user-query-bubble-with-background"><p dir="auto"><span>&#1513;&#1500;&#1493;&#1501;</span></p></div>' +
                     '</user-query-content></div></user-query></div>').join(''));
                 result.rtlInsets = [...document.querySelectorAll('.conversation-container')].map(row =>
                     row.getBoundingClientRect().right - row.querySelector('span').getBoundingClientRect().right);
-                output.textContent = JSON.stringify(result);
-                document.body.append(output);
+                report(result);
             });
-        `)}`);
-    const startup = runChrome('startup');
-    if (startup.error) throw startup.error;
-    const startupReport = startup.stdout.match(/<pre id="results">([^<]+)<\/pre>/);
-    assert(startupReport, `No Gemini startup report (${startup.status})`);
-    const {insets, rtlInsets, ...startupSizes} = JSON.parse(startupReport[1]);
+        `)}`, 2000, 1200);
     assert.deepStrictEqual(insets, [28, 28], 'the 100% new-chat composer stays inside both Gemini insets');
     assert.deepStrictEqual(startupSizes, {font:28, composer:1200, wrapped:1200, shared:1200},
         'Gemini scales the initial reply and widens late composers and shared turns without opening the popup');
     assert.deepStrictEqual(rtlInsets, [0, 0],
         'a full-width right-to-left question starts at the right edge on a right-to-left page and on a left-to-right page');
 
-    fs.writeFileSync(file, html);
-    let result = runChrome('profile');
-    if (result.error && result.error.code === 'ETIMEDOUT') {
-        console.error('Chrome timed out; retrying once with a fresh profile.');
-        result = runChrome('profile-retry');
-    }
-    const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-    if (result.error || !match) {
-        console.error(`Chrome report failure: status=${result.status}, signal=${result.signal}`);
-        console.error(`stdout (first 1000 chars): ${result.stdout?.slice(0, 1000) || '(empty)'}`);
-        console.error(`stderr (first 2000 chars): ${result.stderr?.slice(0, 2000) || '(empty)'}`);
-    }
-    if (result.error) throw result.error;
-    assert(match, `No browser report (${result.status})`);
-    const report = JSON.parse(match[1]);
-    fs.writeFileSync(path.join(temp, 'results.json'), JSON.stringify(report, null, 4));
-    console.log(`Synthetic fixture and measurements: ${temp}`);
+    const picture = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='1'/%3E";
+    const reply = (dir, overlay = '') => `<div class="conversation-container" dir="${dir}"><model-response>
+        <thinking-overlay ${overlay}><div class="thinking-container">Thinking</div></thinking-overlay>
+        <div class="attachment-container"><generated-image></generated-image></div>
+        <single-image><div class="image-button"><img width="240" height="1" alt="" src="${picture}"></div>
+            <div class="hero-caption-row"><span class="caption">Caption</span></div></single-image>
+    </model-response></div>`;
+    const {starts} = await measurePage(load, path.join(temp, 'direction.html'), `<!doctype html><style>
+        model-response, generated-image, single-image { display:block; }
+        thinking-overlay { display:flex; }
+        .conversation-container { max-width:760px; margin:auto; }
+        .attachment-container { width:708px; margin-inline:auto; }
+        img { display:block; margin:auto; }
+    </style><style>${read('dist/content/gemini.css')}</style><body>
+        ${reply('ltr')}${reply('ltr', 'style="direction:rtl"')}${reply('rtl')}
+        ${loadGemini({ chatWidthSetting:{value:1200,unit:'px'} })}
+        ${script(`
+            window.addEventListener('load', async () => {
+                await wait();
+                report({starts:qa('.conversation-container').map(column => {
+                    const start = (inner, outer) => {
+                        const [a, b] = [inner, outer].map(node => node.getBoundingClientRect());
+                        return column.dir === 'rtl' ? b.right - a.right : a.left - b.left;
+                    };
+                    const get = selector => column.querySelector(selector);
+                    return {thinking:start(get('.thinking-container'), column), generated:start(get('.attachment-container'), column),
+                        image:start(get('img'), column), caption:start(get('.caption'), column)};
+                })});
+            });
+        `)}`, 2000, 1200);
+    assert.deepStrictEqual(starts, Array(3).fill({thinking:0, generated:0, image:480, caption:480}),
+        'thinking text, generated images and captions start with the prose on left-to-right and right-to-left pages');
+
+    const measure = (width, height) => measurePage(load, path.join(temp, 'fixture.html'), html, width, height);
+    const report = await measure(2000, 1200);
     const failures = [];
     const check = (row, key, expected) => {
         if (Math.abs(row[key] - expected) > 1) {
@@ -442,10 +444,8 @@
     assert.deepStrictEqual(reading.compact, [25, 36.4, 9, 4.5], 'font, line height and margins follow native metrics');
     assert.deepStrictEqual(reading.spacing8, [25, 37.5, 8, 0]);
     assert.deepStrictEqual(reading.spacing0, [25, 37.5, 0, 0], 'manual paragraph spacing accepts zero');
-    const via = name => report.captions.filter(caption => caption.via === name).map(caption => caption.width);
-    assert.deepStrictEqual(via('preview'), via('message'), 'a preview message applies an unsaved width like a width message');
-    assert.notDeepStrictEqual(via('preview'), via('preview').slice().reverse(), 'each preview changes the width');
     for (const caption of report.captions) {
+        assert.strictEqual(caption.width, caption.value, `${caption.via} applies ${caption.value}px`);
         assert(Math.abs(caption.image - caption.caption) <= 1,
             `Image caption misaligned after ${caption.via} at ${caption.value}px`);
     }
@@ -455,17 +455,15 @@
         overflowX:'visible', bubble:280, codeWrap:true, density:true, font:true
     }, 'pause must restore native styles and priorities while retaining reading settings');
     assert.deepStrictEqual(report.resumed, {conversation:900,bubble:900}, 'resume restores width and bubble preference');
+    assert.strictEqual(report.drag.before[0], 900);
+    assert.deepStrictEqual(report.drag.during, report.drag.before, 'dragging a file over the chat keeps the width of the conversation, the composer and the upload card');
+    assert.deepStrictEqual(report.drag.after, report.drag.before, 'dropping the file keeps those widths');
     assert.strictEqual(report.siteOwned, '810px', 'pause must not overwrite a newer native inline value');
     assert.strictEqual(failures.length, 0, `Width regressions:\n${failures.join('\n')}`);
     const imageReports = [report];
-    for (const size of ['1470,956', '2560,1440']) {
-        const result = runChrome(`images-${size}`, size);
-        if (result.error) throw result.error;
-        const match = result.stdout?.match(/<pre id="results">([^<]+)<\/pre>/);
-        assert(match, `No generated-image browser report at ${size} (${result.status})`);
-        const measured = JSON.parse(match[1]);
-        fs.writeFileSync(path.join(temp, `images-${size}.json`), JSON.stringify(measured.generated, null, 4));
-        assert(Math.abs(measured.generated[0].viewport - Number(size.split(',')[0])) <= 40,
+    for (const size of [[1470, 956], [2560, 1440]]) {
+        const measured = await measure(...size);
+        assert(Math.abs(measured.generated[0].viewport - size[0]) <= 40,
             `actual image test viewport ${measured.generated[0].viewport} for window ${size}`);
         imageReports.push(measured);
     }
@@ -496,4 +494,4 @@
     }
     console.log(`Passed ${report.rows.length} message-width scenarios, plus pause/resume and inline restoration.`);
     console.log('Passed generated-image native size, wide code/table siblings, and pause restoration.');
-})();
+}).catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,13 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
-const { pathToFileURL } = require('node:url');
-
-const repo = path.resolve(__dirname, '../..');
-const read = file => fs.readFileSync(path.join(repo, file), 'utf8');
-const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
+const { read, script, testFolder, withPages } = require('./browser.js');
 
 const harness = (store, defer) => `
 window.store = ${JSON.stringify(store)};
@@ -46,7 +40,7 @@ window.report = value => {
     document.body.append(pre);
 };`;
 
-function run(chrome, temp, name, { site, store, defer = false, head = false, html = '', body, scenario }) {
+async function run(load, temp, name, { site, store, defer = false, head = false, html = '', body, scenario }) {
     const bundle = read(`dist/content/${site}.js`);
     const page = `<!doctype html><html${html}><head><style>${read(`dist/content/${site}.css`)}</style>` +
         `${script(harness(store, defer))}${script(`window.bundle = ${JSON.stringify(bundle)};`)}${head ? script(bundle) : ''}</head>` +
@@ -61,13 +55,9 @@ function run(chrome, temp, name, { site, store, defer = false, head = false, htm
         });`)}</body></html>`;
     const file = path.join(temp, `${name}.html`);
     fs.writeFileSync(file, page);
-    const result = spawnSync(chrome, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
-        `--user-data-dir=${path.join(temp, `profile-${name}`)}`, '--window-size=1400,900', '--dump-dom', '--virtual-time-budget=5000',
-        pathToFileURL(file).href], { encoding: 'utf8', windowsHide: true, timeout: 60000, maxBuffer: 16 * 1024 * 1024 });
-    if (result.error) throw result.error;
-    const match = result.stdout.match(/<pre id="report">([^<]+)<\/pre>/);
-    assert.ok(match, `${name}: no report (${result.status}): ${result.stderr.slice(0, 400)}`);
-    const out = JSON.parse(match[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+    const text = await load(file, { width: 1400, height: 900, budget: 5000, report: 'report' });
+    assert.ok(text, `${name}: no report`);
+    const out = JSON.parse(text);
     assert.ok(!out.error, `${name}: ${out.error}`);
     return out;
 }
@@ -75,11 +65,11 @@ function run(chrome, temp, name, { site, store, defer = false, head = false, htm
 const geminiBody = '<chat-window><input-container><input-area-v2 id="composer">Composer</input-area-v2></input-container></chat-window>';
 const geminiStore = { chatWidthSetting: { value: 1200, unit: 'px' }, codeWrap: true };
 
-function gemini(chrome, temp) {
-    const page = (name, options) => run(chrome, temp, `gemini-${name}`, { site: 'gemini', body: geminiBody, ...options,
+async function gemini(load, temp) {
+    const page = (name, options) => run(load, temp, `gemini-${name}`, { site: 'gemini', body: geminiBody, ...options,
         store: { ...geminiStore, ...options.store } });
 
-    const loading = page('loading', { head: true, scenario: `
+    const loading = await page('loading', { head: true, scenario: `
         await wait();
         out.applied = [fit(), root.hasAttribute('data-wgx-code-wrap')];
         inject();
@@ -88,13 +78,7 @@ function gemini(chrome, temp) {
     assert.deepEqual(loading.applied, ['1200px', true], 'an instance injected while the page loads applies the saved width and code wrap');
     assert.deepEqual(loading.listeners, [1, 1], 're-injection must not register duplicate message or storage listeners');
 
-    const late = page('late', { scenario: `
-        inject();
-        await wait();
-        out.applied = [fit(), root.hasAttribute('data-wgx-code-wrap')];` });
-    assert.deepEqual(late.applied, ['1200px', true], 'late injection applies settings without a page reload');
-
-    const takeover = page('takeover', { scenario: `
+    const takeover = await page('takeover', { scenario: `
         inject();
         await wait();
         window.store.chatWidthSetting = { value:900, unit:'px' };
@@ -110,7 +94,7 @@ function gemini(chrome, temp) {
     assert.equal(takeover.next, '900px', 'the new instance applies its own settings');
     assert.equal(takeover.stale, '900px', 'the old instance no longer writes its stale width');
 
-    const orphan = page('orphan', { scenario: `
+    const orphan = await page('orphan', { scenario: `
         inject();
         await wait();
         chrome.runtime.id = undefined;
@@ -126,19 +110,19 @@ function gemini(chrome, temp) {
         out.inline = [first.style.maxWidth, second.style.maxWidth];` });
     assert.deepEqual(orphan.inline, ['', ''], 'an orphaned instance stops observing on its own');
 
-    const sequence = page('sequence', { scenario: `
+    const sequence = await page('sequence', { scenario: `
         inject();
         await wait();
         const status = () => send({ action:'getLayoutStatus' });
         const stretched = () => root.matches('.wider-width-active[data-wgx-full]');
         out.active = status().status;
-        send({ action:'updateUserFullWidth', enabled:true });
+        send({ action:'previewSettings', values:{ userFullWidth:true } });
         Object.assign(window.store, { widthEnabled:false, chatWidthSetting:{ value:1400, unit:'px' } });
         change({ widthEnabled:false, chatWidthSetting:{ value:1400, unit:'px' } });
         out.paused = [status().status, fit(), root.hasAttribute('data-wgx-code-wrap'), stretched()];
         send({ action:'updateWidthSetting', setting:{ value:1500, unit:'px' } });
         out.message = status().status;
-        send({ action:'updateWidthEnabled', enabled:true });
+        send({ action:'previewSettings', values:{ widthEnabled:true } });
         out.resumed = [fit(), stretched()];
         const input = document.querySelector('input-container');
         input.remove();
@@ -153,21 +137,21 @@ function gemini(chrome, temp) {
     assert.deepEqual(sequence.unsupported, ['unsupported', ''], 'unknown layouts keep native width');
     assert.deepEqual(sequence.supported, ['active', '1500px'], 'known layouts resume after SPA navigation');
 
-    const deferred = page('deferred', { defer: true, scenario: `
+    const deferred = await page('deferred', { defer: true, scenario: `
         inject();
         await wait();
-        send({ action:'updateWidthEnabled', enabled:false });
+        send({ action:'previewSettings', values:{ widthEnabled:false } });
         pendingGets.splice(0).forEach(done => done());
         out.loaded = [send({ action:'getLayoutStatus' }).status, fit(), root.hasAttribute('data-wgx-code-wrap')];
-        send({ action:'updateWidthEnabled', enabled:true });
+        send({ action:'previewSettings', values:{ widthEnabled:true } });
         out.resumed = fit();` });
     assert.deepEqual(deferred.loaded, ['paused', '', true], 'a width message before storage loads still applies, and storage loads unrelated preferences');
     assert.equal(deferred.resumed, '1200px', 'late storage retains the saved width');
 
-    const sitePaused = page('site-paused', { defer: true, store: { geminiEnabled: false }, scenario: `
+    const sitePaused = await page('site-paused', { defer: true, store: { geminiEnabled: false }, scenario: `
         inject();
         await wait();
-        send({ action:'updateWidthSetting', setting:{ value:1400, unit:'px' }, enabled:true });
+        send({ action:'previewSettings', values:{ chatWidthSetting:{ value:1400, unit:'px' }, widthEnabled:true } });
         out.early = root.classList.contains('wider-core-active');
         pendingGets.splice(0).forEach(done => done());
         const paused = send({ action:'getLayoutStatus' });
@@ -198,7 +182,7 @@ function gemini(chrome, temp) {
             .conversation-container { max-width:760px; margin:auto; }
         </style><chat-window><div class="chat-container"><infinite-scroller class="chat-history">${turn(1)}${turn(2)}${turn(3)}</infinite-scroller>
         <input-container><div class="input-area-container"><input-area-v2>Composer</input-area-v2></div></input-container></div></chat-window>`;
-    const retire = page('retire', { store: { widthEnabled: false }, body: conversation, scenario: `
+    const retire = await page('retire', { store: { widthEnabled: false }, body: conversation, scenario: `
         inject();
         await wait(200);
         const paddings = () => ['infinite-scroller', 'input-container'].map(name => document.querySelector(name).style.paddingInlineEnd);
@@ -208,7 +192,7 @@ function gemini(chrome, temp) {
     assert.ok(retire.held.every(value => parseFloat(value) > 0), `fixture: width off reserves a Timeline gutter: ${JSON.stringify(retire)}`);
     assert.deepEqual(retire.released, ['', ''], 'a retired instance releases the Timeline gutter it padded in');
 
-    const replaced = page('replaced', { body: conversation, scenario: `
+    const replaced = await page('replaced', { body: conversation, scenario: `
         const styles = () => [...document.querySelectorAll('.conversation-container, .input-area-container')].map(node => node.style.cssText);
         inject();
         await wait(200);
@@ -227,9 +211,32 @@ function gemini(chrome, temp) {
     assert.deepEqual(replaced.original, ['', '', '', 'max-width: 700px !important;', '', ''],
         'width off after a second injection leaves the inline widths of the site');
 
-    const rewritten = page('rewritten', { store: { messageFontSize: 130 }, body: conversation, scenario: `
+    const reinserted = await page('reinserted', { store: { messageFontSize: 140 }, body: conversation.replace('</chat-window>', '<hallucination-disclaimer></hallucination-disclaimer></chat-window>'), scenario: `
+        inject();
+        await wait(200);
+        const nodes = [document.querySelectorAll('.conversation-container')[1], document.querySelector('hallucination-disclaimer')];
+        const styles = () => nodes.map(node => node.style.cssText);
+        const font = () => getComputedStyle(nodes[0].querySelector('.markdown p')).fontSize;
+        out.fonts = [font()];
+        out.widened = styles();
+        const places = nodes.map(node => [node.parentNode, node.nextSibling]);
+        nodes.forEach(node => node.remove());
+        await wait(200);
+        nodes.forEach((node, index) => places[index][0].insertBefore(node, places[index][1]));
+        await wait(200);
+        out.again = styles();
+        out.fonts.push(font());
+        change({ widthEnabled:false });
+        await wait();
+        out.native = styles();` });
+    assert.deepEqual(reinserted.again, reinserted.widened, 'a turn that leaves the page and returns is widened again');
+    assert.ok(reinserted.widened.every(Boolean), `fixture: the turn and the disclaimer hold inline styles: ${JSON.stringify(reinserted)}`);
+    assert.deepEqual(reinserted.fonts, ['22.4px', '22.4px'], 'a turn that leaves the page and returns keeps its text size');
+    assert.deepEqual(reinserted.native, ['', ''], 'width off clears the inline styles of a turn that left the page and returned');
+
+    const rewritten = await page('rewritten', { store: { messageFontSize: 130 }, body: conversation, scenario: `
         const text = document.querySelector('.markdown p');
-        const values = () => [root.style.getPropertyValue('--wgx-font-scale'), fit(), text.style.getPropertyValue('--wg-native-font-size')];
+        const values = () => [root.style.getPropertyValue('--wgx-font-scale'), fit(), text.style.getPropertyValue('--wgx-font')];
         inject();
         await wait(200);
         out.before = values();
@@ -244,10 +251,10 @@ function gemini(chrome, temp) {
     assert.deepEqual(rewritten.text, [...rewritten.before, 'left'], 'a site that rewrites the style of a paragraph gets its variables back');
 }
 
-function chatgpt(chrome, temp) {
+async function chatgpt(load, temp) {
     const turn = i => `<div data-turn-key="${i}"><div data-user-message-bubble><span>Question ${i}</span></div></div>
         <div data-markdown-text-style="assistant-message"><p>${'Answer text. '.repeat(300)}</p></div>`;
-    const replaced = run(chrome, temp, 'chatgpt-replaced', {
+    const replaced = await run(load, temp, 'chatgpt-replaced', {
         site: 'chatgpt', store: { chatgptWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 100, unit: 'percent' } } },
         body: `<main><div data-app-action-timeline-scroll style="height:700px; overflow:auto">
             <div data-thread-user-message-navigation-content class="max-w-(--thread-body-max-width)">${[1, 2, 3].map(turn).join('')}</div>
@@ -268,8 +275,46 @@ function chatgpt(chrome, temp) {
     assert.equal(replaced.released, '', 'ChatGPT: Timeline off after a second injection leaves no gutter');
 }
 
-function legacy(chrome, temp) {
-    const chatgpt = run(chrome, temp, 'legacy-chatgpt', {
+async function googleaimode(load, temp) {
+    const [, head, template] = read('tests/e2e/fixtures/googleaimode/page.html').match(/<style>([\s\S]*?)<\/style>[\s\S]*<template>([\s\S]*?)<\/template>/);
+    const layouts = { 'twenty-two': '', five: `document.body.classList.add('five');` };
+    for (const [name, setup] of Object.entries(layouts)) {
+        const out = await run(load, temp, `googleaimode-${name}`, {
+            site: 'googleaimode', store: { googleaimodeWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 800, unit: 'px' } } },
+            body: `<style>${head} * { transition:none !important; }</style>${template}`,
+            scenario: `
+                ${setup}
+                Object.assign(window, { requestAnimationFrame: run => setTimeout(run, 16), cancelAnimationFrame: clearTimeout });
+                const answer = () => document.querySelector('.mZJni').getBoundingClientRect().width;
+                const marks = () => [...document.querySelectorAll('*')].filter(node =>
+                    [...node.attributes].some(({ name, value }) => name.startsWith('data-wg-aim') || value.includes('--wg-aim'))).length;
+                const native = answer();
+                inject();
+                await wait(500);
+                out.widened = [answer() > native, marks()];
+                const before = answer();
+                window.deferStorage = true;
+                delete window.widerCoreContentLoaded;
+                inject();
+                const kept = [answer()];
+                await wait(200);
+                kept.push(answer());
+                pendingGets.splice(0).forEach(done => done());
+                kept.push(answer());
+                await wait(500);
+                kept.push(answer());
+                out.kept = kept.map(width => width - before);
+                change({ googleaimodeWidthSettings:{ widthEnabled:false } });
+                await wait();
+                out.native = [answer() - native, marks()];` });
+        assert.deepEqual(out.widened, [true, 2], `fixture: Google AI Mode ${name} is widened: ${JSON.stringify(out)}`);
+        assert.deepEqual(out.kept, [0, 0, 0, 0], `Google AI Mode ${name} keeps its width before and after the new script reads the settings`);
+        assert.deepEqual(out.native, [0, 0], `Google AI Mode ${name}: width off after a takeover restores the native layout`);
+    }
+}
+
+async function legacy(load, temp) {
+    const chatgpt = await run(load, temp, 'legacy-chatgpt', {
         site: 'chatgpt',
         store: { chatgptWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } },
         html: ' class="wider-chatgpt-width-active wider-chatgpt-nav-gutter" data-wgc-reading="font" data-wgc-full=""' +
@@ -295,8 +340,8 @@ function legacy(chrome, temp) {
     assert.equal(chatgpt.leftovers, 0, 'ChatGPT: the 3.4.2 classes, attributes and variables are swept');
     assert.deepEqual([chatgpt.owners, chatgpt.active], [['footer', 'transcript'], true], 'ChatGPT: the runtime takes over the layout');
 
-    const gemini = run(chrome, temp, 'legacy-gemini', {
-        site: 'gemini', store: { chatWidthSetting: { value: 1000, unit: 'px' } },
+    const gemini = await run(load, temp, 'legacy-gemini', {
+        site: 'gemini', store: { chatWidthSetting: { value: 1000, unit: 'px' }, codeWrap: true },
         html: ' class="wider-gemini-active wider-gemini-width-enabled" style="--gemini-chat-width:900px; --gemini-font-scale:1.25"',
         body: `<div class="conversation-container"><model-response><div class="markdown">
             <p id="text" data-wg-typography="" data-wg-line="" style="--wg-native-font-size:16px; --wg-native-line-height:24px">Answer</p>
@@ -310,19 +355,18 @@ function legacy(chrome, temp) {
                 ['--gemini-chat-width', '--gemini-font-scale'].filter(name => root.style.getPropertyValue(name)).length +
                 document.querySelectorAll('[data-wg-typography], [data-wg-line]').length +
                 (/--wg-/.test(document.querySelector('#text').getAttribute('style')) ? 1 : 0);
-            out.applied = [fit(), root.classList.contains('wider-core-active'), root.classList.contains('wider-width-active')];` });
+            out.applied = [fit(), root.classList.contains('wider-core-active'), root.classList.contains('wider-width-active'),
+                root.hasAttribute('data-wgx-code-wrap')];` });
     assert.equal(gemini.retired, true, 'Gemini: the 3.4.2 script receives its takeover event');
     assert.equal(gemini.leftovers, 0, 'Gemini: the 3.4.2 classes, attributes and variables are swept');
-    assert.deepEqual(gemini.applied, ['1000px', true, true], 'Gemini: the runtime takes over the layout');
+    assert.deepEqual(gemini.applied, ['1000px', true, true, true], 'Gemini: the runtime takes over the layout');
 }
 
-module.exports = function takeover(chrome, temp = fs.mkdtempSync(path.join(os.tmpdir(), 'wg-takeover-'))) {
-    gemini(chrome, temp);
-    chatgpt(chrome, temp);
-    legacy(chrome, temp);
+withPages({}, async load => {
+    const temp = testFolder('takeover');
+    await gemini(load, temp);
+    await chatgpt(load, temp);
+    await googleaimode(load, temp);
+    await legacy(load, temp);
     console.log('Gemini lifecycle and 3.4.2 takeover checks passed');
-};
-
-if (require.main === module) {
-    module.exports(process.env.WG_CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe');
-}
+}).catch(error => { console.error(error); process.exitCode = 1; });

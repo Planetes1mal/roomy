@@ -2,7 +2,8 @@ import { createHash, createSign } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { inflateRawSync } from 'node:zlib';
+import { crc32, inflateRawSync } from 'node:zlib';
+import { compareVersions } from '../src/shared/sites.ts';
 
 export const API = 'https://chromewebstore.googleapis.com';
 export const SCOPE = 'https://www.googleapis.com/auth/chromewebstore';
@@ -95,7 +96,7 @@ export async function tokenFromKey(keyJson: string, request: Fetch = fetch, now 
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${base64url(signature)}` })
     });
-    const body = await response.json() as { access_token?: string; error_description?: string };
+    const body = await response.json().catch(() => ({})) as { access_token?: string; error_description?: string };
     if (!response.ok || !body.access_token) throw new Error(`The token exchange failed with ${response.status}: ${body.error_description ?? 'no access token'}`);
     return body.access_token;
 }
@@ -130,7 +131,9 @@ export function readZip(zip: Buffer): Map<string, Buffer> {
         const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
         const stored = zip.subarray(start, start + size);
         if (method !== 0 && method !== 8) throw new Error(`${name}: unsupported ZIP compression method ${method}.`);
-        if (!name.endsWith('/')) files.set(name, method === 8 ? inflateRawSync(stored) : stored);
+        const data = method === 8 ? inflateRawSync(stored) : stored;
+        if (crc32(data) !== zip.readUInt32LE(offset + 16)) throw new Error(`${name}: wrong CRC-32.`);
+        if (!name.endsWith('/')) files.set(name, data);
         offset += 46 + nameLength + extraLength + commentLength;
     }
     return files;
@@ -152,16 +155,6 @@ function readManifest(zip: Buffer, label: string): { manifest: Manifest; locales
 }
 
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
-
-export function compareVersions(left: string, right: string): number {
-    const a = left.split('.').map(Number);
-    const b = right.split('.').map(Number);
-    for (let index = 0; index < Math.max(a.length, b.length); index++) {
-        const delta = (a[index] ?? 0) - (b[index] ?? 0);
-        if (delta) return Math.sign(delta);
-    }
-    return 0;
-}
 
 export function manifestDiff(oldZip: Buffer, newZip: Buffer): { oldVersion: string; newVersion: string; differences: Difference[] } {
     const before = readManifest(oldZip, 'The old ZIP');
@@ -240,13 +233,13 @@ export async function main(argv: readonly string[], env: Environment, request: F
     if (!zipPath) throw new Error('Name the ZIP to upload.');
     if (!values.expect) throw new Error('upload needs --expect <version>.');
     const zip = readFileSync(zipPath);
-    const upload = await client.upload(zip);
-    if (upload.crxVersion !== values.expect) {
-        throw new Error(`The store read version ${upload.crxVersion ?? 'none'} from the upload, expected ${values.expect}.`);
-    }
+    const { version } = readManifest(zip, 'The ZIP').manifest;
+    if (version !== values.expect) throw new Error(`The ZIP has version ${version}, expected ${values.expect}.`);
+    const { uploadState, crxVersion = version } = await client.upload(zip);
+    if (crxVersion !== values.expect) throw new Error(`The store read version ${crxVersion} from the upload, expected ${values.expect}.`);
     const receipt = {
         itemId: item.item, version: values.expect, zip: basename(zipPath), zipSha256: createHash('sha256').update(zip).digest('hex'),
-        crxVersion: upload.crxVersion, uploadState: upload.uploadState, time: new Date().toISOString()
+        crxVersion, uploadState, time: new Date().toISOString()
     };
     if (values.receipt) writeFileSync(values.receipt, JSON.stringify(receipt, null, 2) + '\n');
     return { result: receipt, code: 0 };

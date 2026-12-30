@@ -38,7 +38,7 @@ export const content: ChatContent = {
                     ask: 'Convierte eso en propiedades personalizadas de CSS que pueda pegar en la hoja de estilos.',
                     answer: [
                         { kind: 'p', text: 'Aquí tienes la paleta como un bloque `:root`, más un degradado que puedes poner detrás de la imagen principal para que la página pase del cielo al agua como lo hace la estampa. Todos los demás valores remiten a los seis colores base, de modo que si retocas una muestra, el resto la sigue.' },
-                        { kind: 'code', lang: 'css', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
+                        { kind: 'code', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
                         { kind: 'p', text: 'La larga línea `--hero-wash` es lo único que merece ajustarse a ojo. Si el borde inferior se ve demasiado pesado junto a las fotos de producto, baja la última parada del 70 % al 55 %.' }
                     ]
                 }
@@ -78,7 +78,7 @@ export const content: ChatContent = {
                             ['Enlaces', '[swatch:#3E6A8F] Ola', '[swatch:#8DB4D8] Aguas someras', '7,9 : 1', 'Azul más claro para que los enlaces sigan siendo azules'],
                             ['Acento', '[swatch:#C9A96E] Barca', '[swatch:#D8BC86] Farolillo', '9,4 : 1', 'Precios y número de artículos en la cesta']
                         ] },
-                        { kind: 'code', lang: 'css', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
+                        { kind: 'code', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
                     ]
                 }
             ]
@@ -91,7 +91,7 @@ export const content: ChatContent = {
                     ask: 'Estoy maquetando un pequeño libro de poesía, de unas 80 páginas. ¿Qué longitud deben tener las líneas y cuánto interlineado necesito?',
                     answer: [
                         { kind: 'p', text: 'Para prosa, el objetivo habitual es una medida de **45 a 75 caracteres** por línea, con unos 66 como punto medio cómodo. Las líneas más cortas obligan al ojo a volver con demasiada frecuencia; las más largas dificultan encontrar el comienzo de la siguiente, y el lector empieza a saltarse o a releer. La poesía cambia la pregunta, porque el poeta ya decidió dónde acaba cada verso. Tu trabajo no es elegir una medida para el texto, sino una página lo bastante ancha para que casi todos los versos quepan sin partirse.' },
-                        { kind: 'p', text: 'Así que parte de los poemas. Busca los versos más largos del manuscrito, compónlos al tamaño elegido y haz la caja de texto justo lo bastante ancha para contenerlos. Cuando un verso aun así tenga que continuar en otra línea, sangra el resto de forma visible, unos 1,5 em, para que no se confunda con un verso nuevo. En cuanto al interlineado, la poesía suele pedir algo más de aire que la prosa: letra de 10,5 pt con interlineado de 14 o 14,5 pt es una buena primera prueba para un formato de 5 × 8 pulgadas.' },
+                        { kind: 'p', text: 'Así que parte de los poemas. Busca los versos más largos del manuscrito, componlos al tamaño elegido y haz la caja de texto justo lo bastante ancha para contenerlos. Cuando un verso aun así tenga que continuar en otra línea, sangra el resto de forma visible, unos 1,5 em, para que no se confunda con un verso nuevo. En cuanto al interlineado, la poesía suele pedir algo más de aire que la prosa: letra de 10,5 pt con interlineado de 14 o 14,5 pt es una buena primera prueba para un formato de 5 × 8 pulgadas.' },
                         { kind: 'table', head: ['Ajuste', 'Novela en prosa', 'Libro de poesía', 'Por qué difiere', 'Primera prueba'], rows: [
                             ['Medida', '60–70 caracteres', 'El verso más largo, sin partir', 'Los saltos de línea son del poeta', '28–30 picas'],
                             ['Cuerpo', '10–11 pt', '10,5–11,5 pt', 'Menos palabras por página, más espacio', '10,5 pt'],
@@ -136,7 +136,7 @@ export const content: ChatContent = {
                     answer: [
                         { kind: 'p', text: 'Primero, deja los saltos de estrofa en exactamente una línea en blanco, sobre la misma rejilla de línea base que el texto, de modo que las páginas enfrentadas se alineen y el lector pueda contar versos a lo largo del pliego. Si una estrofa tiene que partirse entre páginas, procura dejar al menos dos versos al final de una y dos al principio de la siguiente.' },
                         { kind: 'p', text: 'La verdadera trampa es una página que termina justo en un salto de estrofa. El lector pasa la hoja y no sabe si el espacio en blanco era un salto de estrofa o el final de la página. Muchas editoriales lo resuelven con una pequeña marca al pie de la página, o moviendo un verso para que el salto caiga a mitad de página. Elijas lo que elijas, úsalo en todo el libro.' },
-                        { kind: 'code', lang: 'css', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
+                        { kind: 'code', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
                     ]
                 },
                 {

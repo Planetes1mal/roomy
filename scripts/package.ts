@@ -1,17 +1,15 @@
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { build, outDir } from './build.ts';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 const REQUIRED = ['manifest.json', 'LICENSE', 'background.js', 'content/gemini.js', 'content/gemini.css', 'popup/popup.html', 'popup/popup.js',
     'options/options.html', 'options/options.js', '_locales/en/messages.json', 'icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png'];
 
 export interface Release {
     version: string;
-    manifestVersion: string;
     prerelease: boolean;
     notes: string;
 }
@@ -35,7 +33,7 @@ export function readRelease(tag?: string): Release {
     const sections = [...changelog.matchAll(heading)];
     const notes = sections[0]?.[1]?.trim();
     if (sections.length !== 1 || !notes) throw new Error(`Expected exactly one nonempty dated CHANGELOG section for ${name}.`);
-    return { version: name, manifestVersion: version, prerelease: name !== version, notes };
+    return { version: name, prerelease: name !== version, notes };
 }
 
 function listFiles(dir: string): string[] {
@@ -93,38 +91,27 @@ export function zip(entries: { name: string; data: Buffer }[]): Buffer {
     return Buffer.concat([...locals, directory, end]);
 }
 
-export function packageExtension(options: { out?: string; tag?: string; notes?: string; fromDist?: boolean } = {}) {
+function packageExtension(options: { out?: string | undefined; tag?: string | undefined; notes?: string | undefined; 'from-dist'?: boolean | undefined }) {
     const release = readRelease(options.tag);
-    if (!options.fromDist) build();
+    if (!options['from-dist']) build();
     if (!readFileSync(join(outDir, 'manifest.json')).equals(readFileSync(join(root, 'manifest.json')))) {
         throw new Error('The tested manifest.json does not match the release checkout.');
     }
     const files = listFiles(outDir);
     const missing = REQUIRED.filter(file => !files.includes(file));
     if (missing.length) throw new Error(`Missing package files: ${missing.join(', ')}`);
-    const outputDir = resolve(options.out ?? root);
+    const outputDir = resolve(options.out || root);
     mkdirSync(outputDir, { recursive: true });
     const archivePath = join(outputDir, `roomy-${release.version}.zip`);
-    const temporary = `${archivePath}.${process.pid}.tmp`;
-    try {
-        writeFileSync(temporary, zip(files.map(name => ({ name, data: readFileSync(join(outDir, name)) }))));
-        if (options.notes) writeFileSync(resolve(options.notes), release.notes);
-        renameSync(temporary, archivePath);
-    } finally {
-        rmSync(temporary, { force: true });
-    }
-    return { version: release.version, manifestVersion: release.manifestVersion, prerelease: release.prerelease, archivePath, files };
+    if (options.notes) writeFileSync(resolve(options.notes), release.notes);
+    writeFileSync(archivePath, zip(files.map(name => ({ name, data: readFileSync(join(outDir, name)) }))));
+    return { version: release.version, prerelease: release.prerelease, archivePath, files };
 }
 
 if (import.meta.main) {
     const { values } = parseArgs({ options: {
         out: { type: 'string' }, tag: { type: 'string' }, notes: { type: 'string' }, 'from-dist': { type: 'boolean' }
     } });
-    const { files, ...result } = packageExtension({
-        fromDist: values['from-dist'] ?? false,
-        ...(values.out ? { out: values.out } : {}),
-        ...(values.tag ? { tag: values.tag } : {}),
-        ...(values.notes ? { notes: values.notes } : {})
-    });
+    const { files, ...result } = packageExtension(values);
     console.log(JSON.stringify({ ...result, fileCount: files.length }));
 }

@@ -31,26 +31,8 @@ module.exports = {
         out.splitWide = await splitState();
         pane.hidden = true;
         q('#share-page').hidden = false;
-        const shareTranscript = q('#share-transcript');
-        const shareText = () => { const s = getComputedStyle(shareTranscript);
-            return shareTranscript.getBoundingClientRect().width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); };
-        async function shareState() {
-            const s = status();
-            await wait();
-            const nav = q('.wg-nav') && !q('.wg-nav').hidden ? q('.wg-nav').getBoundingClientRect() : null;
-            const scroll = q('#share-scroll');
-            return { kind:s.surface.kind, status:s.status, text:shareText(), font:parseFloat(getComputedStyle(q('#share-answer')).fontSize),
-                rail:!!nav, railFits:!!nav && nav.left >= shareTranscript.getBoundingClientRect().right - 16.5 &&
-                    nav.right <= scroll.getBoundingClientRect().left + scroll.clientWidth + 0.5 };
-        }
         await reading({ messageFontSize:100, userFullWidth:false });
-        await width({ widthEnabled:false });
-        out.shareNative = await shareState();
-        await width({ widthEnabled:true, chatWidthSetting:{ value:1100, unit:'px' } });
-        await reading({ messageFontSize:125 });
-        out.shareActive = await shareState();
-        await width({ chatWidthSetting:{ value:100, unit:'percent' } });
-        out.shareFull = await shareState();
+        [out.shareNative, out.shareActive, out.shareFull] = await shareStates('#share-transcript', 1100);
         q('#share-page').hidden = true;
         q('#code-project').hidden = false;
         const codeStatus = status();

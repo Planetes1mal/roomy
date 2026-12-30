@@ -12,12 +12,13 @@ permissions:
 jobs:
   tests:
     uses: ./.github/workflows/checks.yml
-    permissions:
-      contents: read
 
   package:
-    needs: tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
     outputs:
       version: ${{ steps.package.outputs.version }}
       prerelease: ${{ steps.package.outputs.prerelease }}
@@ -28,16 +29,21 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          package-manager-cache: false
 
       - name: Install build tools
         run: npm ci
 
-      - name: Download the tested extension
-        uses: actions/download-artifact@v8
-        with:
-          name: ${{ needs.tests.outputs.artifact }}
-          path: dist/
+      - name: Download the extension build that the tests use
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          artifact="dist-full-$(git rev-parse 'HEAD^{tree}')"
+          for attempt in $(seq 60); do
+            if gh run download "$GITHUB_RUN_ID" --name "$artifact" --dir dist 2>/dev/null; then exit 0; fi
+            sleep 5
+          done
+          echo "::error::The tests did not upload $artifact within five minutes."
+          exit 1
 
       - name: Validate release and build extension ZIP
         id: package
@@ -62,6 +68,7 @@ jobs:
   verify:
     needs: package
     runs-on: windows-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -69,7 +76,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          package-manager-cache: false
 
       - name: Download the package
         uses: actions/download-artifact@v8
@@ -102,9 +108,10 @@ jobs:
           ) >> $env:GITHUB_STEP_SUMMARY
 
   release:
-    needs: [package, verify]
-    if: github.event_name == 'push' && github.ref_type == 'tag'
+    needs: [tests, package, verify]
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     steps:
@@ -126,10 +133,8 @@ jobs:
 
   store:
     needs: [package, release]
-    if: github.event_name == 'push' && github.ref_type == 'tag' && needs.package.outputs.prerelease != 'true'
+    if: github.event_name == 'push' && needs.package.outputs.prerelease != 'true'
     uses: ./.github/workflows/store.yml
     with:
       tag: ${{ github.ref_name }}
     secrets: inherit
-    permissions:
-      contents: read

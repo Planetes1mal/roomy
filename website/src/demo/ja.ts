@@ -38,7 +38,7 @@ export const content: ChatContent = {
                     ask: 'それをスタイルシートにそのまま貼れる CSS カスタムプロパティにしてください。',
                     answer: [
                         { kind: 'p', text: '配色を `:root` ブロックにまとめました。ヒーロー画像の背後に敷けるグラデーションも付けてあります。版画のように、空から水へとページが移り変わって見えます。ほかの値はすべて基本の 6 色を参照しているので、1 色を調整すれば残りも連動します。' },
-                        { kind: 'code', lang: 'css', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
+                        { kind: 'code', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
                         { kind: 'p', text: '長い `--hero-wash` の行だけは、目で見て調整する価値があります。下端が商品写真に対して重すぎるときは、最後の色の位置を 70% から 55% に下げてください。' }
                     ]
                 }
@@ -78,7 +78,7 @@ export const content: ChatContent = {
                             ['リンク', '[swatch:#3E6A8F] 波', '[swatch:#8DB4D8] 浅瀬', '7.9 : 1', '明るい青で、リンクらしさを保つ'],
                             ['アクセント', '[swatch:#C9A96E] 舟', '[swatch:#D8BC86] 提灯', '9.4 : 1', '価格とカートの数']
                         ] },
-                        { kind: 'code', lang: 'css', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
+                        { kind: 'code', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
                     ]
                 }
             ]
@@ -136,7 +136,7 @@ export const content: ChatContent = {
                     answer: [
                         { kind: 'p', text: 'まず、連の区切りは本文と同じ基準グリッドに乗せた空白 1 行ちょうどにします。そうすれば見開きの左右で行が揃い、読者は見開き全体で行を数えられます。連がページをまたがざるを得ない場合は、ページの下に 2 行以上、次のページの上にも 2 行以上が残るようにしてください。' },
                         { kind: 'p', text: '本当の落とし穴は、ページがちょうど連の区切りで終わる場合です。読者はページをめくっても、その余白が連の区切りなのかページの終わりなのか分かりません。多くの出版社は、ページの下に小さな印を付けるか、1 行ずらして区切りがページの途中に来るようにして解決しています。どの方法を選んでも、本全体で統一してください。' },
-                        { kind: 'code', lang: 'css', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
+                        { kind: 'code', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
                     ]
                 },
                 {

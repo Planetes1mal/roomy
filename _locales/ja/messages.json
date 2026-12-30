@@ -29,9 +29,6 @@
   "badgeNew": {
     "message": "NEW"
   },
-  "navigationAttachments": {
-    "message": "添付ファイル {n} 件"
-  },
   "navigationAttachment": {
     "message": "添付ファイル"
   },
