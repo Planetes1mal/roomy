@@ -8,7 +8,6 @@
     const extension = path.resolve(process.argv[2]);
     const expected = JSON.parse(fs.readFileSync(path.join(extension, 'manifest.json'), 'utf8'));
     const registry = require('../../src/shared/sites.ts');
-    const plain = value => JSON.parse(JSON.stringify(value));
 
     withChrome({ extension }, async ({ open, id }) => {
         const popup = await open(expected.action.default_popup);
@@ -21,7 +20,7 @@
                 styles: [...document.styleSheets].some(sheet => sheet.href && sheet.cssRules.length > 0),
                 options: manifest.options_ui };
         })()`, 'Packaged popup scripts should initialize');
-        assert.deepStrictEqual(state.sites, plain(registry.SITES.map(site => site.id)), 'The site list follows the registry');
+        assert.deepStrictEqual(state.sites, registry.SITES.map(site => site.id), 'The site list follows the registry');
         assert.deepStrictEqual(state.scripts, ['', 'module'], 'The popup loads the theme script, then one module script');
         assert.strictEqual(state.width, '400px', 'Packaged popup CSS should apply');
         assert.strictEqual(state.styles, true, 'Packaged popup stylesheet should load');
@@ -42,7 +41,7 @@
         assert.deepStrictEqual(page.nav, [...registry.SITES.map(site => site.id), 'general', 'diagnostics']);
         await settings.click('[data-action="createReport"]');
         const report = await settings.ready(`document.querySelector('textarea')?.value`, 'Report generated');
-        assert.deepStrictEqual(Object.keys(JSON.parse(report).sites), plain(registry.SITES.map(site => site.id)));
+        assert.deepStrictEqual(Object.keys(JSON.parse(report).sites), registry.SITES.map(site => site.id));
         assert(!report.includes('https://') && !report.includes('presetsByUnit'), 'Report excludes URLs and shortcut names');
         await settings.click('[data-action="copyReport"]');
         await settings.ready(`document.querySelector('.inline-status').textContent`, 'Copy report');

@@ -69,9 +69,8 @@ function panelFor(site: string, settings: SiteSettings): Panel {
 }
 
 export function popupView(inputs: PopupInputs): PopupView {
-    const { tabSite, page, settings, granted } = inputs;
+    const { tabSite: site, page, settings, granted } = inputs;
     const missing = missingSites(granted);
-    const site = tabSite && getSite(tabSite) && settings[tabSite] ? tabSite : null;
     if (!site) {
         return { kind: 'unsupportedPage', sites: SITES.map(entry => ({ site: entry.id, status: siteStatus(entry.id, settings, granted) })), missing };
     }

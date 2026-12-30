@@ -173,12 +173,12 @@ function runCli(...args) {
     {
         const receiptFile = path.join(temp, 'publish.json');
         const fake = fakeFetch([json({ state: 'PENDING_REVIEW' })]);
-        await main(['publish', '--staged', '--block-on-warnings', '--receipt', receiptFile], env, fake.request);
-        assert.deepStrictEqual(JSON.parse(fake.calls[0].body), { publishType: 'STAGED_PUBLISH', blockOnWarnings: true });
+        await main(['publish', '--staged', '--receipt', receiptFile], env, fake.request);
+        assert.deepStrictEqual(JSON.parse(fake.calls[0].body), { publishType: 'STAGED_PUBLISH', blockOnWarnings: false });
         assert.strictEqual(JSON.parse(fs.readFileSync(receiptFile, 'utf8')).state, 'PENDING_REVIEW');
-        const plain = fakeFetch([json({ state: 'PENDING_REVIEW' })]);
-        await main(['publish'], env, plain.request);
-        assert.deepStrictEqual(JSON.parse(plain.calls[0].body), { publishType: 'DEFAULT_PUBLISH', blockOnWarnings: false });
+        const blocking = fakeFetch([json({ state: 'PENDING_REVIEW' })]);
+        await main(['publish', '--block-on-warnings'], env, blocking.request);
+        assert.deepStrictEqual(JSON.parse(blocking.calls[0].body), { publishType: 'DEFAULT_PUBLISH', blockOnWarnings: true });
     }
     {
         const old = makeZip('old.zip', baseManifest);

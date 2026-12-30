@@ -126,10 +126,6 @@ export function get(id: string | null | undefined): Site | null {
     return (id && byId.get(id)) || null;
 }
 
-export function required(): Site[] {
-    return SITES.filter(site => site.access === 'required');
-}
-
 export function optional(): Site[] {
     return SITES.filter(site => site.access === 'optional');
 }
