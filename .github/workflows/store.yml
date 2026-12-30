@@ -24,6 +24,7 @@ permissions:
 jobs:
   upload:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: chrome-web-store
     env:
       CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
