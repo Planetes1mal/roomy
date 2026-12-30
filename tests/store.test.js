@@ -132,6 +132,9 @@ function runCli(...args) {
             assert.strictEqual(fake.calls[1].headers.Authorization, 'Bearer issued-token', 'the issued token authorizes the call');
         }
 
+        const page = new Response('<html>Bad Gateway</html>', { status: 502 });
+        await assert.rejects(tokenFromKey(keyJson, fakeFetch([page]).request), /The token exchange failed with 502/, 'an error page keeps the status');
+
         const secret = 'TOPSECRETKEYMATERIAL';
         for (const broken of [`{"client_email": "${secret}", `, JSON.stringify({ client_email: 'a@b', private_key: secret })]) {
             await assert.rejects(tokenFromKey(broken, fakeFetch([]).request), error => {
@@ -166,9 +169,12 @@ function runCli(...args) {
             'an upload whose version differs from --expect fails');
         assert.ok(!fs.existsSync(receiptFile), 'a failed upload leaves no receipt');
         await assert.rejects(main(['upload', file], env, fakeFetch([]).request), /--expect/, 'upload needs --expect');
+        await assert.rejects(main(['upload', file, '--expect', '4.0.1'], env, fakeFetch([]).request), /The ZIP has version 4\.0\.0, expected 4\.0\.1/,
+            'a ZIP with another version is never uploaded');
         const polled = fakeFetch([json({ itemId: 'item-1' }), json({ uploadState: 'IN_PROGRESS' }), json({ lastAsyncUploadState: 'SUCCEEDED' })]);
-        await assert.rejects(main(['upload', file, '--expect', '4.0.0'], env, polled.request, 0), /read version none/,
-            'an upload that never reports a version fails the version check');
+        await main(['upload', file, '--expect', '4.0.0', '--receipt', receiptFile], env, polled.request, 0);
+        const { crxVersion, uploadState } = JSON.parse(fs.readFileSync(receiptFile, 'utf8'));
+        assert.deepStrictEqual([crxVersion, uploadState], ['4.0.0', 'SUCCEEDED'], 'an upload that the store finishes later takes its version from the ZIP');
     }
     {
         const receiptFile = path.join(temp, 'publish.json');

@@ -96,7 +96,7 @@ export async function tokenFromKey(keyJson: string, request: Fetch = fetch, now 
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${base64url(signature)}` })
     });
-    const body = await response.json() as { access_token?: string; error_description?: string };
+    const body = await response.json().catch(() => ({})) as { access_token?: string; error_description?: string };
     if (!response.ok || !body.access_token) throw new Error(`The token exchange failed with ${response.status}: ${body.error_description ?? 'no access token'}`);
     return body.access_token;
 }
@@ -233,13 +233,13 @@ export async function main(argv: readonly string[], env: Environment, request: F
     if (!zipPath) throw new Error('Name the ZIP to upload.');
     if (!values.expect) throw new Error('upload needs --expect <version>.');
     const zip = readFileSync(zipPath);
-    const upload = await client.upload(zip);
-    if (upload.crxVersion !== values.expect) {
-        throw new Error(`The store read version ${upload.crxVersion ?? 'none'} from the upload, expected ${values.expect}.`);
-    }
+    const { version } = readManifest(zip, 'The ZIP').manifest;
+    if (version !== values.expect) throw new Error(`The ZIP has version ${version}, expected ${values.expect}.`);
+    const { uploadState, crxVersion = version } = await client.upload(zip);
+    if (crxVersion !== values.expect) throw new Error(`The store read version ${crxVersion} from the upload, expected ${values.expect}.`);
     const receipt = {
         itemId: item.item, version: values.expect, zip: basename(zipPath), zipSha256: createHash('sha256').update(zip).digest('hex'),
-        crxVersion: upload.crxVersion, uploadState: upload.uploadState, time: new Date().toISOString()
+        crxVersion, uploadState, time: new Date().toISOString()
     };
     if (values.receipt) writeFileSync(values.receipt, JSON.stringify(receipt, null, 2) + '\n');
     return { result: receipt, code: 0 };

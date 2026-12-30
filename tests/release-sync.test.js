@@ -3,6 +3,7 @@ const { spawnSync } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { LATEST } = require('../scripts/check-release.ts');
 
 const repo = path.resolve(__dirname, '..');
 const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'roomy release sync '));
@@ -46,9 +47,9 @@ try {
     assert.ok(check(copy('unchanged')).ok, 'an unchanged copy passes check:release');
 
     const manifest = JSON.parse(read(repo, 'manifest.json'));
-    const current = manifest.version_name || manifest.version;
+    const current = LATEST.exec(read(repo, 'README.md'))[2];
     const stale = check(copy('stale zh-TW README', root => {
-        edit(root, 'manifest.json', `"version": "${manifest.version}"`, '"version": "9.8.7"');
+        fs.writeFileSync(path.join(root, 'manifest.json'), JSON.stringify({ ...manifest, version: '9.8.7', version_name: undefined }));
         for (const file of ['README.md', 'README.zh-CN.md']) {
             const text = read(root, file);
             fs.writeFileSync(path.join(root, file), text.replaceAll(current, '9.8.7'));

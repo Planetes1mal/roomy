@@ -196,23 +196,42 @@ export function watchState(checks: Result[], runs: Result[]): 'failed' | 'passed
     return runs.length > 0 && [...checks, ...runs].every(({ status }) => status === 'completed') ? 'passed' : 'waiting';
 }
 
-async function watchPullRequest(argument: string | undefined): Promise<boolean> {
-    const number = argument ?? gh('pr', 'view', '--json', 'number', '--jq', '.number');
-    const repo = gh('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner');
-    const token = gh('auth', 'token');
-    const get = (path: string) => fetch(`https://api.github.com/repos/${repo}/${path}`, { headers: { authorization: `Bearer ${token}` } });
-    const { head } = await (await get(`pulls/${number}`)).json() as { head: { sha: string } };
+type Run = Result & { workflow_id: number; run_number: number; check_suite_id: number };
+type Check = Result & { id: number; name: string; check_suite: { id: number } };
+
+function withoutReplacedRuns(checks: Check[], runs: Run[]) {
+    const replaced = runs.filter(run => runs.some(other => other.workflow_id === run.workflow_id && other.run_number > run.run_number));
+    return {
+        checks: checks.filter(check => !replaced.some(run => run.check_suite_id === check.check_suite.id)),
+        runs: runs.filter(run => !replaced.includes(run))
+    };
+}
+
+const conflict = (base: string) => `it conflicts with ${base}. Merge origin/${base} into its branch, resolve the conflict, push, and run this again`;
+
+export async function watchChecks(number: string, request: (path: string) => Promise<Response>): Promise<boolean> {
+    async function get<T>(path: string): Promise<T> {
+        const response = await request(path);
+        if (!response.ok) throw new Error(`GitHub answered ${response.status} for ${path}: ${(await response.text()).slice(0, 300)}`);
+        return await response.json() as T;
+    }
+    type State = { head: { sha: string }; base: { ref: string }; mergeable: boolean | null };
+    const { head } = await get<State>(`pulls/${number}`);
     const started = Date.now();
     const reported = new Set<number>();
-    type Check = Result & { id: number; name: string };
     for (;;) {
-        const { workflow_runs: runs } = await (await get(`actions/runs?head_sha=${head.sha}&event=pull_request&per_page=100`)).json() as { workflow_runs: Result[] };
-        const { check_runs: checks } = await (await get(`commits/${head.sha}/check-runs?filter=latest&per_page=100`)).json() as { check_runs: Check[] };
+        const { check_runs } = await get<{ check_runs: Check[] }>(`commits/${head.sha}/check-runs?filter=latest&per_page=100`);
+        const { workflow_runs } = await get<{ workflow_runs: Run[] }>(`actions/runs?head_sha=${head.sha}&event=pull_request&per_page=100`);
+        const { checks, runs } = withoutReplacedRuns(check_runs, workflow_runs);
+        if (!runs.length) {
+            const { base, mergeable } = await get<State>(`pulls/${number}`);
+            if (mergeable === false) throw new Error(`GitHub starts no checks for #${number}: ${conflict(base.ref)}.`);
+        }
         for (const check of checks.filter(check => check.status === 'completed' && check.conclusion !== 'skipped' && !reported.has(check.id))) {
             reported.add(check.id);
             console.log(`${((Date.now() - started) / 1000).toFixed(0)} s, ${reported.size}/${checks.length} ${check.conclusion} ${check.name}`);
             if (!failed(check)) continue;
-            console.log(failureLines(await (await get(`actions/jobs/${check.id}/logs`)).text()).join('\n'));
+            console.log(failureLines(await (await request(`actions/jobs/${check.id}/logs`)).text()).join('\n'));
             return false;
         }
         const state = watchState(checks, runs);
@@ -224,12 +243,19 @@ async function watchPullRequest(argument: string | undefined): Promise<boolean> 
     }
 }
 
-type Pull = { title: string; state: string; mergeable: string; headRefName: string; headRefOid: string; baseRefName: string };
+function watchPullRequest(argument: string | undefined): Promise<boolean> {
+    const number = argument ?? gh('pr', 'view', '--json', 'number', '--jq', '.number');
+    const repo = gh('repo', 'view', '--json', 'nameWithOwner', '--jq', '.nameWithOwner');
+    const token = gh('auth', 'token');
+    return watchChecks(number, path => fetch(`https://api.github.com/repos/${repo}/${path}`, { headers: { authorization: `Bearer ${token}` } }));
+}
+
+type Pull = { title: string; state: string; mergeable: string; headRefName: string; headRefOid: string; baseRefName: string; isCrossRepository: boolean };
 
 export function landingProblem({ state, mergeable, baseRefName }: Pull): string | null {
     if (state === 'CLOSED') return 'it is closed';
     if (baseRefName === 'main') return 'it goes to main, and only a release does that';
-    if (state === 'OPEN' && mergeable === 'CONFLICTING') return `it conflicts with ${baseRefName}. Merge origin/${baseRefName} into its branch, resolve the conflict, push, and run this again`;
+    if (state === 'OPEN' && mergeable === 'CONFLICTING') return conflict(baseRefName);
     return null;
 }
 
@@ -240,7 +266,7 @@ function git(...args: string[]) {
 
 async function viewPull(number: string): Promise<Pull> {
     for (let attempt = 0; ; attempt++) {
-        const pull = JSON.parse(gh('pr', 'view', number, '--json', 'title,state,mergeable,headRefName,headRefOid,baseRefName')) as Pull;
+        const pull = JSON.parse(gh('pr', 'view', number, '--json', 'title,state,mergeable,headRefName,headRefOid,baseRefName,isCrossRepository')) as Pull;
         if (pull.state !== 'OPEN' || pull.mergeable !== 'UNKNOWN' || attempt === 10) return pull;
         await new Promise(resolve => setTimeout(resolve, 3000));
     }
@@ -251,15 +277,18 @@ export function checkoutOf(branch: string, worktrees: string): string | null {
     return entry?.match(/^worktree (.+)$/m)?.[1] ?? null;
 }
 
-function cleanUp(name: string, base: string): string[] {
+export function cleanUp({ headRefName: name, headRefOid, baseRefName: base, isCrossRepository }: Pull): string[] {
     const problems: string[] = [];
     const attempt = (...args: string[]) => { const { ok, text } = git(...args); if (!ok) problems.push(text); };
-    if (git('ls-remote', '--exit-code', '--heads', 'origin', name).ok) attempt('push', '--quiet', 'origin', '--delete', name);
     attempt('fetch', '--quiet', '--prune', 'origin');
-    if (git('branch', '--show-current').text === name && !git('switch', '--quiet', base).ok) attempt('switch', '--quiet', '--detach', `origin/${base}`);
     const folder = checkoutOf(base, git('worktree', 'list', '--porcelain').text);
     if (folder) attempt('-C', folder, 'merge', '--quiet', '--ff-only', `origin/${base}`);
     else attempt('fetch', '--quiet', 'origin', `${base}:${base}`);
+    if (isCrossRepository) return problems;
+    const remote = git('rev-parse', '--verify', '--quiet', `refs/remotes/origin/${name}`);
+    if (remote.text === headRefOid) attempt('push', '--quiet', `--force-with-lease=${name}:${headRefOid}`, 'origin', '--delete', name);
+    else if (remote.ok) problems.push(`The branch ${name} on GitHub stays, because its last commit is not the one that was merged.`);
+    if (git('branch', '--show-current').text === name && !git('switch', '--quiet', base).ok) attempt('switch', '--quiet', '--detach', `origin/${base}`);
     if (!git('rev-parse', '--verify', '--quiet', `refs/heads/${name}`).ok) return problems;
     if (git('merge-base', '--is-ancestor', name, `origin/${base}`).ok) attempt('branch', '--quiet', '-D', name);
     else problems.push(`The local branch ${name} stays, because it has commits that ${base} lacks.`);
@@ -277,8 +306,8 @@ async function land(numbers: string[]) {
             if (!await watchPullRequest(number)) throw new Error(`#${number} was not merged: a check failed. Fix it on ${pull.headRefName}, push, and run this again.`);
             gh('pr', 'merge', number, '--merge', '--match-head-commit', pull.headRefOid, '--subject', `${pull.title} (#${number})`, '--body', '');
         }
-        const problems = cleanUp(pull.headRefName, pull.baseRefName);
-        console.log(`#${number} is merged into ${pull.baseRefName}. ${problems.length ? `Not cleaned up:\n${problems.join('\n')}` : `Its branch is deleted and ${pull.baseRefName} is current.`}`);
+        const problems = cleanUp(pull);
+        console.log(`#${number} is merged into ${pull.baseRefName}. ${problems.length ? `Not cleaned up:\n${problems.join('\n')}` : `${pull.isCrossRepository ? 'The branch in the fork stays' : 'Its branch is deleted'} and ${pull.baseRefName} is current.`}`);
         if (problems.length) process.exitCode = 1;
     }
 }
@@ -287,7 +316,7 @@ if (import.meta.main) {
     const command = process.argv[2];
     if (command === 'plan') prepare(process.argv[3] ?? '');
     else if (command === 'local') runLocal(process.argv[3]).catch(error => { console.error(error); process.exitCode = 1; });
-    else if (command === 'watch') watchPullRequest(process.argv[3]).then(passed => { if (!passed) process.exitCode = 1; }).catch(error => { console.error(error); process.exitCode = 1; });
+    else if (command === 'watch') watchPullRequest(process.argv[3]).then(passed => { if (!passed) process.exitCode = 1; }).catch(error => { console.error(error.message); process.exitCode = 1; });
     else if (command === 'land') land(process.argv.slice(3)).catch(error => { console.error(error.message); process.exitCode = 1; });
     else if (command === 'run') runTests(process.argv.slice(3));
     else if (command && Object.hasOwn(suites, command)) runTests(suites[command as keyof typeof suites]);

@@ -70,7 +70,7 @@ function localeFiles(): string[] {
 
 function fontFiles(): string[] {
     return readdirSync(join(root, 'fonts'), { withFileTypes: true, recursive: true })
-        .filter(entry => entry.isFile())
+        .filter(entry => entry.isFile() && /\.(css|woff2|txt)$/.test(entry.name))
         .map(entry => relative(root, join(entry.parentPath, entry.name)));
 }
 
@@ -119,7 +119,7 @@ if (import.meta.main) {
             }, 50);
         };
         for (const dir of ['src', '_locales', 'icons', 'fonts']) watch(join(root, dir), { recursive: true }, rebuild);
-        watch(join(root, 'manifest.json'), rebuild);
+        watch(root, (_, file) => { if (file === 'manifest.json') rebuild(); });
         console.log('Watching src/, _locales/, icons/, fonts/ and manifest.json');
     }
 }
