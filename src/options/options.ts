@@ -1,7 +1,7 @@
 import { SITES } from '../shared/sites.ts';
 import { getSiteStorageKeys, normalizeSiteSettings, type SiteSettings } from '../shared/codecs.ts';
 import {
-    DEFAULTS, PERCENT_RANGE, PX_RANGE, UI_THEMES, getDefaultPresetsForUnit, getRangeForUnit, widthError, type Preset, type Range, type Stored, type UiLanguage,
+    DEFAULTS, LANGUAGES, PERCENT_RANGE, PX_RANGE, UI_THEMES, getDefaultPresetsForUnit, getRangeForUnit, widthError, type Preset, type Range, type Stored, type UiLanguage,
     type Unit, type WidthSetting
 } from '../shared/settings.ts';
 import {
@@ -18,11 +18,6 @@ import {
 type Snapshot = { min: number; max: number; presets: Preset[]; width: WidthSetting; restored?: WidthSetting };
 
 const root = document.getElementById('settings')!;
-const LANGUAGES: { id: UiLanguage; name: string; lang?: string }[] = [
-    { id: 'auto', name: '' }, { id: 'en', name: 'English', lang: 'en' }, { id: 'zh_CN', name: '简体中文', lang: 'zh-CN' },
-    { id: 'zh_TW', name: '繁體中文', lang: 'zh-TW' }, { id: 'ja', name: '日本語', lang: 'ja' }, { id: 'ko', name: '한국어', lang: 'ko' },
-    { id: 'es', name: 'Español', lang: 'es' }
-];
 const THEME_NAMES = { auto: 'themeAuto', light: 'themeLight', dark: 'themeDark' };
 const ISSUE_URL = 'https://github.com/Planetes1mal/roomy/issues/new/choose';
 let shownSection = '';

@@ -1,29 +1,20 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { Slider as SliderPrimitive } from 'radix-ui';
 import { getRangeForUnit, widthError, type Range as WidthRange } from '../../../src/shared/settings.ts';
+import { FONT_STEPS, type SpacingStep } from '../../../src/ui/model.ts';
 import { motion } from 'motion/react';
 import { M, transition } from '@/motion';
 import { Switch } from '@/components/ui/switch';
 import { Icon } from '@/components/Icon';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
-    FONT_SIZE_RANGE, FONT_STEPS, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, clamp, has, spacingStepOf,
-    type Action, type PopupState, type SiteId, type SpacingStep
+    FONT_SIZE_RANGE, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, clamp, has, spacingStepOf,
+    type Action, type Capability, type PopupState, type SiteId
 } from './model';
 import { fill, type Strings } from './strings';
 
-export type Control = 'siteEnabled' | 'textSize' | 'spacing' | 'timeline' | 'dotsTimeline' | 'userFullWidth' | 'codeWrap';
+export type Control = 'siteEnabled' | 'timeline' | 'dotsTimeline' | 'userFullWidth' | 'codeWrap';
 export interface ControlProps { state: PopupState; id: SiteId; t: Strings; dispatch: (action: Action) => void }
-
-export function fits(id: SiteId, control: Control): boolean {
-    switch (control) {
-        case 'textSize': case 'spacing': case 'userFullWidth': return has(id, 'reading');
-        case 'timeline': return has(id, 'navigation');
-        case 'dotsTimeline': return has(id, 'dotsTimeline');
-        case 'codeWrap': return has(id, 'codeWrap');
-        default: return true;
-    }
-}
 
 interface RangeProps { label: string; value: number; min: number; max: number; step: number; text: string; onChange: (value: number) => void; thumbRef?: React.Ref<HTMLSpanElement> }
 
@@ -76,8 +67,8 @@ export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph 
         <div role="group" className="card" data-control="width" aria-labelledby={heading}>
             <CardSurface id={morph} />
             <div className="card__head">
-                <h2 id={heading}>{t.width}</h2>
-                {onEdit && <button type="button" className="textbtn" data-walk="editWidths" onClick={onEdit}>{t.editWidths}<Icon name="chevron" size={14} /></button>}
+                <h2 id={heading}>{t.widthLabel}</h2>
+                {onEdit && <button type="button" className="textbtn" onClick={onEdit}>{t.editWidths}<Icon name="chevron" size={14} /></button>}
             </div>
             <div className="readout">
                 {s.width.on ? (
@@ -90,21 +81,21 @@ export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph 
                             onKeyDown={event => { if (event.key === 'Enter') commit(); if (event.key === 'Escape') reset(); }} />
                         <span className="figure__unit" aria-hidden>{unitText}</span>
                     </label>
-                ) : <p className="figure figure__off">{t.originalWidth}</p>}
+                ) : <p className="figure figure__off">{t.nativeWidth}</p>}
                 <ToggleGroup type="single" className="units" value={s.width.on ? unit : ''} aria-label={t.unit}
                     onValueChange={next => {
                         reset();
                         if (next === 'px' || next === 'percent') dispatch({ type: 'unit', id, unit: next });
                     }}>
-                    <ToggleGroupItem value="px" className="units__item" data-value="px">px</ToggleGroupItem>
-                    <ToggleGroupItem value="percent" className="units__item" data-value="percent">%</ToggleGroupItem>
+                    <ToggleGroupItem value="px" className="units__item">px</ToggleGroupItem>
+                    <ToggleGroupItem value="percent" className="units__item">%</ToggleGroupItem>
                 </ToggleGroup>
             </div>
             {error && <p className="fielderror" role="alert">{error}</p>}
             {s.width.on ? (
                 <div className="range">
                     <span className="range__end num" aria-hidden>{range.min}</span>
-                    <Range label={t.width} value={value} min={range.min} max={range.max} step={range.step} text={unit === 'px' ? `${value} px` : `${value}%`} thumbRef={thumb}
+                    <Range label={t.widthLabel} value={value} min={range.min} max={range.max} step={range.step} text={unit === 'px' ? `${value} px` : `${value}%`} thumbRef={thumb}
                         onChange={choose} />
                     <span className="range__end num" aria-hidden>{range.max}</span>
                 </div>
@@ -116,9 +107,9 @@ export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph 
                     if (preset) choose(preset.value);
                     else reset();
                 }}>
-                <ToggleGroupItem value="original" className="chip" data-value="original">{t.original}</ToggleGroupItem>
+                <ToggleGroupItem value="original" className="chip">{t.original}</ToggleGroupItem>
                 {shortcuts.map(preset => (
-                    <ToggleGroupItem key={preset.id} value={preset.id} className="chip num" data-value={preset.value} aria-label={unit === 'px' ? `${preset.value} px` : `${preset.value}%`}>{preset.value}</ToggleGroupItem>
+                    <ToggleGroupItem key={preset.id} value={preset.id} className="chip num" aria-label={unit === 'px' ? `${preset.value} px` : `${preset.value}%`}>{preset.value}</ToggleGroupItem>
                 ))}
             </ToggleGroup>
         </div>
@@ -142,7 +133,7 @@ export function TextSize({ state, id, t, dispatch }: ControlProps) {
             <ToggleGroup type="single" className="chips chips--even" aria-labelledby={label}
                 value={FONT_STEPS.includes(s.fontSize) ? String(s.fontSize) : ''}
                 onValueChange={next => { if (next) dispatch({ type: 'site', id, patch: { fontSize: Number(next) } }); }}>
-                {FONT_STEPS.map(size => <ToggleGroupItem key={size} value={String(size)} className="chip num" data-value={String(size)}>{size}%</ToggleGroupItem>)}
+                {FONT_STEPS.map(size => <ToggleGroupItem key={size} value={String(size)} className="chip num">{size}%</ToggleGroupItem>)}
             </ToggleGroup>
         </div>
     );
@@ -158,19 +149,19 @@ export function Spacing({ state, id, t, dispatch }: ControlProps) {
             <h3 id={label}>{t.spacing}</h3>
             <ToggleGroup type="single" className="segment" value={current ?? ''} aria-labelledby={label}
                 onValueChange={next => { if (next) dispatch({ type: 'spacing', id, step: next as SpacingStep | 'custom' }); }}>
-                {steps.map(step => <ToggleGroupItem key={step} value={step} className="segment__item" data-value={step}>{t.spacingSteps[step]}</ToggleGroupItem>)}
+                {steps.map(step => <ToggleGroupItem key={step} value={step} className="segment__item">{t.spacingSteps[step]}</ToggleGroupItem>)}
             </ToggleGroup>
             {s.spacingCustom && (
                 <div className="custom">
                     <div className="custom__row">
-                        <span className="custom__label">{t.lineHeight}</span>
-                        <Range label={t.lineHeight} value={s.lineHeight} min={LINE_HEIGHT_RANGE.min} max={LINE_HEIGHT_RANGE.max} step={LINE_HEIGHT_RANGE.step} text={s.lineHeight.toFixed(2)}
+                        <span className="custom__label">{t.lineHeightLabel}</span>
+                        <Range label={t.lineHeightLabel} value={s.lineHeight} min={LINE_HEIGHT_RANGE.min} max={LINE_HEIGHT_RANGE.max} step={LINE_HEIGHT_RANGE.step} text={s.lineHeight.toFixed(2)}
                             onChange={v => dispatch({ type: 'site', id, patch: { lineHeight: Number(v.toFixed(2)) } })} />
                         <output className="custom__value num">{s.lineHeight.toFixed(2)}</output>
                     </div>
                     <div className="custom__row">
-                        <span className="custom__label">{t.paragraphSpacing}</span>
-                        <Range label={t.paragraphSpacing} value={s.paragraphSpacing} min={PARAGRAPH_SPACING_RANGE.min} max={PARAGRAPH_SPACING_RANGE.max} step={PARAGRAPH_SPACING_RANGE.step} text={`${s.paragraphSpacing} px`}
+                        <span className="custom__label">{t.paragraphSpacingLabel}</span>
+                        <Range label={t.paragraphSpacingLabel} value={s.paragraphSpacing} min={PARAGRAPH_SPACING_RANGE.min} max={PARAGRAPH_SPACING_RANGE.max} step={PARAGRAPH_SPACING_RANGE.step} text={`${s.paragraphSpacing} px`}
                             onChange={v => dispatch({ type: 'site', id, patch: { paragraphSpacing: v } })} />
                         <output className="custom__value num">{s.paragraphSpacing} px</output>
                     </div>
@@ -180,27 +171,26 @@ export function Spacing({ state, id, t, dispatch }: ControlProps) {
     );
 }
 
-export function SwitchRow({ control, label, hint, checked, onChange }: { control: Control; label: ReactNode; hint?: string; checked: boolean; onChange: (value: boolean) => void }) {
+export function SwitchRow({ control, label, hint, checked, onChange }: { control: Control; label: string; hint: string; checked: boolean; onChange: (value: boolean) => void }) {
     const input = useId();
     const help = useId();
     return (
         <div className="switchrow" data-control={control}>
-            <label className="switchrow__label" htmlFor={input}>{label}{hint && <small id={help}>{hint}</small>}</label>
-            <Switch id={input} checked={checked} onCheckedChange={onChange} aria-describedby={hint ? help : undefined} />
+            <label className="switchrow__label" htmlFor={input}>{label}<small id={help}>{hint}</small></label>
+            <Switch id={input} checked={checked} onCheckedChange={onChange} aria-describedby={help} />
         </div>
     );
 }
 
 export function SiteToggles({ state, id, t, dispatch, controls }: ControlProps & { controls: Control[] }) {
     const s = state.sites[id];
-    const rows: { control: Control; label: string; hint: string; checked: boolean; patch: (v: boolean) => object }[] = [
-        { control: 'timeline', label: t.timeline, hint: t.timelineHint, checked: s.navigation, patch: v => ({ navigation: v }) },
-        { control: 'dotsTimeline', label: t.dotsTimeline, hint: t.dotsTimelineHint, checked: s.dotsTimeline, patch: v => ({ dotsTimeline: v }) },
-        { control: 'userFullWidth', label: t.userFullWidth, hint: t.userFullWidthHint, checked: s.userFullWidth, patch: v => ({ userFullWidth: v }) },
-        { control: 'codeWrap', label: t.codeWrap, hint: t.codeWrapHint, checked: s.codeWrap, patch: v => ({ codeWrap: v }) }
+    const rows: { control: Control; needs: Capability; label: string; hint: string; checked: boolean; patch: (v: boolean) => object }[] = [
+        { control: 'timeline', needs: 'navigation', label: t.navigationLabel, hint: t.timelineHint, checked: s.navigation, patch: v => ({ navigation: v }) },
+        { control: 'dotsTimeline', needs: 'dotsTimeline', label: t.dotsTimelineLabel, hint: t.dotsTimelineHint, checked: s.dotsTimeline, patch: v => ({ dotsTimeline: v }) },
+        { control: 'userFullWidth', needs: 'userFullWidth', label: t.userFullWidthLabel, hint: t.userFullWidthHint, checked: s.userFullWidth, patch: v => ({ userFullWidth: v }) },
+        { control: 'codeWrap', needs: 'codeWrap', label: t.codeWrapLabel, hint: t.codeWrapHint, checked: s.codeWrap, patch: v => ({ codeWrap: v }) }
     ];
-    const shown = rows.filter(row => controls.includes(row.control) && fits(id, row.control));
-    if (shown.length === 0) return null;
+    const shown = rows.filter(row => controls.includes(row.control) && has(id, row.needs));
     return (
         <>
             {shown.map(row => (
@@ -217,20 +207,20 @@ export function ChromeDialog({ t, hosts, onAnswer }: { t: Strings; hosts: string
     useEffect(() => { allow.current?.focus(); }, []);
     return (
         <div className="mockdialog" onKeyDown={event => { if (event.key === 'Escape') onAnswer(false); }}>
-            <div className="mockdialog__box" role="dialog" aria-modal="true" aria-labelledby={title} data-walk="chromeDialog">
+            <div className="mockdialog__box" role="dialog" aria-modal="true" aria-labelledby={title}>
                 <span className="mockdialog__tag">{t.mockTag}</span>
                 <p id={title} className="mockdialog__title">{t.dialogTitle}</p>
                 <ul className="mockdialog__hosts">{hosts.map(host => <li key={host}>{host}</li>)}</ul>
                 <div className="mockdialog__actions">
                     <button type="button" className="mockdialog__btn" onClick={() => onAnswer(false)}>{t.dontAllow}</button>
-                    <button ref={allow} type="button" className="mockdialog__btn mockdialog__btn--main" data-walk="allow" onClick={() => onAnswer(true)}>{t.allow}</button>
+                    <button ref={allow} type="button" className="mockdialog__btn mockdialog__btn--main" onClick={() => onAnswer(true)}>{t.allow}</button>
                 </div>
             </div>
         </div>
     );
 }
 
-export function NumberField({ label, value, limits, t, onCommit, index }: { label: string; value: number; limits: WidthRange; t: Strings; onCommit: (v: number) => void; index?: number }) {
+export function NumberField({ label, value, limits, t, onCommit }: { label: string; value: number; limits: WidthRange; t: Strings; onCommit: (v: number) => void }) {
     const [draft, setDraft] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const errorId = useId();
@@ -244,7 +234,7 @@ export function NumberField({ label, value, limits, t, onCommit, index }: { labe
     return (
         <label className="field">
             <span>{label}</span>
-            <input className="num" inputMode="numeric" value={draft ?? String(value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined} data-index={index}
+            <input className="num" inputMode="numeric" value={draft ?? String(value)} aria-invalid={!!error} aria-describedby={error ? errorId : undefined}
                 onChange={event => { setDraft(event.target.value.replace(/[^\d]/g, '')); setError(null); }}
                 onBlur={commit} onKeyDown={event => { if (event.key === 'Enter') commit(); }} />
             {error && <small id={errorId} className="fielderror" role="alert">{error}</small>}

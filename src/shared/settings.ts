@@ -37,6 +37,11 @@ export const FONT_SIZE_RANGE: Range = { min: 75, max: 200, step: 5 };
 export const LINE_HEIGHT_RANGE: Range = { min: 1.15, max: 1.8, step: 0.01 };
 export const PARAGRAPH_SPACING_RANGE: Range = { min: 0, max: 24, step: 1 };
 const UI_LANGUAGES = ['auto', 'en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es'] as const;
+export const LANGUAGES: { id: UiLanguage; name: string; lang?: string }[] = [
+    { id: 'auto', name: '' }, { id: 'en', name: 'English', lang: 'en' }, { id: 'zh_CN', name: '简体中文', lang: 'zh-CN' },
+    { id: 'zh_TW', name: '繁體中文', lang: 'zh-TW' }, { id: 'ja', name: '日本語', lang: 'ja' }, { id: 'ko', name: '한국어', lang: 'ko' },
+    { id: 'es', name: 'Español', lang: 'es' }
+];
 export const UI_THEMES = ['auto', 'light', 'dark'] as const;
 
 const DEFAULT_PRESETS_BY_UNIT: PresetsByUnit = {

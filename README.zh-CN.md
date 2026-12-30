@@ -96,4 +96,4 @@ Roomy 采用 [MIT 许可证](./LICENSE)。
 | Noto Sans SC，只保留界面用到的汉字 | 弹窗和设置页的简体中文 | [`fonts/OFL-NotoSansSC.txt`](./fonts/OFL-NotoSansSC.txt) |
 | Noto Sans TC，只保留界面用到的汉字 | 弹窗和设置页的繁体中文 | [`fonts/OFL-NotoSansTC.txt`](./fonts/OFL-NotoSansTC.txt) |
 
-`website/` 里的官网使用了 MIT、ISC 和 Apache-2.0 许可证的 npm 包，其中包括 [Lucide](https://lucide.dev/) 图标；还使用了 Funnel、Noto Sans SC、Noto Sans TC、霞鹜文楷和霞鹜文楷 TC 字体，均为 OFL 1.1。
+`website/` 里的官网使用了 MIT、ISC 和 0BSD 许可证的 npm 包，其中包括 [Lucide](https://lucide.dev/) 图标；还使用了 Funnel、Noto Sans SC、Noto Sans TC、霞鹜文楷和霞鹜文楷 TC 字体，均为 OFL 1.1。

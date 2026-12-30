@@ -20,11 +20,9 @@ const en = {
     site: 'Site',
     capWidth: 'Width',
     capReading: 'Text size and spacing',
-    capNavigation: 'Timeline',
     capCode: 'Code wrap',
     access: 'Access',
     builtIn: 'Works on install',
-    grantAll: 'Turn on for all sites',
     yes: 'Yes',
     no: 'No',
     widthTitle: 'Pixels, or a share of the window.',
@@ -86,11 +84,9 @@ const zh: typeof en = {
     site: '网站',
     capWidth: '宽度',
     capReading: '字号与间距',
-    capNavigation: '时间线',
     capCode: '代码换行',
     access: '访问权限',
     builtIn: '装好即可用',
-    grantAll: '在全部网站启用',
     yes: '支持',
     no: '不支持',
     widthTitle: '按像素，或按窗口比例。',
@@ -152,11 +148,9 @@ const zhTW: typeof en = {
     site: '網站',
     capWidth: '寬度',
     capReading: '字型大小與間距',
-    capNavigation: '時間軸',
     capCode: '程式碼換行',
     access: '存取權限',
     builtIn: '安裝後即可用',
-    grantAll: '在所有網站啟用',
     yes: '支援',
     no: '不支援',
     widthTitle: '用像素，或用視窗比例。',
@@ -205,11 +199,11 @@ const zhTW: typeof en = {
 export const SITE_COPY: Record<SiteLang, typeof en> = { en, 'zh-CN': zh, 'zh-TW': zhTW };
 export type SiteCopy = typeof en;
 
-export const STORE_COPY: Record<StoreLang, { tagline: string; title: string; lead: string; chat: string }> = {
-    en: { tagline: 'Wider AI chats, easier reading.', title: 'Choose how wide your AI chats are.', lead: 'Width, text size and spacing for Gemini, ChatGPT, Claude, DeepSeek, Grok, Google AI Mode and Gemini Notebook.', chat: 'Sample chat with Roomy running' },
-    'zh-CN': { tagline: 'AI 对话更宽，读起来更轻松。', title: 'AI 对话多宽，由你决定。', lead: '为 Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 和 Gemini Notebook 设置宽度、字号和间距。', chat: '运行着 Roomy 的示例对话' },
-    'zh-TW': { tagline: 'AI 對話更寬，閱讀更輕鬆。', title: 'AI 對話要多寬，由你決定。', lead: '為 Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode 和 Gemini Notebook 設定寬度、字型大小和間距。', chat: '執行 Roomy 的對話範例' },
-    ja: { tagline: 'AI チャットをワイドに、読みやすく。', title: 'AI チャットの幅を、自分で選べる。', lead: 'Gemini、ChatGPT、Claude、DeepSeek、Grok、Google AI Mode、Gemini Notebook で、幅・文字サイズ・間隔を調整できます。', chat: 'Roomy を有効にしたサンプル会話' },
-    ko: { tagline: 'AI 채팅은 더 넓게, 읽기는 더 편하게.', title: 'AI 채팅 너비를 직접 정하세요.', lead: 'Gemini, ChatGPT, Claude, DeepSeek, Grok, Google AI Mode, Gemini Notebook에서 너비, 글자 크기, 간격을 조절하세요.', chat: 'Roomy가 켜진 샘플 대화' },
-    es: { tagline: 'Chats de IA más anchos, lectura más cómoda.', title: 'Elige el ancho de tus chats de IA.', lead: 'Ancho, tamaño del texto y espaciado para Gemini, ChatGPT, Claude, DeepSeek, Grok, Google AI Mode y Gemini Notebook.', chat: 'Chat de ejemplo con Roomy activado' }
+export const STORE_COPY: Record<StoreLang, { tagline: string; title: string; chat: string }> = {
+    en: { tagline: 'Wider AI chats, easier reading.', title: 'Choose how wide your AI chats are.', chat: 'Sample chat with Roomy running' },
+    'zh-CN': { tagline: 'AI 对话更宽，读起来更轻松。', title: 'AI 对话多宽，由你决定。', chat: '运行着 Roomy 的示例对话' },
+    'zh-TW': { tagline: 'AI 對話更寬，閱讀更輕鬆。', title: 'AI 對話要多寬，由你決定。', chat: '執行 Roomy 的對話範例' },
+    ja: { tagline: 'AI チャットをワイドに、読みやすく。', title: 'AI チャットの幅を、自分で選べる。', chat: 'Roomy を有効にしたサンプル会話' },
+    ko: { tagline: 'AI 채팅은 더 넓게, 읽기는 더 편하게.', title: 'AI 채팅 너비를 직접 정하세요.', chat: 'Roomy가 켜진 샘플 대화' },
+    es: { tagline: 'Chats de IA más anchos, lectura más cómoda.', title: 'Elige el ancho de tus chats de IA.', chat: 'Chat de ejemplo con Roomy activado' }
 };

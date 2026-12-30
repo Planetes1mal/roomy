@@ -8,7 +8,7 @@
     const only = onlyOption();
     assert(process.argv[2], 'Provide the extension directory');
     const source = path.resolve(process.argv[2]);
-    const { bundleScriptWith } = require('../../scripts/build.ts');
+    const { bundleScript } = require('../../scripts/build.ts');
     const registry = require('../../src/shared/sites.ts');
     const screenshots = process.argv[3];
     const LOCALES = ['en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es'];
@@ -36,10 +36,10 @@
             `import { flush, store } from ${module('ui/store.ts')};`,
             'Object.assign(globalThis, { initialize, flush, store });'
         ].join('\n'));
-        return bundleScriptWith([`src/${file}`, hook], 'esm', {})
-            .then(code => fs.writeFileSync(path.join(extension, page, `${page}.js`), code));
+        fs.writeFileSync(path.join(extension, page, `${page}.js`), bundleScript([`src/${file}`, hook], 'esm'));
     };
-    const builds = Promise.all([hooks('popup', 'popup/popup.ts'), hooks('options', 'options/options.ts')]);
+    hooks('popup', 'popup/popup.ts');
+    hooks('options', 'options/options.ts');
 
     const FAKE = `window.fake = async ({ url = null, granted = [], reply = () => ({}), tabId = 5 } = {}) => {
         const tab = url ? { id: tabId, url } : { id: 4, url: location.href };
@@ -106,7 +106,6 @@
     }
 
     (async () => {
-        await builds;
         section('the popup opens in its final state', async ({ open, send }) => {
             let popup = await open('popup/popup.html');
             await popup.ready(`document.getElementById('popup').dataset.view === 'unsupportedPage'`);

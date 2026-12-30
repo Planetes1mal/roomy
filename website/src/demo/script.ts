@@ -1,15 +1,13 @@
-import type { SiteLang, StoreLang } from '@/lib/route';
+import type { StoreLang } from '@/lib/route';
 
-export type Inline = string;
 export type Block =
-    | { kind: 'p' | 'h'; text: Inline }
-    | { kind: 'list'; ordered?: true; items: Inline[] }
-    | { kind: 'table'; head: Inline[]; rows: Inline[][] }
-    | { kind: 'code'; lang: 'css' | 'text'; text: string };
+    | { kind: 'p'; text: string }
+    | { kind: 'list'; items: string[] }
+    | { kind: 'table'; head: string[]; rows: string[][] }
+    | { kind: 'code'; text: string };
 export type Turn = { ask: string; answer: Block[] };
 export type ThreadId = 'colour' | 'type' | 'light';
 export type Thread = { id: ThreadId; title: string; opening: Turn[]; followUps: Turn[] };
-export type DemoScript = Record<SiteLang, Thread[]>;
 
 export type ChatChrome = { composer: string; followUps: string; thinking: string; note: string; threads: string; tryAnother: string };
 export type ChatContent = { threads: Thread[]; chrome: ChatChrome };

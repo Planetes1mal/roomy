@@ -38,7 +38,7 @@ export const content: ChatContent = {
                     ask: '幫我寫成 CSS 自訂屬性，我直接放進樣式表。',
                     answer: [
                         { kind: 'p', text: '下面是放在 `:root` 裡的寫法，另外加了一道漸層，可以墊在首頁主視覺後面，讓頁面像原畫一樣從天空過渡到海水。其他值都引用這六個基本色，以後改一個色塊，其他地方會跟著變。' },
-                        { kind: 'code', lang: 'css', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%); /* 天空 → 浪花 → 海水 */\n}' },
+                        { kind: 'code', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%); /* 天空 → 浪花 → 海水 */\n}' },
                         { kind: 'p', text: '只有 `--hero-wash` 這一長行值得再用肉眼微調。如果底部壓在作品照片上顯得太重，就把最後一段從 70% 降到 55%。' }
                     ]
                 }
@@ -78,7 +78,7 @@ export const content: ChatContent = {
                             ['連結', '[swatch:#3E6A8F] 浪藍', '[swatch:#8DB4D8] 淺水', '7.9 : 1', '換成淺藍，連結還是藍的'],
                             ['強調', '[swatch:#C9A96E] 船', '[swatch:#D8BC86] 燈火', '9.4 : 1', '價格和購物車數量']
                         ] },
-                        { kind: 'code', lang: 'css', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
+                        { kind: 'code', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
                     ]
                 }
             ]
@@ -136,7 +136,7 @@ export const content: ChatContent = {
                     answer: [
                         { kind: 'p', text: '首先，節與節之間只空一整行，而且這一行也要落在內文的行格上，這樣左右兩頁才能對齊，讀者跨頁也數得清行數。如果一節詩非跨頁不可，盡量讓上一頁底部至少留兩行，下一頁頂端也至少有兩行。' },
                         { kind: 'p', text: '最麻煩的是某一頁剛好在節與節之間結束。讀者翻過來，分不清那段空白是分節，還是只是頁面到底了。不少出版社會在頁尾放一個小記號，或挪動一行，讓分節落在頁面中間。不管選哪種做法，整本書都要用同一種。' },
-                        { kind: 'code', lang: 'css', text: '.poem { max-inline-size: 28em; font: 10.5pt/1.8 "Source Han Serif TC", "Noto Serif TC", "Songti TC", serif; }\n.poem .line { padding-inline-start: 2em; text-indent: -2em; }\n.poem .stanza { margin-block-end: 1.8em; break-inside: avoid-page; }' }
+                        { kind: 'code', text: '.poem { max-inline-size: 28em; font: 10.5pt/1.8 "Source Han Serif TC", "Noto Serif TC", "Songti TC", serif; }\n.poem .line { padding-inline-start: 2em; text-indent: -2em; }\n.poem .stanza { margin-block-end: 1.8em; break-inside: avoid-page; }' }
                     ]
                 },
                 {

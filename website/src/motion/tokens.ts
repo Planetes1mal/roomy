@@ -5,14 +5,13 @@ export type Curve =
     | { readonly ms: number; readonly ease: Bezier; readonly delay?: number }
     | { readonly ms: number; readonly bounce: number; readonly delay?: number };
 
-export interface MotionTokens {
+interface MotionTokens {
     hero: { line: Curve; tile: Curve; stagger: number; rise: number; tileFrom: number; tileRise: number };
     ruler: Curve;
     indicator: Curve;
     fold: { open: Curve; close: Curve; fadeIn: Curve; fadeOut: Curve };
     morph: Curve;
     dialog: { in: Curve; out: Curve };
-    menu: { in: Curve; out: Curve; from: number; rise: number };
     demo: { threadOut: Curve; threadIn: Curve; threadRise: number; chips: Curve; chipsStagger: number; chipsRise: number; busyOut: Curve };
     scroll: Curve;
 }
@@ -28,7 +27,6 @@ export const TOKENS: MotionTokens = {
     fold: { open: { ms: 260, ease: SETTLE }, close: { ms: 260, ease: SETTLE }, fadeIn: { ms: 220, ease: OUT, delay: 60 }, fadeOut: { ms: 120, ease: IN } },
     morph: { ms: 260, ease: SETTLE },
     dialog: { in: { ms: 160, ease: OUT }, out: { ms: 100, ease: IN } },
-    menu: { in: { ms: 240, bounce: 0.15 }, out: { ms: 110, ease: IN }, from: 0.96, rise: 6 },
     demo: { threadOut: { ms: 120, ease: IN }, threadIn: { ms: 320, bounce: 0.15 }, threadRise: 8, chips: { ms: 360, bounce: 0.25 }, chipsStagger: 60, chipsRise: 10, busyOut: { ms: 120, ease: IN } },
     scroll: { ms: 600, bounce: 0 }
 };

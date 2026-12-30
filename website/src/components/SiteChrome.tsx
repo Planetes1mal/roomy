@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { LangSwitch } from '@/components/LangSwitch';
-import { GitHubMark } from '@/components/marks';
+import githubMark from '@/assets/marks/github-invertocat-black.svg';
 import { RoomyIcon } from '@/components/RoomyIcon';
 import { VERSION } from '@/popup/model';
 import type { SiteLang } from '@/lib/route';
@@ -47,7 +47,7 @@ export function InstallButton({ c, large, note }: { c: SiteCopy; large?: boolean
 }
 
 export function SourceButton({ c }: { c: SiteCopy }) {
-    return <a className="btn btn--large btn--quiet" href={GITHUB_URL}><GitHubMark size={20} />{c.source}</a>;
+    return <a className="btn btn--large btn--quiet" href={GITHUB_URL}><img className="brandmark" src={githubMark} alt="" width={20} height={20 * 96 / 98} />{c.source}</a>;
 }
 
 function useScrolled() {

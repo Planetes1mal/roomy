@@ -167,7 +167,7 @@ A new interface language needs these changes:
 
 - a new `_locales/<locale>/messages.json`
 - the locale in `UI_LANGUAGES` in `src/shared/settings.ts`
-- the language and its name in the language list in `src/options/options.ts`
+- the language and its name in `LANGUAGES` in `src/shared/settings.ts`
 - the locale in `LOCALES` in `tests/locales.test.js`
 
 After a build, `node tests/locales.test.js` checks the dictionaries and the manifest text. `node tests/e2e/popup-language.js dist <screenshot folder>` checks the language choice in the popup.
