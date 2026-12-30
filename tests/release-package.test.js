@@ -107,7 +107,7 @@ try {
     }
     fs.symlinkSync(path.join(sourceRoot, 'node_modules'), path.join(fixtureRoot, 'node_modules'), 'junction');
     for (const file of ['README.md', '.env', 'tests/local.test.js', 'icons/promotion/unwanted.png', 'src/notes.md',
-        'src/content/sites/capture.json', 'src/popup/popup.css.map', '_locales/.DS_Store', '_locales/en/README.md', 'icons/unwanted.svg']) {
+        'src/content/sites/capture.json', 'src/popup/popup.css.map', '_locales/.DS_Store', '_locales/en/README.md', 'icons/unwanted.svg', 'fonts/.DS_Store']) {
         const destination = path.join(fixtureRoot, file);
         fs.mkdirSync(path.dirname(destination), { recursive: true });
         fs.writeFileSync(destination, 'This file must never enter the release ZIP.');

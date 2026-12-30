@@ -14,6 +14,7 @@ jobs:
   prepare:
     name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       website: ${{ steps.plan.outputs.website }}
       suites: ${{ steps.plan.outputs.suites }}
@@ -58,6 +59,7 @@ jobs:
     needs: prepare
     if: needs.prepare.outputs.suites != '[]'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,6 +81,7 @@ jobs:
         os: [windows-latest, macos-latest]
         tests: ${{ fromJSON(needs.prepare.outputs.jobs) }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:

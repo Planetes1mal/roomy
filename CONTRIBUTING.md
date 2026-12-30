@@ -111,9 +111,9 @@ The browser jobs test that one build. Each script logs its name and duration.
 
 To run the browser tests that your changes need, use `node scripts/ci.ts local origin/develop`. It builds `dist/`, includes uncommitted files, runs at most three tests at a time, and prints the output of failed tests only. Leave out the base to run every test. Start one local run at a time: several runs together slow each other down and can time out.
 
-To wait for the checks of a pull request, run `node scripts/ci.ts watch [number]` with the GitHub CLI signed in. It prints each finished job. At the first failure it stops and prints the failed check and its reason.
+To wait for the checks of a pull request, run `node scripts/ci.ts watch [number]` with the GitHub CLI signed in. It prints each finished job. At the first failure it stops and prints the failed check and its reason. It also stops when the pull request has a conflict, because GitHub then starts no checks.
 
-To merge finished pull requests into `develop`, run `node scripts/ci.ts land <number> ...` in the order you want. For each one it waits for the checks, merges with a merge commit, deletes the branch here and on GitHub, and updates the local `develop`. It stops at a failed check or a conflict and says what to fix. It refuses to merge into `main`.
+To merge finished pull requests into `develop`, run `node scripts/ci.ts land <number> ...` in the order you want. For each one it waits for the checks, merges with a merge commit, deletes the branch here and on GitHub, and updates the local `develop`. It leaves the branch of a fork alone, and it keeps a branch that has commits which were not merged. It stops at a failed check or a conflict and says what to fix. It refuses to merge into `main`.
 
 Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, or `popup` after building. The [suite list](scripts/ci.ts) assigns each browser script to one group. `performance.js` remains a local diagnostic.
 
@@ -168,6 +168,10 @@ A new interface language needs these changes:
 - a new `_locales/<locale>/messages.json`
 - the locale in `UI_LANGUAGES` in `src/shared/settings.ts`
 - the language and its name in `LANGUAGES` in `src/shared/settings.ts`
-- the locale in `LOCALES` in `tests/locales.test.js`
+- the locale in `LOCALES` in `tests/locales.test.js` and `tests/e2e/popup-sites.js`
+- the locale in the dictionaries and in the list of manual choices in `tests/e2e/popup-language.js`
+- the language in `STORE_LANGS` and `readDemoLang` in `website/src/lib/route.ts`
+
+Then [build the website](website/README.md#run-it-locally). The build stops and names each list in `website/src/` that still lacks the language.
 
 After a build, `node tests/locales.test.js` checks the dictionaries and the manifest text. `node tests/e2e/popup-language.js dist <screenshot folder>` checks the language choice in the popup.

@@ -1,7 +1,9 @@
 const assert = require('node:assert/strict');
-const { existsSync, readdirSync } = require('node:fs');
+const { execFileSync } = require('node:child_process');
+const { existsSync, mkdtempSync, readdirSync, rmSync } = require('node:fs');
+const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { browserJobs, checkoutOf, failureLines, landingProblem, localTests, plan, siteParts, suites, watchState } = require('../scripts/ci.ts');
+const { browserJobs, checkoutOf, cleanUp, failureLines, landingProblem, localTests, plan, siteParts, suites, watchChecks, watchState } = require('../scripts/ci.ts');
 const { SITES } = require('../src/shared/sites.ts');
 
 const notes = ['CHANGELOG.md', 'docs/i18n/CHANGELOG.zh-CN.md', 'docs/i18n/CHANGELOG.zh-TW.md'];
@@ -65,4 +67,52 @@ assert.match(landingProblem({ ...open, state: 'CLOSED' }), /closed/);
 const worktrees = 'worktree /a\nHEAD 1\nbranch refs/heads/main\n\nworktree /b c\nHEAD 2\nbranch refs/heads/develop\n\nworktree /d\nHEAD 3\ndetached';
 assert.equal(checkoutOf('develop', worktrees), '/b c');
 assert.equal(checkoutOf('fix/a', worktrees), null);
-console.log('CI routing and browser coverage passed');
+
+const git = (...args) => execFileSync('git', ['-c', 'user.name=Test', '-c', 'user.email=test@example.com', ...args], { encoding: 'utf8' }).trim();
+const commit = message => git('commit', '--quiet', '--allow-empty', '-m', message);
+const remoteBranches = () => git('ls-remote', '--heads', 'origin').split('\n').map(line => line.split('refs/heads/')[1]);
+const start = process.cwd();
+const temp = mkdtempSync(join(tmpdir(), 'roomy-ci-'));
+try {
+    git('init', '--quiet', '--bare', join(temp, 'origin.git'));
+    git('init', '--quiet', '--initial-branch=develop', join(temp, 'clone'));
+    process.chdir(join(temp, 'clone'));
+    git('remote', 'add', 'origin', join(temp, 'origin.git'));
+    commit('start');
+    git('push', '--quiet', 'origin', 'develop');
+    const land = (name, isCrossRepository = false) => cleanUp({ headRefName: name, headRefOid: git('rev-parse', name), baseRefName: 'develop', isCrossRepository });
+
+    git('switch', '--quiet', '-c', 'fix/a');
+    commit('fix');
+    git('push', '--quiet', 'origin', 'fix/a', 'fix/a:refs/heads/fix/b', 'fix/a:develop');
+    assert.deepEqual(land('fix/a', true), []);
+    assert.deepEqual(remoteBranches(), ['develop', 'fix/a', 'fix/b'], 'a pull request from a fork deletes no branch of this repository');
+    assert.deepEqual(land('fix/a'), []);
+    assert.deepEqual(remoteBranches(), ['develop', 'fix/b'], 'a merged branch is deleted on GitHub');
+    assert.equal(git('branch', '--format=%(refname:short)'), 'develop', 'a merged branch is deleted here');
+
+    git('branch', '--quiet', '--no-track', 'fix/b', 'origin/fix/b');
+    commit('pushed after the merge');
+    git('push', '--quiet', 'origin', 'HEAD:refs/heads/fix/b');
+    git('reset', '--quiet', '--hard', 'origin/develop');
+    assert.match(land('fix/b').join(), /fix\/b on GitHub stays/);
+    assert.deepEqual(remoteBranches(), ['develop', 'fix/b'], 'commits that were not merged stay on GitHub');
+} finally {
+    process.chdir(start);
+    rmSync(temp, { recursive: true, force: true });
+}
+
+const github = ({ mergeable = true, runs, checks }) => path => Promise.resolve(path.startsWith('pulls/')
+    ? Response.json({ head: { sha: 'a' }, base: { ref: 'develop' }, mergeable })
+    : path.startsWith('actions/') ? Response.json({ workflow_runs: runs }) : checks);
+const run = (number, conclusion) => ({ ...ended(conclusion), workflow_id: 1, run_number: number, check_suite_id: number });
+const check = (suite, conclusion) => ({ ...ended(conclusion), id: suite, name: `check of run ${suite}`, check_suite: { id: suite } });
+(async () => {
+    const twice = { runs: [run(2, 'success'), run(1, 'cancelled')], checks: Response.json({ check_runs: [check(1, 'cancelled'), check(2, 'success')] }) };
+    assert.equal(await watchChecks('41', github(twice)), true, 'a newer run replaces a cancelled one for the same commit');
+    await assert.rejects(watchChecks('41', github({ mergeable: false, runs: [], checks: Response.json({ check_runs: [] }) })), /#41: it conflicts with develop/,
+        'GitHub starts no run for a conflict, so waiting would never end');
+    await assert.rejects(watchChecks('41', github({ runs: [], checks: Response.json({ message: 'API rate limit exceeded' }, { status: 403 }) })),
+        /GitHub answered 403 .*API rate limit exceeded/);
+    console.log('CI routing and browser coverage passed');
+})();

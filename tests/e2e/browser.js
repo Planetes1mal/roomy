@@ -130,13 +130,19 @@ function launchChrome(args) {
         }
         pending.clear();
     }
-    const closed = new Promise(resolve => child.once('close', (code, signal) => {
-        const quitByMacOS = process.platform === 'darwin' && code === 0 && Date.now() - started > 30000;
-        disconnect(new Error(`Chrome exited (code ${code}, signal ${signal})` + (quitByMacOS
-            ? '. macOS quits a headless Chrome after about 32 s. Split the check into shorter withChrome calls.' : '')));
-        resolve();
-    }));
-    child.once('error', disconnect);
+    const closed = new Promise(resolve => {
+        child.once('exit', (code, signal) => {
+            for (const pipe of [child.stdio[3], child.stdio[4]]) pipe.destroy();
+            const quitByMacOS = process.platform === 'darwin' && code === 0 && Date.now() - started > 30000;
+            disconnect(new Error(`Chrome exited (code ${code}, signal ${signal})` + (quitByMacOS
+                ? '. macOS quits a headless Chrome after about 32 s. Split the check into shorter withChrome calls.' : '')));
+            resolve();
+        });
+        child.once('error', error => {
+            disconnect(error);
+            resolve();
+        });
+    });
     child.stdio[3].on('error', disconnect);
     let buffer = '';
     let serial = 0;
