@@ -66,12 +66,6 @@ export function bundleStyle(files: string[]): string {
     return result.outputFiles[0]!.text;
 }
 
-function pageFiles(page: string): string[] {
-    return readdirSync(join(root, 'src', page), { withFileTypes: true })
-        .filter(entry => entry.isFile() && entry.name.endsWith('.html'))
-        .map(entry => `${page}/${entry.name}`);
-}
-
 function localeFiles(): string[] {
     return readdirSync(join(root, '_locales'), { withFileTypes: true })
         .filter(entry => entry.isDirectory())
@@ -95,43 +89,34 @@ function copy(from: string, to: string) {
     cpSync(join(root, from), join(outDir, to));
 }
 
-export function build(): string[] {
+export function build() {
     rmSync(outDir, { recursive: true, force: true });
-    const files = [...STATIC_FILES, ...localeFiles(), ...fontFiles()];
-    for (const file of files) copy(file, file);
+    for (const file of [...STATIC_FILES, ...localeFiles(), ...fontFiles()]) copy(file, file);
     for (const page of PAGES) {
-        for (const file of pageFiles(page)) {
-            copy(join('src', file), file);
-            files.push(file);
-        }
+        copy(`src/${page}/${page}.html`, `${page}/${page}.html`);
         emit(`${page}/${page}.js`, bundleScript([`src/${page}/${page}.ts`], 'esm'));
         emit(`${page}/${page}.css`, bundleStyle(['src/ui/ui.css', `src/${page}/${page}.css`]));
-        files.push(`${page}/${page}.js`, `${page}/${page}.css`);
     }
     emit('ui/theme.js', bundleScript(['src/ui/theme.ts']));
-    files.push('ui/theme.js');
     for (const site of SITES) {
         emit(`content/${site.id}.js`, bundleScript(runtimeEntry(site.adapter.ts)));
         emit(`content/${site.id}.css`, bundleStyle(site.adapter.css ? [...SHARED_CSS, site.adapter.css] : SHARED_CSS));
-        files.push(`content/${site.id}.js`, `content/${site.id}.css`);
     }
     emit('background.js', bundleScript(['src/background.ts']));
-    files.push('background.js');
-    return files.map(file => file.replaceAll('\\', '/')).sort();
 }
 
 if (import.meta.main) {
     const started = performance.now();
-    const files = build();
-    console.log(`Built ${files.length} files into dist/ in ${Math.round(performance.now() - started)} ms`);
+    build();
+    console.log(`Built dist/ in ${Math.round(performance.now() - started)} ms`);
     if (process.argv.includes('--watch')) {
         let timer: ReturnType<typeof setTimeout> | undefined;
         const rebuild = () => {
             clearTimeout(timer);
             timer = setTimeout(() => {
                 try {
-                    const count = build().length;
-                    console.log(`${new Date().toLocaleTimeString()} rebuilt ${count} files`);
+                    build();
+                    console.log(`${new Date().toLocaleTimeString()} rebuilt dist/`);
                 } catch (error) {
                     console.error(`${new Date().toLocaleTimeString()} build failed: ${(error as Error).message}`);
                 }

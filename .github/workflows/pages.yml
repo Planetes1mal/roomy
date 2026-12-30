@@ -31,7 +31,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          package-manager-cache: false
 
       - name: Check whether the pull request changes the website
         id: plan
@@ -52,6 +51,11 @@ jobs:
         if: steps.plan.outputs.website != 'false'
         working-directory: website
         run: npm ci
+
+      - name: Lint the website
+        if: steps.plan.outputs.website != 'false'
+        working-directory: website
+        run: npm run lint
 
       - name: Build the website and its demo
         if: steps.plan.outputs.website != 'false'
@@ -86,7 +90,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: '24'
-          package-manager-cache: false
       - name: Check for newer website changes on main
         id: newer
         run: node scripts/ci.ts plan "$GITHUB_SHA"

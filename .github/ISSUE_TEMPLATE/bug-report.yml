@@ -52,7 +52,7 @@ body:
       description: |
         In the Roomy popup, click **Settings**, then **Diagnostics**, then **Create report** and **Copy report**. Paste the report here. It has no chats, page addresses or titles, but this issue is public, so read it first. In older versions, the report is under **Help & feedback**. If you can't create a report, write the Roomy, Chrome and system versions.
         在 Roomy 弹窗里依次点 **设置**、**诊断**、**生成报告** 和 **复制报告**，把报告粘贴到这里。报告不含对话、网址和标题。这个问题是公开的，粘贴前请先看一遍。旧版本的报告在 **帮助与反馈** 里。生成不了报告时，请写上 Roomy、Chrome 和系统的版本。
-      placeholder: Roomy 3.x.x; Chrome 1xx; Windows / macOS / Linux
+      placeholder: Roomy x.y.z; Chrome 1xx; Windows / macOS / Linux
       render: text
     validations:
       required: true

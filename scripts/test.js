@@ -6,12 +6,12 @@ import { parseArgs } from 'node:util';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const { values } = parseArgs({ options: {
-    quick: { type: 'boolean' }, extension: { type: 'boolean' }, 'skip-packaging': { type: 'boolean' }
+    quick: { type: 'boolean' }, extension: { type: 'boolean' }
 } });
 if (values.quick && values.extension) throw new Error('Choose either --quick or --extension, or omit both to run all tests.');
 const quick = ['repository-files.test.js', 'release-metadata.test.js', 'wording.test.js'];
 const tests = readdirSync(join(root, 'tests'))
-    .filter(name => name.endsWith('.test.js') && !quick.includes(name) && (!values['skip-packaging'] || name !== 'release-package.test.js'))
+    .filter(name => name.endsWith('.test.js') && !quick.includes(name))
     .sort();
 
 async function run(label, file) {
