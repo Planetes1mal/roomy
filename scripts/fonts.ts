@@ -99,13 +99,7 @@ export function cmapCodePoints(data: Buffer): Set<number> {
     for (let i = 0; i < cmap.readUInt16BE(2); i++) {
         const table = cmap.subarray(cmap.readUInt32BE(4 + i * 8 + 4));
         const format = table.readUInt16BE(0);
-        if (format === 12) {
-            for (let g = 0; g < table.readUInt32BE(12); g++) {
-                const start = table.readUInt32BE(16 + g * 12);
-                const end = table.readUInt32BE(20 + g * 12);
-                for (let code = start; code <= end; code++) codes.add(code);
-            }
-        } else if (format === 4) {
+        if (format === 4) {
             const segments = table.readUInt16BE(6) / 2;
             const ends = 14;
             const starts = ends + segments * 2 + 2;

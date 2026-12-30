@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
 import { crc32, inflateRawSync } from 'node:zlib';
+import { compareVersions } from '../src/shared/sites.ts';
 
 export const API = 'https://chromewebstore.googleapis.com';
 export const SCOPE = 'https://www.googleapis.com/auth/chromewebstore';
@@ -154,16 +155,6 @@ function readManifest(zip: Buffer, label: string): { manifest: Manifest; locales
 }
 
 const strings = (value: unknown): string[] => Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
-
-export function compareVersions(left: string, right: string): number {
-    const a = left.split('.').map(Number);
-    const b = right.split('.').map(Number);
-    for (let index = 0; index < Math.max(a.length, b.length); index++) {
-        const delta = (a[index] ?? 0) - (b[index] ?? 0);
-        if (delta) return Math.sign(delta);
-    }
-    return 0;
-}
 
 export function manifestDiff(oldZip: Buffer, newZip: Buffer): { oldVersion: string; newVersion: string; differences: Difference[] } {
     const before = readManifest(oldZip, 'The old ZIP');

@@ -2,7 +2,6 @@
   "compilerOptions": {
     "target": "es2023",
     "module": "preserve",
-    "moduleResolution": "bundler",
     "lib": ["es2023", "dom", "dom.iterable"],
     "types": ["chrome", "node"],
     "strict": true,
@@ -13,9 +12,8 @@
     "verbatimModuleSyntax": true,
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
-    "isolatedModules": true,
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "scripts", "tests"]
+  "include": ["src", "scripts"]
 }

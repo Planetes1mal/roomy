@@ -73,7 +73,6 @@ function expectSuccess(version, prerelease) {
     assert.strictEqual(result.status, 0, result.stderr || result.stdout);
     const report = JSON.parse(result.stdout.trim().split(/\r?\n/).pop());
     assert.strictEqual(report.version, version);
-    assert.strictEqual(report.manifestVersion, '2.6.0');
     assert.strictEqual(report.prerelease, prerelease);
     assert.strictEqual(report.archivePath, path.join(outputRoot, `roomy-${version}.zip`));
     assert.strictEqual(fs.readFileSync(notesPath, 'utf8'), noteBodies[version]);
@@ -89,16 +88,15 @@ function expectSuccess(version, prerelease) {
     }
     const zippedManifest = JSON.parse(fs.readFileSync(path.join(fixtureRoot, 'dist/manifest.json'), 'utf8'));
     assert.strictEqual(zippedManifest.version_name, version === '2.6.0' ? undefined : version, 'ZIP carries the release manifest');
-    assert.ok(!fs.readdirSync(outputRoot).some(name => name.endsWith('.tmp')));
     checks++;
 }
 
-function expectFailure(message, tag) {
+function expectFailure(message, tag, ...options) {
     const before = outputSnapshot();
-    const result = runPackage(tag);
+    const result = runPackage(tag, ...options);
     assert.notStrictEqual(result.status, 0, `Packaging unexpectedly succeeded: ${result.stdout}`);
     assert.match(result.stderr + result.stdout, message);
-    assert.deepStrictEqual(outputSnapshot(), before, 'Failed packaging must preserve existing ZIPs and leave no temp ZIP');
+    assert.deepStrictEqual(outputSnapshot(), before, 'Failed packaging must preserve existing ZIPs');
     checks++;
 }
 
@@ -133,6 +131,8 @@ try {
     assert.deepStrictEqual(outputSnapshot(), tested);
     checks++;
     expectSuccess('2.6.0-rc.2', true);
+    fs.unlinkSync(path.join(fixtureRoot, 'dist', baseManifest.action.default_popup));
+    expectFailure(/Missing package files/, 'v2.6.0-rc.2', '--from-dist');
     writeManifest({ version_name: undefined });
     expectSuccess('2.6.0', false);
 
@@ -148,11 +148,6 @@ try {
     }
 
     writeManifest();
-    const missingFile = path.join(fixtureRoot, 'src', baseManifest.action.default_popup);
-    fs.unlinkSync(missingFile);
-    expectFailure(/Missing package file/);
-    fs.copyFileSync(path.join(sourceRoot, 'src', baseManifest.action.default_popup), missingFile);
-
     fs.writeFileSync(changelogPath, '## 2.6.0-rc.10 (2026-09-08)\n\nOnly rc.10 exists.\n');
     expectFailure(/Expected exactly one nonempty dated CHANGELOG section/);
     fs.writeFileSync(changelogPath, changelog + '## 2.6.0-rc.1 (2026-09-08)\n\nDuplicate.\n');

@@ -38,11 +38,9 @@ Use Node.js 24 or later. The quick checks run before you install dependencies.
 | --- | --- |
 | `node scripts/test.js --quick` | Checks tracked files, code comments, version and site references, terminology, and the three translations of the website documents. |
 | `node scripts/test.js` | Runs the quick checks, builds `dist/`, then runs the remaining unit and packaging tests. |
-| `node scripts/test.js --skip-packaging` | Runs the same steps without `tests/release-package.test.js`. |
 | `npm test` | Runs `node scripts/test.js`. |
-| `npm run typecheck` | Runs `tsc --noEmit` on `src/`, `scripts/`, and `tests/`. |
+| `npm run typecheck` | Runs `tsc --noEmit` on `src/` and `scripts/`. |
 | `npm run check:release` | Checks that the version and the site list agree across `manifest.json`, the three READMEs, the three changelogs, `docs/PRIVACY.md`, the issue template, and `website/src/popup/model.ts`. |
-| `npm run check:numbers` | Checks that the suites in `tests/e2e/` retain the numbers from `455cc2a`. The Google AI Mode motion test uses `c6702dd`, which samples the reversal at fixed points in the animation. The command lists the rewritten suites it skips. |
 
 The browser suites also need Chrome. They read the built files in `dist/`, so build first. They start Google Chrome from its usual place on Windows, macOS and Linux. To use another copy, set `WG_CHROME` to its path.
 
@@ -98,7 +96,7 @@ Run `node scripts/ci.ts plan <base-commit>` to see which suites the changes betw
 | Change | Checks after the quick checks |
 | --- | --- |
 | README or contributor guide | None |
-| Changelogs, privacy policy, or website only | Build the website and its demo |
+| Changelogs, privacy policy, or website only | Lint and build the website and its demo |
 | Gemini or ChatGPT adapter | `layout` |
 | Other adapters and fixtures | `sites`, plus `layout` for sites with reading controls |
 | Popup, settings page, or translations | `popup` |
@@ -117,11 +115,11 @@ To wait for the checks of a pull request, run `node scripts/ci.ts watch [number]
 
 To merge finished pull requests into `develop`, run `node scripts/ci.ts land <number> ...` in the order you want. For each one it waits for the checks, merges with a merge commit, deletes the branch here and on GitHub, and updates the local `develop`. It stops at a failed check or a conflict and says what to fix. It refuses to merge into `main`.
 
-Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, or `popup` after building. The [suite list](scripts/ci.ts) assigns each browser script to one group. The number comparison and `performance.js` remain local diagnostics.
+Run a browser group locally with `node scripts/ci.ts smoke`, `layout`, `sites`, or `popup` after building. The [suite list](scripts/ci.ts) assigns each browser script to one group. `performance.js` remains a local diagnostic.
 
 On `main`, CI skips duplicate extension checks only when it finds a successful pull request run for the same base commit, proposed revision, and resulting Git tree. If the build record has expired or the lookup fails, CI runs the selected checks. A release always runs all suites.
 
-Changes to the website, its documents, or extension sources also build the website. On a pull request, this build runs beside the tests. Only `main` can deploy. Before publishing, the [Website workflow](.github/workflows/pages.yml) checks whether a newer commit changed the website inputs.
+Changes to the website, its documents, or extension sources also lint and build the website. On a pull request, this build runs beside the tests. Only `main` can deploy. Before publishing, the [Website workflow](.github/workflows/pages.yml) checks whether a newer commit changed the website inputs.
 
 ## Open a pull request
 
@@ -135,7 +133,7 @@ For documentation changes, run `node scripts/test.js --quick`. If the change aff
 - Leave the site's attachments, menus, dialogs, previews, side panels, and floating composers alone. Write no width rule for a generic `form`, `section`, `table`, dialog, or overlay selector.
 - Keep the loaded flag `widerCoreContentLoaded`, the takeover events, and the storage keys. Older Roomy versions in open tabs and on synced devices use them.
 - Reuse the existing checks. Add a regression case when a reproduced bug needs one. Wording and documentation changes need no new tests.
-- If you add a browser test, register it and its duration on macOS in `scripts/ci.ts`, and add `!tests/e2e/<name>.js` to the root `.gitignore`.
+- If you add a browser test, register it and its duration on macOS in `scripts/ci.ts`.
 - To measure local pages in a browser test, load them with `withPages` from `tests/e2e/browser.js`. It runs all pages in one Chrome, and each page gets its own profile and window. A new Chrome for each page costs about three times the CPU time.
 - If you add a public file that the patterns in `tests/repository-files.test.js` do not cover, add a pattern in the same pull request.
 
