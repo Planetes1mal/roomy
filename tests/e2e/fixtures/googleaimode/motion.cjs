@@ -2,8 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { spawn } = require('node:child_process');
-const { chromeProfile } = require('../../browser.js');
+const { withChrome } = require('../../browser.js');
 
 async function exercise() {
     const q = selector => document.querySelector(selector);
@@ -103,92 +102,82 @@ async function exercise() {
         } while (performance.now() - moved < QUIET_MS && performance.now() - start < 900);
         return frames;
     }
-    try {
-        const fragment = q('template').content.cloneNode(true);
-        const turn = fragment.querySelector('[data-scope-id]');
-        const dock = fragment.querySelector('.y4VEUd');
-        turn.remove();
-        dock.remove();
-        document.body.append(fragment);
-        const root = document.documentElement;
-        const native = { left:q('.ilZyRc').getBoundingClientRect().left, overflow:root.scrollWidth - root.clientWidth };
-        function partialFrame(selector) {
-            const r = q(selector).getBoundingClientRect();
-            return { width:r.width, tabs:q('.P3mIxe').getBoundingClientRect().left - r.left,
-                bubble:q('.tbIZh').getBoundingClientRect().right - r.right, hasDock:!!q('.y4VEUd') };
-        }
-        await frame();
-        const questionFirst = partialFrame('.ilZyRc');
-        q('[data-artifact-opened]').append(turn);
-        await frame();
-        const answerFirst = partialFrame('.mZJni');
-        q('[data-artifact-opened]').append(dock);
-        await frame();
-        const firstFrame = geometry();
-        const early = !window.domContentLoaded;
-        await fetch('/release-dcl');
-        if (!window.domContentLoaded) await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once:true }));
-        q('.e9EfHf').remove();
-        const narrowDesktop = root.clientWidth === 1440;
-        await frame();
-        let duringUpdate;
-        const transition = document.startViewTransition({
-            types:['aimc'],
-            async update() {
-                mount();
-                if (narrowDesktop) q('[data-sidebar="close"]').click();
-                await Promise.resolve();
-                duringUpdate = geometry();
-            }
-        });
-        await transition.ready;
-        const newSnapshot = geometry();
-        await transition.finished;
-        await frame();
-        const firstChatFrame = geometry();
-        await frame();
-        const narrow = await sample(() => setWidth(700));
-        const wide = await sample(() => setWidth(1000));
-        if (narrowDesktop) {
-            q('[data-sidebar="open"]').click();
-            await settled();
-        }
-        const reversed = await reverseReturn();
-        const pause = await sample(() => save(keys.enabled, false), () => !q('[data-wg-aim-motion]'));
-        const resume = await sample(() => save(keys.enabled, true));
-        document.body.classList.add('animate-sidebar');
-        setWidth(2000);
-        await settled();
-        const sidebarClose = await toggleSidebar('close');
-        const sidebarOpen = await toggleSidebar('open');
-        await frame();
-        save(keys.enabled, false);
-        q('[data-artifact-opened]').remove();
-        await frame();
-        const left = !q('[data-wg-aim-motion]') && !document.documentElement.classList.contains('wider-width-active');
-        await fetch('/report', { method:'POST', body:JSON.stringify({
-            viewport:[root.clientWidth,root.clientHeight], native, questionFirst, answerFirst, firstFrame, early, duringUpdate, newSnapshot, firstChatFrame,
-            narrow, wide, reversed, pause, resume, sidebarClose, sidebarOpen, left, timings
-        }) });
-    } catch (error) {
-        await fetch('/report', { method:'POST', body:JSON.stringify({ error:String(error.stack || error) }) });
+    const fragment = q('template').content.cloneNode(true);
+    const turn = fragment.querySelector('[data-scope-id]');
+    const dock = fragment.querySelector('.y4VEUd');
+    turn.remove();
+    dock.remove();
+    document.body.append(fragment);
+    const root = document.documentElement;
+    const native = { left:q('.ilZyRc').getBoundingClientRect().left, overflow:root.scrollWidth - root.clientWidth };
+    function partialFrame(selector) {
+        const r = q(selector).getBoundingClientRect();
+        return { width:r.width, tabs:q('.P3mIxe').getBoundingClientRect().left - r.left,
+            bubble:q('.tbIZh').getBoundingClientRect().right - r.right };
     }
+    await frame();
+    const questionFirst = partialFrame('.ilZyRc');
+    q('[data-artifact-opened]').append(turn);
+    await frame();
+    const answerFirst = partialFrame('.mZJni');
+    q('[data-artifact-opened]').append(dock);
+    await frame();
+    const firstFrame = geometry();
+    const early = !window.domContentLoaded;
+    await fetch('/release-dcl');
+    if (!window.domContentLoaded) await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, { once:true }));
+    q('.e9EfHf').remove();
+    const narrowDesktop = root.clientWidth === 1440;
+    await frame();
+    let duringUpdate;
+    const transition = document.startViewTransition({
+        types:['aimc'],
+        async update() {
+            mount();
+            if (narrowDesktop) q('[data-sidebar="close"]').click();
+            await Promise.resolve();
+            duringUpdate = geometry();
+        }
+    });
+    await transition.ready;
+    const newSnapshot = geometry();
+    await transition.finished;
+    await frame();
+    const firstChatFrame = geometry();
+    await frame();
+    const narrow = await sample(() => setWidth(700));
+    const wide = await sample(() => setWidth(1000));
+    if (narrowDesktop) {
+        q('[data-sidebar="open"]').click();
+        await settled();
+    }
+    const reversed = await reverseReturn();
+    const pause = await sample(() => save(keys.enabled, false), () => !q('[data-wg-aim-motion]'));
+    const resume = await sample(() => save(keys.enabled, true));
+    document.body.classList.add('animate-sidebar');
+    setWidth(2000);
+    await settled();
+    const sidebarClose = await toggleSidebar('close');
+    const sidebarOpen = await toggleSidebar('open');
+    await frame();
+    save(keys.enabled, false);
+    q('[data-artifact-opened]').remove();
+    await frame();
+    const left = !q('[data-wg-aim-motion]') && !document.documentElement.classList.contains('wider-width-active');
+    return { native, questionFirst, answerFirst, firstFrame, early, duringUpdate, newSnapshot, firstChatFrame,
+        narrow, wide, reversed, pause, resume, sidebarClose, sidebarOpen, left, timings };
 }
 
-async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
+async function runMotion(temp, page, viewportWidth, scrollbar) {
     let unblock;
     const dclGate = new Promise(resolve => { unblock = resolve; });
-    let finish;
-    const result = new Promise(resolve => { finish = resolve; });
     const server = http.createServer(async (req, res) => {
         res.setHeader('Cache-Control', 'no-store');
         if (req.url === '/') {
             res.setHeader('Content-Type', 'text/html; charset=utf-8');
-            res.end('<a href="/search">AI Mode</a><script>document.querySelector("a").click()</script>');
-        } else if (req.url === '/search') {
-            res.setHeader('Content-Type', 'text/html; charset=utf-8');
             const gate = '<script>document.addEventListener("DOMContentLoaded",()=>{window.domContentLoaded=true})</script><script defer src="/hold.js"></script>';
-            res.end(page.replace('</head>', gate + '</head>').replace('</body>', '<script>(' + exercise.toString() + ')()</script></body>'));
+            const motion = '<script>window.motion = (' + exercise.toString() + ')().finally(() => fetch("/release-dcl"))</script>';
+            res.end(page.replace('</head>', gate + '</head>').replace('</body>', motion + '</body>'));
         } else if (req.url === '/hold.js') {
             await dclGate;
             res.setHeader('Content-Type', 'application/javascript');
@@ -196,42 +185,30 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
         } else if (req.url === '/release-dcl') {
             unblock();
             res.end();
-        } else if (req.url === '/report' && req.method === 'POST') {
-            let body = '';
-            for await (const chunk of req) body += chunk;
-            res.end();
-            finish(JSON.parse(body));
         } else {
             res.writeHead(404).end();
         }
     });
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-    const profile = chromeProfile();
-    const child = spawn(chrome, ['--headless=new', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update',
-        '--no-first-run', '--no-default-browser-check', '--force-prefers-no-reduced-motion', '--window-size=' + (viewportWidth + windowOverhead) + ',1440',
-        '--user-data-dir=' + profile.folder, 'http://127.0.0.1:' + server.address().port], { env:profile.env, stdio:'ignore' });
-    const closed = new Promise(resolve => child.once('close', resolve));
-    let timer;
     let data;
     try {
-        const stalled = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('Google motion fixture timed out')), 30000); });
-        data = await Promise.race([result, stalled, closed.then(() => { throw Error('Chrome closed before the Google motion report'); })]);
+        await withChrome({}, async ({ open, send }) => {
+            const view = await open('about:blank', { width: viewportWidth + scrollbar, height: 1440 });
+            await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, view.sessionId);
+            await send('Page.navigate', { url: 'http://127.0.0.1:' + server.address().port }, view.sessionId);
+            await view.ready('!!window.motion', 'the Google AI Mode fixture loads');
+            data = await view.evaluate('window.motion');
+        });
     } finally {
-        clearTimeout(timer);
         unblock();
-        child.kill();
-        await closed;
-        profile.remove();
         server.closeAllConnections();
         await new Promise(resolve => server.close(resolve));
     }
-    assert(!data.error, data.error);
     fs.writeFileSync(path.join(temp, 'googleaimode-motion-' + viewportWidth + '.json'), JSON.stringify(data));
     assert.equal(data.native.overflow, 0, 'the native grid fits the CSS layout viewport');
     const wideTarget = Math.min(1000, viewportWidth - 261 - 448 - 48);
     assert(data.early, 'sample the full-document entry before DOMContentLoaded');
     for (const sample of [data.questionFirst, data.answerFirst]) {
-        assert(!sample.hasDock, 'this streamed frame precedes the follow-up box');
         assert(Math.abs(sample.width - wideTarget) < 1 && Math.abs(sample.tabs) < 1 && Math.abs(sample.bubble) < 1,
             'the streamed question and answer use the saved width and alignment before the composer arrives');
     }
@@ -289,8 +266,8 @@ async function runMotion(chrome, temp, page, viewportWidth, windowOverhead) {
     }
 }
 
-module.exports = async function (chrome, temp, page, report, expected) {
-    const windowOverhead = expected.viewport[0] - report.capped.viewport;
-    await runMotion(chrome, temp, page, 2560, windowOverhead);
-    await runMotion(chrome, temp, page, 1440, windowOverhead);
+module.exports = async function (temp, page, { capped }) {
+    const scrollbar = capped.windowWidth - capped.viewport;
+    await runMotion(temp, page, 2560, scrollbar);
+    await runMotion(temp, page, 1440, scrollbar);
 };

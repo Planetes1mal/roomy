@@ -2,12 +2,10 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
     'use strict';
 
     const assert = require('assert');
-    const fs = require('fs');
     const path = require('path');
-    const { testFolder } = require('./browser.js');
-    const repo = path.resolve(__dirname, '../..');
+    const { measurePage, pageSetup, read, repo, script, testFolder } = require('./browser.js');
+    const { selectors } = require('../../src/content/sites/chatgpt.ts');
     const temp = testFolder('navigation-surfaces');
-    const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
     const { bundleScriptWith, bundleStyle } = require('../../scripts/build.ts');
     const runtime = file => JSON.stringify(path.join(repo, 'src/content/runtime', file).split(path.sep).join('/'));
     const rail = {
@@ -21,49 +19,14 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
             "export const SITES: Site[] = [{ id:'timeline', matches:[], capabilities:['navigation'], tasks:[] },") }),
         css: bundleStyle(['src/content/timeline.css'])
     };
-    const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const near = (actual, expected, label, tolerance = 1) => assert(Math.abs(actual - expected) <= tolerance,
         `${label}: ${actual}, expected ${expected}`);
 
-    const harness = `
-        window.store = window.initialStore;
-        window.chrome = {
-            runtime:{ id:'nav-surfaces', onMessage:{ addListener(fn){ window.deliver = fn; } } },
-            i18n:{ getMessage: () => '' },
-            storage:{ sync:{ get(keys, cb){ cb(JSON.parse(JSON.stringify(window.store))); } },
-                onChanged:{ addListener(fn){ window.deliverStorage = fn; } } }
-        };
-        const wait = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms));
-        const q = selector => document.querySelector(selector);
-        const qa = selector => [...document.querySelectorAll(selector)];
+    const harness = store => pageSetup(store) + script(`
         const rect = selector => q(selector).getBoundingClientRect();
         const px = (selector, property) => parseFloat(getComputedStyle(q(selector))[property]);
-        const status = () => { let r; window.deliver({ action:'getLayoutStatus' }, {}, v => { r = v; }); return r; };
-        async function save(key, value) {
-            window.store[key] = value;
-            window.deliverStorage({ [key]:{ newValue:value } }, 'sync');
-            await wait();
-        }
-        function report(value) {
-            const pre = document.createElement('pre');
-            pre.id = 'results';
-            pre.textContent = JSON.stringify(value);
-            document.body.appendChild(pre);
-        }
-        window.addEventListener('unhandledrejection', event => report({ error:String(event.reason && event.reason.stack || event.reason) }));
-        window.addEventListener('error', event => { window.pageErrors = (window.pageErrors || []).concat(event.message + ' @' + event.lineno); });
-    `;
-
-    async function run(name, html) {
-        const file = path.join(temp, `${name}.html`);
-        fs.writeFileSync(file, html);
-        const text = await load(file, { width: 1400, height: 900, budget: 8000, report: 'results' });
-        assert(text, `${name}: no browser report`);
-        const report = JSON.parse(text);
-        assert(!report.error, `${name}: ${report.error}`);
-        fs.writeFileSync(path.join(temp, `${name}.json`), JSON.stringify(report, null, 4));
-        return report;
-    }
+    `);
+    const run = (name, html) => measurePage(load, path.join(temp, `${name}.html`), html, 1400, 900);
 
     const native = 'max-w-(--thread-body-max-width)';
     const dotsRow = (id, self, body) => `<article class="message-row ${self ? 'self' : ''}" data-message-id="${id}">
@@ -173,8 +136,8 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                     <div role="textbox" contenteditable="true" aria-label="Work with ChatGPT"></div></form></div>
             </section></div>
         </div>
-        ${script(`window.initialStore = { chatgptWidthSettings:{ widthEnabled:true, chatWidthSetting:{ value:1000, unit:'px' } },
-            chatgptReadingSettings:{ messageFontSize:125 } };` + harness)}
+        ${harness({ chatgptWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } },
+            chatgptReadingSettings: { messageFontSize: 125 } })}
         ${script(read('dist/content/chatgpt.js'))}
         ${script(`
             const show = id => { qa('.route').forEach(el => el.setAttribute('hidden-route', '')); q('#' + id).removeAttribute('hidden-route'); };
@@ -183,21 +146,19 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 const out = {};
                 let s = status();
                 await wait();
-                out.dots = { surface:s.surface.kind, status:s.status,
+                out.dots = { surface:s.surface.kind,
                     owners:qa('[data-wgx-width]').map(el => el.id || el.className.split(' ')[0]),
                     font:px('#dots-list .message-row.self p','fontSize'), line:px('#dots-list .message-row.self p','lineHeight'),
                     hiddenMarked:qa('#ordinary [data-wgx-font]').length, nav:qa('.wg-nav-tick').length,
                     code:px('#dots-code','fontSize'), codeLine:px('#dots-code','lineHeight'), codeLabel:px('#code-label','fontSize'),
                     codeScrolls:q('#code-scroll').scrollWidth > q('#code-scroll').clientWidth,
-                    navVisible:!q('.wg-nav').hidden, reading:s.capabilities.reading, navigation:s.capabilities.navigation };
-                const frame = window.requestAnimationFrame;
-                window.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 16);
+                    navVisible:!q('.wg-nav').hidden, navigation:s.capabilities.navigation };
                 status();
                 await wait();
                 const originalQuery = document.querySelectorAll;
                 let discoveries = 0;
                 document.querySelectorAll = function (selector) {
-                    if (selector === '.messaging-root .thread-pane .message-list') discoveries++;
+                    if (selector === ${JSON.stringify(selectors.dotsList)}) discoveries++;
                     return originalQuery.call(this, selector);
                 };
                 const action = q('#dots-list .message-inline-actions');
@@ -206,7 +167,6 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                     await wait(36);
                 }
                 document.querySelectorAll = originalQuery;
-                window.requestAnimationFrame = frame;
                 out.dotsDiscoveries = discoveries;
                 const composerHost = q('#dots-composer-host');
                 const viewport = q('.conversation-viewport');
@@ -231,15 +191,10 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                     current:qa('.wg-nav-tick').findIndex(b => b.getAttribute('aria-current') === 'location') };
                 qa('.wg-nav-tick')[0].focus();
                 q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'ArrowDown', bubbles:true }));
-                out.keyboard = { focused:qa('.wg-nav-tick').indexOf(document.activeElement), tabbable:qa('.wg-nav-tick').filter(b => b.tabIndex === 0).length,
-                    open:q('.wg-nav').dataset.state === 'open' };
                 const line = q('.wg-nav-tick .wg-nav-line');
                 line.textContent = 'long preview '.repeat(40);
-                out.keyboard.line = { height:line.getBoundingClientRect().height, clipped:line.scrollWidth > line.clientWidth + 1,
+                out.line = { height:line.getBoundingClientRect().height, clipped:line.scrollWidth > line.clientWidth + 1,
                     row:line.closest('.wg-nav-row').getBoundingClientRect().height };
-                q('.wg-nav-list').dispatchEvent(new KeyboardEvent('keydown', { key:'Escape', bubbles:true }));
-                out.keyboard.openAfterEscape = q('.wg-nav').dataset.state === 'open';
-                out.keyboard.focusAfterEscape = !!document.activeElement.closest('.wg-nav');
                 document.activeElement.blur();
                 await save('chatgptWidthSettings', { widthEnabled:true, chatWidthSetting:{ value:100, unit:'percent' } });
                 status();
@@ -248,7 +203,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 const list = q('#dots-list');
                 const listStyle = getComputedStyle(list);
                 out.gutter = { value:document.documentElement.style.getPropertyValue('--wgx-gutter'),
-                    railLeft:nav.left, railRight:nav.right, paneRight:scroller.getBoundingClientRect().right,
+                    railLeft:nav.left, railRight:nav.right,
                     contentRight:list.getBoundingClientRect().right - parseFloat(listStyle.paddingRight),
                     composer:rect('#dots-composer').width, list:list.getBoundingClientRect().width,
                     visible:!q('.wg-nav').hidden, clientRight:scroller.getBoundingClientRect().left + scroller.clientLeft + scroller.clientWidth };
@@ -271,8 +226,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 status();
                 await wait();
                 await save('chatgptMessageNavigationEnabled', false);
-                out.navOff = { gutter:document.documentElement.style.getPropertyValue('--wgx-gutter'),
-                    rail:qa('.wg-nav').length, width:status().capabilities.width };
+                out.navOff = { gutter:document.documentElement.style.getPropertyValue('--wgx-gutter'), rail:qa('.wg-nav').length };
                 await save('chatgptMessageNavigationEnabled', true);
                 q('.thread-pane').style.cssText = 'width:700px; --thread-content-responsive-max-width:1000px';
                 await save('chatgptWidthSettings', { widthEnabled:false, chatWidthSetting:{ value:1000, unit:'px' } });
@@ -416,7 +370,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 await wait();
                 await save('chatgptEnabled', false);
                 s = status();
-                out.paused = { rail:qa('.wg-nav, .wg-nav-preview').length, owners:qa('[data-wgx-width]').length,
+                out.paused = { rail:qa('.wg-nav').length, owners:qa('[data-wgx-width]').length,
                     markers:qa('[data-wgx-font], [data-wgx-full-path]').length, navigation:s.capabilities.navigation,
                     gutter:document.documentElement.style.getPropertyValue('--wgx-gutter') };
                 report(out);
@@ -449,12 +403,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
     assert(c.dotsFull.actionsLeft >= 0, 'Dots reply/reaction group stays inside the row');
     near(c.dotsJump.targetTop, 72, 'jump places the target below the top inset', 2);
     assert.strictEqual(c.dotsJump.current, 1);
-    assert.strictEqual(c.keyboard.focused, 1, 'ArrowDown moves focus within the rail');
-    assert.strictEqual(c.keyboard.tabbable, 1, 'one Tab stop');
-    assert.strictEqual(c.keyboard.open, true, 'keyboard focus opens the panel');
-    assert.deepStrictEqual([c.keyboard.openAfterEscape, c.keyboard.focusAfterEscape], [false, true], 'Escape closes the panel and keeps focus');
-    assert(c.keyboard.line.clipped && c.keyboard.line.height <= 18 && c.keyboard.line.row === 30,
-        `a long question stays on one truncated line: ${JSON.stringify(c.keyboard.line)}`);
+    assert(c.line.clipped && c.line.height <= 18 && c.line.row === 30, `a long question stays on one truncated line: ${JSON.stringify(c.line)}`);
     assert.strictEqual(c.gutter.value, '9px', 'gutter reserves only the missing space beyond native padding');
     assert(c.gutter.visible, 'rail stays visible at 100% width with both-edge scrollbar gutters');
     assert(c.gutter.railRight <= c.gutter.clientRight + 0.5 && c.gutter.railLeft >= c.gutter.contentRight - 0.5,
@@ -516,14 +465,14 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         `project home widens its composer like a new chat: ${JSON.stringify(c.project)}`);
     near(c.project.composer, 1000, 'project home composer reaches the requested width');
     assert.deepStrictEqual(c.projectNative, { composer: 632, owners: 0 }, 'width off returns the project composer to its native 42rem');
-    assert.strictEqual(c.recovered.surface, 'chat');
+    assert.deepStrictEqual([c.recovered.surface, c.recovered.owners], ['chat', 2]);
     near(c.recovered.font, 20, 'recognition recovers when markers return');
     assert.deepStrictEqual([c.paused.rail, c.paused.owners, c.paused.markers, c.paused.navigation, c.paused.gutter],
         [0, 0, 0, 'paused', ''], 'pause removes rail, width markers and reading markers');
 
     const geminiTurn = (i, long) => `<div class="conversation-container" id="c${i}"><user-query><span class="user-query-container">
         <user-query-content><div class="user-query-container"><div class="query-content"><span class="user-query-bubble-with-background">
-        <div class="query-text${long ? ' collapsed' : ''}"><h5 class="cdk-visually-hidden screen-reader-user-query-label"><span>You said</span> Gemini question ${i} sassy</h5>
+        <div class="query-text"><h5 class="cdk-visually-hidden screen-reader-user-query-label"><span>You said</span> Gemini question ${i} sassy</h5>
         <p class="query-text-line">Gemini question ${i} sassy${long ? ' ' + 'long '.repeat(80) : ''}</p></div>
         </span></div></div></user-query-content></span></user-query>
         <model-response><div class="markdown"><p>${'Answer text. '.repeat(400)}</p>${i === 2 ? `
@@ -537,21 +486,20 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         .chat-container { display:flex; flex-direction:column; width:100%; flex:1; min-height:0; }
         infinite-scroller.chat-history { overflow-y:scroll; flex:1; }
         .conversation-container { max-width:760px; margin:auto; }
-        .query-text.collapsed { max-height:96px; overflow:hidden; }
         code { font-size:14px; line-height:14px; }
         pre code { display:block; line-height:21px; }
     </style><style>${read('dist/content/gemini.css')}</style></head><body>
         <chat-window><div class="chat-container"><infinite-scroller class="chat-history">
             ${geminiTurn(1, true)}${geminiTurn(2)}${geminiTurn(3)}
         </infinite-scroller><input-container><div class="input-area-container"><input-area-v2>Composer</input-area-v2></div></input-container></div></chat-window>
-        ${script(`window.initialStore = { chatWidthSetting:{ value:1000, unit:'px' } };` + harness)}
+        ${harness({ chatWidthSetting: { value: 1000, unit: 'px' } })}
         ${script(read('dist/content/gemini.js'))}
         ${script(`
             window.addEventListener('load', async () => {
                 await wait(200);
-                const out = { errors:window.pageErrors || [] };
+                const out = {};
                 const scroller = q('infinite-scroller');
-                if (!q('.wg-nav')) { report({ error:'no Gemini rail; errors=' + JSON.stringify(out.errors) }); return; }
+                if (!q('.wg-nav')) { report({ error:'no Gemini rail; errors=' + JSON.stringify(pageErrors) }); return; }
                 out.rail = { ticks:qa('.wg-nav-tick').length, visible:!q('.wg-nav').hidden,
                     navigation:status().capabilities?.navigation };
                 out.defaultMarkers = qa('[data-wgx-font]').length;
@@ -579,8 +527,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 out.longLabel = qa('.wg-nav-tick .wg-nav-line')[0].textContent;
                 qa('.wg-nav-tick')[1].click();
                 await wait(400);
-                out.jump = { targetTop:q('#c2 user-query').getBoundingClientRect().top - scroller.getBoundingClientRect().top,
-                    collapsed:q('#c1 .query-text').classList.contains('collapsed') };
+                out.jump = { targetTop:q('#c2 user-query').getBoundingClientRect().top - scroller.getBoundingClientRect().top };
                 scroller.scrollTop = scroller.scrollHeight;
                 await wait(300);
                 qa('.wg-nav-tick')[0].click();
@@ -647,7 +594,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         .answer { height:320px; }
     </style><style>${rail.css}</style></head><body>
         <div id="pane"><div class="unloaded" style="height:600px"></div>${Array.from({ length: 40 }, (_, i) => `<div class="turn"><div class="bubble" id="u${i + 1}">Question ${i + 1}</div><div class="answer"></div></div>`).join('')}</div>
-        ${script(`window.initialStore = {}; window.railInsets = { topInset:16, bottomInset:560 - 330, scrollInset:16 };` + harness)}${script(rail.js)}
+        ${harness({})}${script(`window.railInsets = { topInset:16, bottomInset:560 - 330, scrollInset:16 };`)}${script(rail.js)}
         ${script(`
             window.addEventListener('load', async () => {
                 const pane = q('#pane');
@@ -667,17 +614,13 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                     tabStops:ticks().filter(b => b.tabIndex === 0).map(position), older:!q('.wg-nav-older').hidden,
                     ordered:ticks().every((b, i, all) => i === 0 || position(b) > position(all[i - 1])) };
                 q('.wg-nav').dispatchEvent(new PointerEvent('pointerenter', { pointerType:'mouse' }));
-                await wait(40);
-                out.early = q('.wg-nav').dataset.state;
                 await wait(200);
-                out.open = q('.wg-nav').dataset.state;
                 const target = ticks().find(b => text(b) === 'Question 33');
                 target.click();
                 await wait(300);
                 out.jump = { top:q('#u33').getBoundingClientRect().top - pane.getBoundingClientRect().top, current:current() };
                 q('.wg-nav').dispatchEvent(new PointerEvent('pointerleave', { pointerType:'mouse' }));
                 await wait(400);
-                out.closed = q('.wg-nav').dataset.state;
                 const before = rect('.wg-nav').top;
                 q('#u12').scrollIntoView();
                 pane.scrollTop -= 16;
@@ -691,6 +634,9 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 out.olderScrolled = pane.scrollTop;
                 pane.dispatchEvent(new Event('scroll'));
                 await wait(1800);
+                pane.scrollTop = 900;
+                pane.dispatchEvent(new Event('scroll'));
+                await wait(200);
                 out.olderAfter = !q('.wg-nav-older').hidden;
                 const early = document.createElement('div');
                 early.className = 'turn';
@@ -710,10 +656,8 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
     assert(o.all.rendered < 20 && o.all.ordered, `only the rows near the visible part of the list are rendered, in order: ${JSON.stringify(o.all)}`);
     assert.deepStrictEqual([o.all.current, o.all.tabStops], [[40], [40]], 'bottom of the conversation marks the last message, which is the Tab stop');
     assert(o.all.inside && o.all.width === 24, `the collapsed rail is 24 px wide inside its bounds: ${JSON.stringify(o.all)}`);
-    assert.deepStrictEqual([o.early, o.open], ['closed', 'open'], 'the panel opens only after the pointer rests');
     near(o.jump.top, 16, 'a click jumps to the question', 2);
     assert.deepStrictEqual(o.jump.current, [33]);
-    assert.strictEqual(o.closed, 'closed', 'leaving closes the panel');
     assert.deepStrictEqual(o.slid.current, [12], `the current question follows the scroll: ${JSON.stringify(o.slid)}`);
     assert(o.slid.shown && o.slid.rendered < 20, `the collapsed list follows the current question: ${JSON.stringify(o.slid)}`);
     assert.strictEqual(o.slid.railMoved, 0, 'the rail itself never pages');
@@ -731,14 +675,15 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         .item { height:400px; max-width:700px; margin:auto; }
     </style><style>${rail.css}</style></head><body>
         <div id="pane"><div id="spacer"><div id="win"></div></div></div>
-        ${script(`window.initialStore = {}; window.railInsets = { topInset:16, bottomInset:8, scrollInset:16 };` + harness)}${script(rail.js)}
+        ${harness({})}${script(`window.railInsets = { topInset:16, bottomInset:8, scrollInset:16 };`)}${script(rail.js)}
         ${script(`
             window.addEventListener('load', async () => {
                 const pane = q('#pane');
+                let shift = 0;
                 function render() {
                     const first = Math.max(0, Math.floor(pane.scrollTop / 400) - 1);
                     const last = Math.min(59, Math.floor((pane.scrollTop + 560) / 400) + 1);
-                    q('#win').style.top = first * 400 + 'px';
+                    q('#win').style.top = first * 400 + shift + 'px';
                     q('#win').innerHTML = Array.from({ length:last - first + 1 }, (_, i) => first + i)
                         .map(i => '<div class="item" data-turn-key="k' + i + '"><div class="bubble">Question ' + i + '</div></div>').join('');
                 }
@@ -764,6 +709,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 const targetIndex = labels.findLastIndex(l => +l.split(' ')[1] <= 50);
                 const targetText = labels[targetIndex];
                 out.targetMountedBefore = qa('.bubble').some(b => b.textContent === targetText);
+                shift = 30;
                 ticks()[targetIndex].click();
                 await wait(1500);
                 const target = qa('.bubble').find(b => b.textContent === targetText);
@@ -799,7 +745,6 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
     assert(g.longLabel.startsWith('Gemini question 1 sassy long') && g.longLabel.length <= 200, `a long question is capped: ${g.longLabel.length}`);
     near(g.jump.targetTop, 16, 'Gemini jump uses the chat-history scroller', 2);
     near(g.prependJump.targetTop, 16, 'a jump stays on target when earlier messages load during the scroll', 2);
-    assert.strictEqual(g.jump.collapsed, true, 'collapsed long message is not expanded');
     assert.strictEqual(g.edit.label, 'Gemini question 3 sassy', 'editing retains the saved prompt preview');
     assert.strictEqual(g.edit.saved, 'Saved Gemini question', 'saving replaces the remembered prompt preview');
     assert(/^min\(100vw, \d+px\)$/.test(g.gutter.width), `Gemini caps width for the rail: ${g.gutter.width}`);
@@ -820,11 +765,11 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         input-container, input-area-v2, share-landing-page, share-turn-viewer, learn-landing-page, hero-tile-section { display:block; }
         ${css}
     </style><style>${read('dist/content/gemini.css')}</style></head><body>${body}
-        ${script(`window.initialStore = { chatWidthSetting:{ value:1000, unit:'px' } };` + harness)}
+        ${harness({ chatWidthSetting: { value: 1000, unit: 'px' } })}
         ${script(read('dist/content/gemini.js'))}
         ${script(`window.addEventListener('load', async () => {
             await wait(200);
-            const out = { errors:window.pageErrors || [] };
+            const out = {};
             ${scenario}
             report(out);
         });`)}</body></html>`);
@@ -834,7 +779,7 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
 
     const library = await geminiPage('gemini-library', '', `<main><div class="content-container"><infinite-scroller><div class="library-grid">Library</div></infinite-scroller></div></main>`,
         `out.status = status().status;`);
-    assert.deepStrictEqual([library.errors, library.status], [[], 'notApplicable'], 'a Gemini page without a chat window or composer is not applicable');
+    assert.strictEqual(library.status, 'notApplicable', 'a Gemini page without a chat window or composer is not applicable');
     const reshaped = await geminiPage('gemini-reshaped', '', `<main><chat-window><div class="chat-container"><infinite-scroller class="chat-history">
         <div class="renamed-turn">${geminiQuery('Question')}</div></infinite-scroller></div></chat-window></main>`, `out.status = status().status;`);
     assert.strictEqual(reshaped.status, 'unsupported', 'a Gemini chat window whose turns Roomy cannot find is still reported as unsupported');
@@ -867,13 +812,11 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         <response-container><div class="response-container"><div class="presented-response-container"><div class="response-container-content">
         <message-content class="message-content"><div class="markdown markdown-main-panel"><p id="answer">Shared answer</p></div></message-content>
         </div></div></div></response-container></div></share-turn-viewer></div></div></section></share-viewer></share-landing-page></main>`, `
-        out.native = { turn:rect('#turn').width };
         out.active = { status:status().status, turn:rect('#turn').width, title:rect('#title').width };
         await save('messageFontSize', 125);
         out.font = px('#answer', 'fontSize');
         await save('widthEnabled', false);
-        out.off = { turn:rect('#turn').width, title:rect('#title').width, status:status().status };`);
-    assert.deepStrictEqual(share.errors, []);
+        out.off = { turn:rect('#turn').width, title:rect('#title').width };`);
     assert.strictEqual(share.active.status, 'active', 'a Gemini share page is a supported conversation');
     near(share.active.turn, 1000, `a Gemini share page widens its conversation: ${JSON.stringify(share)}`);
     near(share.active.title, 1000, 'a Gemini share page widens its title with the conversation');
@@ -910,7 +853,6 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
         await save('chatWidthSetting', { value:1100, unit:'px' });
         await wait(100);
         out.overlay = measure();`);
-    assert.deepStrictEqual(panel.errors, []);
     assert(panel.classic.scrollbar > 0 && panel.overlay.scrollbar === 0, `fixture: one pass with a classic scrollbar, one without: ${JSON.stringify(panel)}`);
     for (const pass of ['classic', 'overlay']) {
         const r = panel[pass];

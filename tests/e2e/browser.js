@@ -20,6 +20,79 @@ const CHROME = process.env.WG_CHROME || {
 
 class CommandTimeout extends Error {}
 
+const repo = path.resolve(__dirname, '../..');
+const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
+const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
+const near = (actual, expected, label, tolerance = 0.6) => assert(Math.abs(actual - expected) <= tolerance,
+    `${label}: ${actual}, expected ${expected}`);
+
+const pageSetup = store => script(`
+    window.store = ${JSON.stringify(store)};
+    window.chrome = {
+        runtime: { id: 'roomy-test', onMessage: { addListener(listener) { window.deliver = listener; } } },
+        i18n: { getMessage: () => '' },
+        storage: {
+            sync: { get(keys, callback) { callback(JSON.parse(JSON.stringify(window.store))); } },
+            onChanged: { addListener(listener) { window.deliverStorage = listener; } }
+        }
+    };
+    const wait = (ms = 60) => new Promise(resolve => setTimeout(resolve, ms));
+    const q = selector => document.querySelector(selector);
+    const qa = selector => [...document.querySelectorAll(selector)];
+    const status = () => { let layout; window.deliver({ action: 'getLayoutStatus' }, {}, value => { layout = value; }); return layout; };
+    async function save(key, value) {
+        window.store[key] = value;
+        window.deliverStorage({ [key]: { newValue: value } }, 'sync');
+        await wait();
+    }
+    const pageErrors = [];
+    function report(value) {
+        const pre = document.createElement('pre');
+        pre.id = 'results';
+        pre.textContent = JSON.stringify({ ...value, errors: pageErrors });
+        document.body.append(pre);
+    }
+    addEventListener('error', event => pageErrors.push(event.message + ' @' + event.filename + ':' + event.lineno));
+    addEventListener('unhandledrejection', event => report({ error: String(event.reason?.stack || event.reason) }));
+`);
+
+async function measurePage(load, file, html, width, height) {
+    const name = path.basename(file, '.html');
+    fs.writeFileSync(file, html);
+    const text = await load(file, { width, height, budget: 10000, report: 'results' });
+    assert(text, `${name}: no browser report`);
+    const { errors, ...report } = JSON.parse(text);
+    fs.writeFileSync(file.replace(/html$/, `${width}.json`), JSON.stringify({ errors, ...report }, null, 4));
+    assert(!report.error, `${name}: ${report.error}`);
+    assert.deepStrictEqual(errors, [], `${name}: no page errors`);
+    return report;
+}
+
+function checkReading(r, label = text => text) {
+    const n = r.native;
+    assert.strictEqual(r.defaultMarkers, 0, label('default reading settings do not sample text metrics'));
+    for (const key of ['p', 'h', 'code', 'td', 'user', 'li']) near(r.font[key], n[key] * 1.25, label(`font ${key}`));
+    near(r.font.inline, r.font.p * 0.875, label('inline code keeps its em ratio'));
+    near(r.font.katex, r.font.p * 1.21, label('math scales only through its text context'));
+    near(r.font.preLine, n.preLine * 1.25, label('code line height scales with font only'));
+    near(r.font.pLine, n.pLine * 1.25, label('prose line height keeps its native ratio'));
+    near(r.dense.pLine, Math.min(n.pLine, Math.max(n.p * 1.15, n.pLine * 0.82)), label('dense prose line'));
+    near(r.dense.pBottom, n.pBottom * 0.125, label('dense paragraph spacing'));
+    near(r.dense.preLine, n.preLine, label('density leaves code lines'));
+    near(r.dense.tdLine, n.tdLine, label('density leaves table rows'));
+    near(r.custom.pLine, 1.3 * n.p, label('manual line height'));
+    near(r.custom.p2Top, 0, label('manual zero paragraph spacing'));
+    near(r.custom.pBottom, 0, label('manual spacing replaces native bottom margins of prose'));
+    near(r.custom.preLine, n.preLine, label('manual line height does not leak into code'));
+    near(r.custom.tdLine, n.tdLine, label('manual line height does not leak into tables'));
+    assert(r.fullWidthOff.bubble < r.fullWidthOff.column - 100, label('full width is gated by effective width'));
+    near(r.fullWidthOff.p, n.p * 1.25, label('reading stays active with width off'));
+    assert(r.geometry.scrollLeft > 0, label('wide table scrolls inside its viewport'));
+    assert(r.geometry.codeScroll, label('code keeps native horizontal scroll'));
+    assert(r.geometry.pageOverflow <= 0, label('no page horizontal overflow with reading'));
+    near(r.late, n.p * 1.25, label('streamed paragraph receives settings'));
+}
+
 function testFolder(name) {
     const folder = fs.mkdtempSync(path.join(os.tmpdir(), `wg-${name}-`));
     process.once('exit', code => {
@@ -181,7 +254,6 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
             await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }, sessionId);
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
-            let scheme = 'light';
             async function evaluate(expression, userGesture = false) {
                 const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture }, sessionId);
                 if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
@@ -220,7 +292,8 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             async function key(name, code, modifiers = 0) {
                 const native = process.platform === 'darwin' ? {} : { nativeVirtualKeyCode: code };
                 for (const type of ['keyDown', 'keyUp']) {
-                    await send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, ...native, modifiers }, sessionId);
+                    await send('Input.dispatchKeyEvent', { type, key: name, code: name, windowsVirtualKeyCode: code, ...native, modifiers,
+                        ...(type === 'keyDown' && name === 'Enter' && { text: '\r' }) }, sessionId);
                 }
             }
             async function selectAll() {
@@ -244,7 +317,6 @@ async function withChrome({ extension, args = [], screenshots }, check) {
                 await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: at(fraction), y: box.y, button: 'left', clickCount: 1 }, sessionId);
             }
             async function theme(value) {
-                scheme = value;
                 await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value },
                     { name: 'prefers-reduced-motion', value: 'reduce' }] }, sessionId);
             }
@@ -260,7 +332,7 @@ async function withChrome({ extension, args = [], screenshots }, check) {
             async function close() {
                 await send('Target.closeTarget', { targetId }).catch(() => {});
             }
-            return { sessionId, evaluate, ready, click, key, selectAll, type, drag, theme, capture, resize, close, get scheme() { return scheme; } };
+            return { sessionId, evaluate, ready, click, key, selectAll, type, drag, theme, capture, resize, close };
         }
         await check({ id, send, open, nextEvent: browser.nextEvent });
     } finally {
@@ -311,4 +383,4 @@ function contrastRatio(foreground, background) {
     return (Math.max(light, dark) + 0.05) / (Math.min(light, dark) + 0.05);
 }
 
-module.exports = { CHROME, withChrome, withPages, onlyOption, runSections, testFolder, chromeProfile, contrastRatio };
+module.exports = { repo, read, script, near, pageSetup, measurePage, checkReading, testFolder, withChrome, withPages, onlyOption, runSections, contrastRatio };

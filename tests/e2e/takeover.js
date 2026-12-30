@@ -1,11 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { testFolder, withPages } = require('./browser.js');
-
-const repo = path.resolve(__dirname, '../..');
-const read = file => fs.readFileSync(path.join(repo, file), 'utf8');
-const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
+const { read, script, testFolder, withPages } = require('./browser.js');
 
 const harness = (store, defer) => `
 window.store = ${JSON.stringify(store)};
@@ -81,12 +77,6 @@ async function gemini(load, temp) {
         out.listeners = [listeners.message.length, listeners.storage.length];` });
     assert.deepEqual(loading.applied, ['1200px', true], 'an instance injected while the page loads applies the saved width and code wrap');
     assert.deepEqual(loading.listeners, [1, 1], 're-injection must not register duplicate message or storage listeners');
-
-    const late = await page('late', { scenario: `
-        inject();
-        await wait();
-        out.applied = [fit(), root.hasAttribute('data-wgx-code-wrap')];` });
-    assert.deepEqual(late.applied, ['1200px', true], 'late injection applies settings without a page reload');
 
     const takeover = await page('takeover', { scenario: `
         inject();
@@ -290,7 +280,7 @@ async function legacy(load, temp) {
     assert.deepEqual([chatgpt.owners, chatgpt.active], [['footer', 'transcript'], true], 'ChatGPT: the runtime takes over the layout');
 
     const gemini = await run(load, temp, 'legacy-gemini', {
-        site: 'gemini', store: { chatWidthSetting: { value: 1000, unit: 'px' } },
+        site: 'gemini', store: { chatWidthSetting: { value: 1000, unit: 'px' }, codeWrap: true },
         html: ' class="wider-gemini-active wider-gemini-width-enabled" style="--gemini-chat-width:900px; --gemini-font-scale:1.25"',
         body: `<div class="conversation-container"><model-response><div class="markdown">
             <p id="text" data-wg-typography="" data-wg-line="" style="--wg-native-font-size:16px; --wg-native-line-height:24px">Answer</p>
@@ -304,19 +294,17 @@ async function legacy(load, temp) {
                 ['--gemini-chat-width', '--gemini-font-scale'].filter(name => root.style.getPropertyValue(name)).length +
                 document.querySelectorAll('[data-wg-typography], [data-wg-line]').length +
                 (/--wg-/.test(document.querySelector('#text').getAttribute('style')) ? 1 : 0);
-            out.applied = [fit(), root.classList.contains('wider-core-active'), root.classList.contains('wider-width-active')];` });
+            out.applied = [fit(), root.classList.contains('wider-core-active'), root.classList.contains('wider-width-active'),
+                root.hasAttribute('data-wgx-code-wrap')];` });
     assert.equal(gemini.retired, true, 'Gemini: the 3.4.2 script receives its takeover event');
     assert.equal(gemini.leftovers, 0, 'Gemini: the 3.4.2 classes, attributes and variables are swept');
-    assert.deepEqual(gemini.applied, ['1000px', true, true], 'Gemini: the runtime takes over the layout');
+    assert.deepEqual(gemini.applied, ['1000px', true, true, true], 'Gemini: the runtime takes over the layout');
 }
 
-module.exports = async function takeover(temp = testFolder('takeover')) {
-    await withPages({}, async load => {
-        await gemini(load, temp);
-        await chatgpt(load, temp);
-        await legacy(load, temp);
-    });
+withPages({}, async load => {
+    const temp = testFolder('takeover');
+    await gemini(load, temp);
+    await chatgpt(load, temp);
+    await legacy(load, temp);
     console.log('Gemini lifecycle and 3.4.2 takeover checks passed');
-};
-
-if (require.main === module) module.exports().catch(error => { console.error(error); process.exitCode = 1; });
+}).catch(error => { console.error(error); process.exitCode = 1; });

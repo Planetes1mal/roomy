@@ -1,12 +1,9 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { testFolder, withPages } = require('./browser.js');
-
-const repo = path.resolve(__dirname, '../..');
+const { repo, script, testFolder, withPages } = require('./browser.js');
 const { bundleScript } = require('../../scripts/build.ts');
 const slash = file => path.join(repo, file).split(path.sep).join('/');
-const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
 
 const entry = `
 import { boot } from ${JSON.stringify(slash('src/content/runtime/boot.ts'))};
@@ -136,28 +133,25 @@ async function run(load, temp, name, timing, enabled, storedFirst) {
     return out;
 }
 
-module.exports = async function lifecycle(temp = testFolder('lifecycle')) {
-    await withPages({}, async load => {
-        for (const storedFirst of [true, false]) {
-            const name = storedFirst ? 'stored-first' : 'mounted-first';
-            const out = await run(load, temp, name, 'beforePaint', true, storedFirst);
-            if (!storedFirst) assert.equal(out.outstanding, false, 'do not apply defaults while the preference is outstanding');
-            assert.deepEqual(out.mounted, [true, true, 'variable'], `${name}: use the saved setting without a frame or DOMContentLoaded`);
-            assert.equal(out.wrappers, 0, `${name}: streaming text wrappers do not trigger discovery`);
-            assert.equal(out.streamed, 0, `${name}: streamed markers in an existing message leave discovery to the next frame`);
-            assert.equal(out.coalesced, 0, `${name}: unchanged marked surfaces coalesce writes`);
-            assert.deepEqual(out.departed, [false, false, false], `${name}: retire the departing surface while View Transition pauses frames`);
-            assert.deepEqual(out.native, ['chat', false], `${name}: a native-width surface stays unmarked`);
-            assert.equal(out.eligible, 'variable', `${name}: a partially mounted surface becomes eligible in the observer callback`);
-            assert.equal(out.afterReady, 1, `${name}: DOMContentLoaded does not register a second observer`);
-            assert.deepEqual(out.retired, [true, 0], `${name}: the takeover event retires the observer and pending frames`);
-        }
-        const paused = await run(load, temp, 'paused', 'beforePaint', false, true);
-        assert.deepEqual(paused.mounted, [false, true, null], 'saved site pause wins on first mount');
-        const ordinary = await run(load, temp, 'ordinary', 'frame', true, true);
-        assert.deepEqual([ordinary.deferred, ordinary.framed], [false, true], 'the default observer still waits for a frame');
-    });
+withPages({}, async load => {
+    const temp = testFolder('lifecycle');
+    for (const storedFirst of [true, false]) {
+        const name = storedFirst ? 'stored-first' : 'mounted-first';
+        const out = await run(load, temp, name, 'beforePaint', true, storedFirst);
+        if (!storedFirst) assert.equal(out.outstanding, false, 'do not apply defaults while the preference is outstanding');
+        assert.deepEqual(out.mounted, [true, true, 'variable'], `${name}: use the saved setting without a frame or DOMContentLoaded`);
+        assert.equal(out.wrappers, 0, `${name}: streaming text wrappers do not trigger discovery`);
+        assert.equal(out.streamed, 0, `${name}: streamed markers in an existing message leave discovery to the next frame`);
+        assert.equal(out.coalesced, 0, `${name}: unchanged marked surfaces coalesce writes`);
+        assert.deepEqual(out.departed, [false, false, false], `${name}: retire the departing surface while View Transition pauses frames`);
+        assert.deepEqual(out.native, ['chat', false], `${name}: a native-width surface stays unmarked`);
+        assert.equal(out.eligible, 'variable', `${name}: a partially mounted surface becomes eligible in the observer callback`);
+        assert.equal(out.afterReady, 1, `${name}: DOMContentLoaded does not register a second observer`);
+        assert.deepEqual(out.retired, [true, 0], `${name}: the takeover event retires the observer and pending frames`);
+    }
+    const paused = await run(load, temp, 'paused', 'beforePaint', false, true);
+    assert.deepEqual(paused.mounted, [false, true, null], 'saved site pause wins on first mount');
+    const ordinary = await run(load, temp, 'ordinary', 'frame', true, true);
+    assert.deepEqual([ordinary.deferred, ordinary.framed], [false, true], 'the default observer still waits for a frame');
     console.log('Runtime lifecycle checks passed');
-};
-
-if (require.main === module) module.exports().catch(error => { console.error(error); process.exitCode = 1; });
+}).catch(error => { console.error(error); process.exitCode = 1; });

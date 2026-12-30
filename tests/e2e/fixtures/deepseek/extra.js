@@ -4,7 +4,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { withChrome } = require('../../browser.js');
 
-module.exports.runMotion = async function (chrome, temp, page) {
+module.exports.runMotion = async function (temp, page) {
     const file = path.join(temp, 'deepseek-home.html');
     fs.writeFileSync(file, page);
     await withChrome({}, async ({ open }) => {

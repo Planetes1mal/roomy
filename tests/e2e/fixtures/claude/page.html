@@ -5,6 +5,7 @@
 <style>
     html { --transcript-width: calc(768 / 16 * 1rem); --frame-row-h: 45px; }
     *, ::before, ::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body { margin: 0; font: 14px/21px sans-serif; background: #1c1c1a; color: #eee; }
     main.dframe-content { position: absolute; inset: 0; overflow: hidden; }
     .dframe-content-inner { display: flex; height: 100%; padding-left: 296px; }
@@ -32,8 +33,7 @@
     .standard-markdown > * { margin: 0; min-width: 0; }
     .standard-markdown > * + * { margin-top: 7.5px; }
     .standard-markdown > blockquote { margin-top: 11.25px; padding-left: 12px; border-left: 2px solid #555; }
-    .standard-markdown > h4, .standard-markdown > h5 { font-size: 15px; line-height: 24px; font-weight: 580; }
-    .standard-markdown > h5 { margin-top: 18.75px; }
+    .standard-markdown > h4 { font-size: 15px; line-height: 24px; font-weight: 580; }
     .standard-markdown ol { padding-left: 24px; }
     .standard-markdown li { margin: 0; }
     .standard-markdown code { font-family: monospace; font-size: .9em; line-height: 1; }

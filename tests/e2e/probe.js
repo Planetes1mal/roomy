@@ -3,11 +3,10 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { parseArgs } = require('node:util');
-const { withPages } = require('./browser.js');
+const { script, withPages } = require('./browser.js');
 const registry = require('../../src/shared/sites.ts');
 
 const USAGE = 'Usage: node tests/e2e/probe.js <site> "<JavaScript with a return>" [--page <file.html>] [--dist <folder>]... [--size 1600x1000]';
-const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
 
 function installChrome() {
     window.store = {};

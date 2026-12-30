@@ -2,20 +2,10 @@ require('./browser.js').withPages({}, async function (load) {
     'use strict';
 
     const assert = require('assert');
-    const fs = require('fs');
     const path = require('path');
-    const { testFolder } = require('./browser.js');
-    const repo = path.resolve(__dirname, '../..');
+    const { measurePage, pageSetup, read, script, testFolder } = require('./browser.js');
     const temp = testFolder('message-width');
-    const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
-    const script = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
-    const loadGemini = settings => script(`
-            window.settings = ${JSON.stringify(settings)};
-            window.chrome = {
-                runtime:{id:'width-regression',onMessage:{addListener(fn){window.deliver=fn;}}},
-                storage:{sync:{get(keys,cb){cb(window.settings);}},onChanged:{addListener(fn){window.deliverStorage=fn;}}}
-            };
-        `) + script(read('dist/content/gemini.js'));
+    const loadGemini = settings => pageSetup(settings) + script(read('dist/content/gemini.js'));
     const cases = ['baseline', 'response-content', 'anonymous', 'message-content', 'markdown',
         'tag-only', 'limited-parent', 'padded-body'];
     const fixture = name => {
@@ -173,11 +163,11 @@ require('./browser.js').withPages({}, async function (load) {
                 };
                 for (const setting of [{value:700,unit:'px'}, {value:1600,unit:'px'},
                     {value:50,unit:'percent'}, {value:100,unit:'percent'}]) {
-                    window.settings.chatWidthSetting = setting;
+                    window.store.chatWidthSetting = setting;
                     send({action:'updateWidthSetting',setting});
                     for (const enabled of [false,true]) {
-                        window.settings.userFullWidth = enabled;
-                        window.settings.codeWrap = enabled;
+                        window.store.userFullWidth = enabled;
+                        window.store.codeWrap = enabled;
                         send({action:'previewSettings',values:{userFullWidth:enabled}});
                         send({action:'previewSettings',values:{codeWrap:enabled}});
                         take(setting, enabled, enabled);
@@ -190,27 +180,25 @@ require('./browser.js').withPages({}, async function (load) {
                 lateSection.querySelector('.response-content').style.maxWidth = '760px';
                 document.body.appendChild(lateSection);
                 await new Promise(resolve => setTimeout(resolve, 0));
-                take(window.settings.chatWidthSetting, true, true);
+                take(window.store.chatWidthSetting, true, true);
                 const pageProtected = [...document.querySelectorAll('body > .protected, body > .protected .protected')].map(width);
                 const pageOverlayContent = [...document.querySelectorAll('body > .protected .overlay-body')].map(width);
                 const captions = [];
+                const host = document.querySelector('[data-captions]');
+                const measure = (value, via) => captions.push({value,via,width:width(host),
+                    image:host.querySelector('img').getBoundingClientRect().left,
+                    caption:host.querySelector('.caption').getBoundingClientRect().left});
                 for (const value of [1000, 1400]) {
                     const setting = {value,unit:'px'};
-                    const host = document.querySelector('[data-captions]');
-                    const measure = via => captions.push({value,via,width:width(host),
-                        image:host.querySelector('img').getBoundingClientRect().left,
-                        caption:host.querySelector('.caption').getBoundingClientRect().left});
                     send({action:'previewSettings',values:{chatWidthSetting:setting}});
-                    measure('preview');
+                    measure(value, 'preview');
                     send({action:'updateWidthSetting',setting});
-                    measure('message');
+                    measure(value, 'message');
                     window.deliverStorage({chatWidthSetting:{newValue:setting}},'sync');
-                    measure('duplicate-storage');
+                    measure(value, 'duplicate-storage');
                 }
                 window.deliverStorage({chatWidthSetting:{newValue:{value:1200,unit:'px'}}},'sync');
-                const host = document.querySelector('[data-captions]');
-                captions.push({value:1200,via:'storage-only',image:host.querySelector('img').getBoundingClientRect().left,
-                    caption:host.querySelector('.caption').getBoundingClientRect().left});
+                measure(1200, 'storage-only');
                 const baseline = document.querySelector('[data-case="baseline"]');
                 const conversation = baseline.querySelector('.conversation-container');
                 const drop = baseline.querySelector('.upload-card');
@@ -315,19 +303,10 @@ require('./browser.js').withPages({}, async function (load) {
                 }
                 send({action:'previewSettings',values:{widthEnabled:false}});
                 measureImage('paused');
-                const output=document.createElement('pre');
-                output.id='results';
-                output.textContent=JSON.stringify({rows,pageProtected,pageOverlayContent,captions,layout,reading,panel:panelReport,paused,resumed,drag,siteOwned,generated});
-                document.body.appendChild(output);
+                report({rows,pageProtected,pageOverlayContent,captions,layout,reading,panel:panelReport,paused,resumed,drag,siteOwned,generated});
             });
         `)}</body></html>`;
-    const file = path.join(temp, 'fixture.html');
-    const measure = async (width = 2000, height = 1200) => {
-        const text = await load(file, { width, height, budget: 1000, report: 'results' });
-        assert(text, `No browser report at ${width}x${height}`);
-        return JSON.parse(text);
-    };
-    fs.writeFileSync(file, `<!doctype html><style>
+    const {insets, rtlInsets, ...startupSizes} = await measurePage(load, path.join(temp, 'startup.html'), `<!doctype html><style>
         input-container, input-area-v2, share-viewer, share-turn-viewer { display:block; }
         input-container { position:relative; }
         .input-area-container { position:absolute; inset-inline:28px; }
@@ -361,8 +340,6 @@ require('./browser.js').withPages({}, async function (load) {
                 };
                 const input = '<input-area-v2>Composer</input-area-v2>';
                 const wrapped = '<div class="input-area-container">' + input + '</div>';
-                const output = document.createElement('pre');
-                output.id = 'results';
                 const result = {
                     font: parseFloat(getComputedStyle(document.querySelector('p')).fontSize),
                     composer: await measure('input-container', input),
@@ -383,20 +360,17 @@ require('./browser.js').withPages({}, async function (load) {
                     '</user-query-content></div></user-query></div>').join(''));
                 result.rtlInsets = [...document.querySelectorAll('.conversation-container')].map(row =>
                     row.getBoundingClientRect().right - row.querySelector('span').getBoundingClientRect().right);
-                output.textContent = JSON.stringify(result);
-                document.body.append(output);
+                report(result);
             });
-        `)}`);
-    const {insets, rtlInsets, ...startupSizes} = await measure();
+        `)}`, 2000, 1200);
     assert.deepStrictEqual(insets, [28, 28], 'the 100% new-chat composer stays inside both Gemini insets');
     assert.deepStrictEqual(startupSizes, {font:28, composer:1200, wrapped:1200, shared:1200},
         'Gemini scales the initial reply and widens late composers and shared turns without opening the popup');
     assert.deepStrictEqual(rtlInsets, [0, 0],
         'a full-width right-to-left question starts at the right edge on a right-to-left page and on a left-to-right page');
 
-    fs.writeFileSync(file, html);
-    const report = await measure();
-    fs.writeFileSync(path.join(temp, 'results.json'), JSON.stringify(report, null, 4));
+    const measure = (width, height) => measurePage(load, path.join(temp, 'fixture.html'), html, width, height);
+    const report = await measure(2000, 1200);
     const failures = [];
     const check = (row, key, expected) => {
         if (Math.abs(row[key] - expected) > 1) {
@@ -437,10 +411,8 @@ require('./browser.js').withPages({}, async function (load) {
     assert.deepStrictEqual(reading.compact, [25, 36.4, 9, 4.5], 'font, line height and margins follow native metrics');
     assert.deepStrictEqual(reading.spacing8, [25, 37.5, 8, 0]);
     assert.deepStrictEqual(reading.spacing0, [25, 37.5, 0, 0], 'manual paragraph spacing accepts zero');
-    const via = name => report.captions.filter(caption => caption.via === name).map(caption => caption.width);
-    assert.deepStrictEqual(via('preview'), via('message'), 'a preview message applies an unsaved width like a width message');
-    assert.notDeepStrictEqual(via('preview'), via('preview').slice().reverse(), 'each preview changes the width');
     for (const caption of report.captions) {
+        assert.strictEqual(caption.width, caption.value, `${caption.via} applies ${caption.value}px`);
         assert(Math.abs(caption.image - caption.caption) <= 1,
             `Image caption misaligned after ${caption.via} at ${caption.value}px`);
     }
@@ -458,7 +430,6 @@ require('./browser.js').withPages({}, async function (load) {
     const imageReports = [report];
     for (const size of [[1470, 956], [2560, 1440]]) {
         const measured = await measure(...size);
-        fs.writeFileSync(path.join(temp, `images-${size}.json`), JSON.stringify(measured.generated, null, 4));
         assert(Math.abs(measured.generated[0].viewport - size[0]) <= 40,
             `actual image test viewport ${measured.generated[0].viewport} for window ${size}`);
         imageReports.push(measured);

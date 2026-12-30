@@ -34,7 +34,7 @@ async function exercise() {
     return out;
 }
 
-module.exports = async function (chrome, temp, page, report, expected) {
+module.exports = async function (temp, page, report, expected) {
     const file = path.join(temp, 'grok-motion.html');
     fs.writeFileSync(file, page);
     const [width, height] = expected.viewport;

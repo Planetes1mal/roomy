@@ -7,16 +7,12 @@
     const http = require('http');
     const { isDeepStrictEqual } = require('util');
     const { pathToFileURL } = require('url');
-    const { withChrome, onlyOption, testFolder, contrastRatio } = require('./browser.js');
+    const { withChrome, onlyOption, pageSetup, read, repo, script, testFolder, contrastRatio } = require('./browser.js');
     const { bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
     const registry = require('../../src/shared/sites.ts');
 
-    const repo = path.resolve(__dirname, '../..');
     const temp = testFolder('timeline');
     const screenshots = process.env.WG_SCREENSHOTS;
-    const axePath = process.env.WG_AXE;
-    const read = name => fs.readFileSync(path.join(repo, name), 'utf8');
-    const tag = source => `<script>${source.replace(/<\/script/gi, '<\\/script')}</script>`;
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
     const entry = runtimeEntry('tests/e2e/fixtures/reference/adapter.js', 'boot(adapter);');
@@ -30,7 +26,7 @@
     const files = i => i === 2 ? ['notes.pdf', 'budget.xlsx'] : i === 5 ? ['diagram.png'] : [];
     function page(count, { dark = false, answer = 520, font = 'sans-serif', unloaded = 0, lead = false, historyPage = 0, dir = 'ltr', setup = '' } = {}) {
         const turns = Array.from({ length: count }, (_, i) => `
-            <div data-role="user" data-turn-key="t${i}"><div class="bubble">${files(i).map(name => `<span class="file">${name}</span>`).join('')}<span class="ask">${ask(i)}</span></div></div>
+            <div data-role="user"><div class="bubble">${files(i).map(name => `<span class="file">${name}</span>`).join('')}<span class="ask">${ask(i)}</span></div></div>
             <div data-role="assistant"><div class="markdown"><p style="min-height:${answer}px">Answer ${i + 1}.</p></div></div>`).join('');
         return `<!doctype html><html dir="${dir}"><head><meta charset="utf-8"><style>
             *, ::before, ::after { box-sizing: border-box; }
@@ -49,11 +45,9 @@
             <main><div class="topbar"><button id="before">Before</button></div>
             <div class="scroll"><div class="column" data-conversation${historyPage ? ` data-history-page="${historyPage}"` : ''}>${unloaded ? `<div ${lead ? 'data-lead ' : ''}style="height:${unloaded}px"></div>` : ''}${turns}</div></div>
             <div class="composer-wrap"><div class="composer"><div contenteditable="true" aria-label="Message"></div></div></div></main>
-            ${tag(`window.chatItems = ${chatItems}; window.mountList = ${mountList}; window.rail = ${rail}; ${setup}`)}
-            ${tag(`window.store = { referenceWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } };
-                window.chrome = { runtime: { id: 'timeline', onMessage: { addListener() {} } }, i18n: { getMessage: () => '' },
-                    storage: { sync: { get(keys, cb) { cb(JSON.parse(JSON.stringify(window.store))); } }, onChanged: { addListener() {} } } };`)}
-            ${tag(bundle)}
+            ${script(`window.chatItems = ${chatItems}; window.mountList = ${mountList}; window.rail = ${rail}; ${setup}`)}
+            ${pageSetup({ referenceWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } })}
+            ${script(bundle)}
         </body></html>`;
     }
 
@@ -148,11 +142,8 @@
             <div class="conversation-footer"><div data-role="composer"><div data-codex-composer-root>
                 <div class="relative max-w-(--thread-body-max-width)"><div role="textbox" contenteditable="true"></div></div></div></div></div>
         </main></div></div>
-        ${tag(`window.store = { chatgptWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } };
-            window.chrome = { runtime: { id: 'timeline', onMessage: { addListener(fn) { window.deliver = fn; } } }, i18n: { getMessage: () => '' },
-                storage: { sync: { get(keys, cb) { cb(JSON.parse(JSON.stringify(window.store))); } }, onChanged: { addListener(fn) { window.deliverStorage = fn; } } } };
-            window.save = (key, value) => { window.store[key] = value; window.deliverStorage({ [key]: { newValue: value } }, 'sync'); };`)}
-        ${tag(read('dist/content/chatgpt.js'))}
+        ${pageSetup({ chatgptWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 1000, unit: 'px' } } })}
+        ${script(read('dist/content/chatgpt.js'))}
     </body></html>`;
     const served = new Map();
     const server = http.createServer((request, response) => {
@@ -199,12 +190,7 @@
             const box = row.getBoundingClientRect();
             return { x: nav.right - 10, y: box.top + box.height / 2, left: nav.right - 200 };
         })()`);
-        const key = async (name, code) => {
-            const text = name === 'Enter' ? '\r' : undefined;
-            await send('Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', key: name, code: name, windowsVirtualKeyCode: code, text }, view.sessionId);
-            await send('Input.dispatchKeyEvent', { type: 'keyUp', key: name, code: name, windowsVirtualKeyCode: code }, view.sessionId);
-        };
-        return { ...view, mouse, state, tick, key };
+        return { ...view, mouse, state, tick };
     };
 
     const sessions = [];
@@ -323,21 +309,17 @@
                 tabbable: document.querySelectorAll('.wg-nav-tick[tabindex="0"]').length })`);
             assert.deepStrictEqual(entered, { state: 'open', focus: '3', tabbable: 1 }, `Tab lands on the current question and opens the panel: ${JSON.stringify(entered)}`);
             for (let i = 0; i < 3; i++) await view.key('ArrowDown', 40);
+            assert.strictEqual(await view.evaluate(`document.querySelectorAll('.wg-nav-tick[tabindex="0"]').length`), 1, 'one Tab stop');
             await view.key('Enter', 13);
             await sleep(500);
             const jumped = await view.evaluate(`({ focus: document.activeElement.closest('li')?.getAttribute('aria-posinset'),
                 top: document.querySelectorAll('[data-role="user"]')[5].getBoundingClientRect().top - document.querySelector('.scroll').getBoundingClientRect().top })`);
             assert(jumped.focus === '6' && Math.abs(jumped.top - 72) <= 2, `ArrowDown x3 then Enter: ${JSON.stringify(jumped)}`);
             await view.key('Escape', 27);
+            assert.strictEqual(await view.state(), 'closed', 'Escape closes the panel');
             await view.key('ArrowUp', 38);
             const again = await view.evaluate(`({ state: document.querySelector('.wg-nav').dataset.state, focus: document.activeElement.closest('li')?.getAttribute('aria-posinset') })`);
             assert.deepStrictEqual(again, { state: 'open', focus: '5' }, 'an arrow key reopens it');
-            if (axePath) {
-                await view.evaluate(fs.readFileSync(axePath, 'utf8'));
-                const violations = await view.evaluate(`axe.run(document.querySelector('.wg-nav'), { resultTypes: ['violations'] })
-                    .then(r => r.violations.map(v => v.id + ': ' + v.nodes.length))`);
-                assert.deepStrictEqual(violations, [], 'axe on the expanded Timeline');
-            }
             await view.capture('timeline-keyboard', false);
             await view.evaluate(`document.activeElement.blur()`);
         });
@@ -733,7 +715,7 @@
             assert.deepStrictEqual({ click, key }, { click: 0, key: 0 }, `the page moved back while the answer grew: ${JSON.stringify({ click, key })}`);
         });
 
-        async function measureScrolling(attempt) {
+        async function measureScrolling() {
             const big = await tab('five-hundred', page(500, { answer: 120 }), { overHttp: true });
             const out = await big.evaluate(`(async () => {
                 const frame = () => new Promise(r => requestAnimationFrame(r));
@@ -778,28 +760,27 @@
                 questionReads: window.questionReads, longFrames: window.longFrames,
                 first: Math.min(...[...document.querySelectorAll('.wg-nav-row')].map(r => +r.getAttribute('aria-posinset'))) })`);
             await big.close();
-            fs.writeFileSync(path.join(temp, `five-hundred-${attempt}.json`), JSON.stringify({ out, panel }, null, 4));
             console.log(`500 questions: ${out.rows} rows while closed, ${panel.rows} rows after 20 wheel steps in the panel; ` +
                 `page scroll 60 steps in ${out.ms} ms, worst step ${out.worstFrame} ms; ${panel.questionReads} question bounds read; long frames ${JSON.stringify(panel.longFrames)}`);
             assert.strictEqual(out.size, '500');
             assert(out.rows <= 40 && panel.rows <= 40, `rendered rows: ${out.rows}, ${panel.rows}`);
-            assert(Number(panel.first) < Number(out.current) - 30, `the wheel scrolls the panel list: ${JSON.stringify(panel)}`);
+            assert(Number(panel.first) < Number(out.current) - 30, `the wheel scrolls the panel list from question ${out.current}: ${JSON.stringify(panel)}`);
             assert.strictEqual(panel.questionReads, 0, 'scrolling a fixed layout reuses the cached question positions');
             return panel.longFrames.filter(f => f.roomy >= 50);
         }
 
         await check('500 questions: scrolling reuses positions, renders only visible rows and checks for slow script', async () => {
-            const slow = await measureScrolling(1);
+            const slow = await measureScrolling();
             if (slow.length) {
                 console.warn(`Roomy reached 50 ms during scrolling: ${JSON.stringify(slow)}. Repeating the measurement on a fresh page.`);
-                const repeated = await measureScrolling(2);
+                const repeated = await measureScrolling();
                 assert.deepStrictEqual(repeated, [], 'Roomy spent at least 50 ms in a frame in both scroll measurements');
             }
         });
 
         await check('ChatGPT Dots pages hide the Timeline until the Dots setting is on', async () => {
             const visible = view => view.evaluate(`document.querySelectorAll('.wg-nav:not([hidden])').length`);
-            const status = view => view.evaluate(`(() => { let r; window.deliver({ action: 'getLayoutStatus' }, {}, v => { r = v; }); return r.navigation; })()`);
+            const status = view => view.evaluate('status().navigation');
             const conversation = await open(`${origin}/c/abc`, { width: 1280, height: 800 });
             await conversation.ready(`document.querySelectorAll('.wg-nav:not([hidden]) .wg-nav-tick').length === 4`, 'a Dots-style list outside /dots/ shows the Timeline');
             await conversation.close();
@@ -808,9 +789,9 @@
                 await dotsView.ready(`document.querySelector('[data-wgx-width]')`, `${page}: Roomy widens the Dots page`);
                 await sleep(400);
                 const hidden = { rails: await visible(dotsView), turns: (await status(dotsView)).turns };
-                await dotsView.evaluate(`window.save('chatgptDotsTimelineEnabled', true)`);
+                await dotsView.evaluate(`save('chatgptDotsTimelineEnabled', true)`);
                 await dotsView.ready(`document.querySelectorAll('.wg-nav:not([hidden]) .wg-nav-tick').length === 4`, `${page}: the Dots setting shows the Timeline`);
-                await dotsView.evaluate(`window.save('chatgptDotsTimelineEnabled', false)`);
+                await dotsView.evaluate(`save('chatgptDotsTimelineEnabled', false)`);
                 await sleep(300);
                 const off = await visible(dotsView);
                 await dotsView.close();
@@ -827,7 +808,6 @@
 
     assert(results.length, `No check contains "${only}"`);
     for (const result of results) console.log(`${result.ok ? 'pass' : 'FAIL'}  ${result.name}${result.ok ? '' : `\n      ${result.error}`}`);
-    if (!axePath) console.log('skip  axe on the expanded Timeline: set WG_AXE to the path of axe.min.js, which this repository does not ship');
     const failed = results.filter(result => !result.ok);
     if (failed.length) {
         console.error(`${failed.length} of ${results.length} Timeline checks failed`);

@@ -57,7 +57,6 @@ module.exports.pageScenario = `
                     out.sidebar.push({ value, unit, open:action === 'open', ...geometry() });
                 }
             }
-            width(1000);
             document.documentElement.style.overflowY = 'hidden';
             width(90, 'percent');
             out.noScrollbar = geometry();
