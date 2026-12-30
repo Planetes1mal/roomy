@@ -49,7 +49,8 @@ export function Popup({ lang, initial, state: shared, dispatch: sharedDispatch, 
 
     return (
         <div className="popup" data-asking={state.asking ? true : undefined}>
-            <Header state={state} id={id} t={t} view={view} showSwitch={view !== 'needsAccess' && view !== 'unsupportedPage'} dispatch={dispatch} />
+            <Header state={state} id={id} t={t} view={view} showSwitch={view !== 'needsAccess' && view !== 'unsupportedPage'}
+                dispatch={action => { setFocusWidth(false); dispatch(action); }} />
             <div className="popup__body" ref={body}>
                 <Fold group={group}>
                     {group === 'needsAccess' && <Grant {...props} only={id} title={fill(t.accessTitle, { site: siteInfo(id).name })} />}

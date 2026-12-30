@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { cmapCodePoints, copyright, funnelCovers, parseRange, rangeOf } from '../../scripts/fonts.ts';
-import { SITE_COPY, STORE_COPY } from '../src/pages/copy.ts';
+import { HEADLINES, SITE_COPY, STORE_COPY } from '../src/pages/copy.ts';
 import { HELP } from '../src/pages/help-copy.ts';
 import { FONT_LICENCES } from '../src/lib/licences.ts';
 import { COPY, STATE_NAMES } from '../src/pages/flows.ts';
@@ -23,7 +23,7 @@ function headings(lang: Target['lang']): string[] {
         site.privacyPolicy, site.changelog, site.licenses,
         help.title, ...help.sections.map(section => section.title),
         COPY[lang].title, ...Object.values(STATE_NAMES).map(name => name[lang]),
-        STORE_COPY[lang].title
+        STORE_COPY[lang].title, ...HEADLINES[lang]
     ];
 }
 

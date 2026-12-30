@@ -293,12 +293,13 @@
 
     function open(id, animated = false) {
         const token = ++run;
-        busy = false;
+        busy = true;
         const targets = [column, followups];
         const from = targets.map(element => getComputedStyle(element).opacity);
         fades.forEach(fade => fade.cancel());
         fades = [];
         const swap = () => {
+            busy = false;
             followups.removeAttribute('data-busy');
             current = threadById(id).id;
             const thread = threadById(current);

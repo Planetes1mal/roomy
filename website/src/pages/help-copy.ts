@@ -37,7 +37,7 @@ const en: HelpCopy = {
         { id: 'timeline', title: 'Timeline', figure: 'timeline', body: [
             'On Gemini, ChatGPT, Claude, Grok and Gemini Notebook, the Timeline sits at the right edge of the page as a column of short marks, one for each question you asked. Point at it and it opens into a list with the first line of every question, and the one you are reading is highlighted. Click a question to jump there.',
             'With the keyboard, press Tab to reach the Timeline, use the arrow keys to choose a question, Enter to jump and Esc to close the list.',
-            'DeepSeek has its own way to move through a chat, so Roomy adds no Timeline there. To turn the Timeline off on a site, open the settings page and switch off **Timeline** for that site.'
+            'DeepSeek has its own way to move through a chat, so Roomy adds no Timeline there. To turn the Timeline off on a site, open the settings page and switch off **Timeline** for that site. On ChatGPT Dots pages, the Timeline stays hidden until you switch on **Show on Dots pages** for ChatGPT there.'
         ] },
         { id: 'settings', title: 'The settings page', figure: 'settings', body: [
             'Click **Settings** at the bottom of the popup. The settings page lists the seven sites, then **General** and **Diagnostics**. Each site has its own:',
@@ -105,7 +105,7 @@ const zh: HelpCopy = {
         { id: 'timeline', title: '时间线', figure: 'timeline', body: [
             '在 Gemini、ChatGPT、Claude、Grok 和 Gemini Notebook 上，页面右边有一列短横线，你问过的每个问题对应一条。鼠标移上去，它会展开成一个列表，每行是问题的第一行，正在看的问题会高亮。点一下就跳过去。',
             '用键盘时，按 Tab 进入时间线，用方向键选问题，按 Enter 跳转，按 Esc 收起列表。',
-            'DeepSeek 自带在对话里跳转的方式，所以 Roomy 不在那里加时间线。想在某个网站上关掉时间线，打开设置页，关掉这个网站的 **时间线**。'
+            'DeepSeek 自带在对话里跳转的方式，所以 Roomy 不在那里加时间线。想在某个网站上关掉时间线，打开设置页，关掉这个网站的 **时间线**。ChatGPT 的 Dots 页面默认不显示时间线，要显示就在设置页的 ChatGPT 里打开 **在 Dots 页面显示**。'
         ] },
         { id: 'settings', title: '设置页', figure: 'settings', body: [
             '点弹窗底部的 **设置** 就会打开设置页。左边列出 7 个网站，下面是 **通用** 和 **诊断**。每个网站各有：',
@@ -173,7 +173,7 @@ const zhTW: HelpCopy = {
         { id: 'timeline', title: '時間軸', figure: 'timeline', body: [
             '在 Gemini、ChatGPT、Claude、Grok 和 Gemini Notebook 上，頁面右側有一列短橫線，你問過的每個問題對應一條。把滑鼠移上去，它會展開成一份清單，每行是問題的第一行，正在閱讀的問題會醒目標示。點一下就會跳到那裡。',
             '使用鍵盤時，按 Tab 進入時間軸，用方向鍵選擇問題，按 Enter 跳轉，按 Esc 收起清單。',
-            'DeepSeek 本身就有在對話中移動的方式，所以 Roomy 不會在那裡加上時間軸。如果想在某個網站關閉時間軸，請開啟設定頁面，關閉該網站的 **時間軸**。'
+            'DeepSeek 本身就有在對話中移動的方式，所以 Roomy 不會在那裡加上時間軸。如果想在某個網站關閉時間軸，請開啟設定頁面，關閉該網站的 **時間軸**。ChatGPT 的 Dots 頁面預設不顯示時間軸，如果想顯示，請在設定頁面的 ChatGPT 中開啟 **在 Dots 頁面顯示**。'
         ] },
         { id: 'settings', title: '設定頁面', figure: 'settings', body: [
             '點選彈出視窗底部的 **設定** 就會開啟設定頁面。頁面左側列出七個網站，下方是 **一般** 和 **診斷**。每個網站各有：',

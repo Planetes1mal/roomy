@@ -8,7 +8,7 @@ import { Notices, Popup } from '@/popup/Popup';
 import { STRINGS } from '@/popup/strings';
 import { ReportCard } from '@/settings/Settings';
 import type { SiteLang } from '@/lib/route';
-import { glideTo } from '@/motion';
+import { glideTo, onInterrupt } from '@/motion';
 import { ISSUE_URL, SITE_COPY } from './copy';
 import { HELP, type FigureId, type HelpCopy, type Part } from './help-copy';
 
@@ -133,8 +133,14 @@ export function Help({ lang, onLang, section }: { lang: SiteLang; onLang: (lang:
         }
         if (first) {
             glideTo(target, true);
-            document.fonts.ready.then(() => glideTo(target, true));
-            return;
+            let left = false;
+            const leave = () => { left = true; };
+            const release = onInterrupt(leave);
+            document.fonts.ready.then(() => {
+                release();
+                if (!left) glideTo(target, true);
+            });
+            return leave;
         }
         const glide = glideTo(target);
         return () => glide?.stop();
