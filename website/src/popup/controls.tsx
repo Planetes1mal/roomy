@@ -123,7 +123,7 @@ export function TextSize({ state, id, t, dispatch }: ControlProps) {
     return (
         <div className="control" data-control="textSize" role="group" aria-labelledby={label}>
             <div className="control__head">
-                <h3 id={label}>{t.textSize}</h3>
+                <h2 id={label}>{t.textSize}</h2>
                 <span className="stepper">
                     <button type="button" className="iconbtn" aria-label={t.smaller} onClick={() => step(-FONT_SIZE_RANGE.step)} disabled={s.fontSize <= FONT_SIZE_RANGE.min}><Icon name="minus" size={14} /></button>
                     <output className="stepper__value num" aria-live="polite">{s.fontSize}%</output>
@@ -146,7 +146,7 @@ export function Spacing({ state, id, t, dispatch }: ControlProps) {
     const steps: (SpacingStep | 'custom')[] = ['original', 'compact', 'tighter', 'custom'];
     return (
         <div className="control" data-control="spacing" role="group" aria-labelledby={label}>
-            <h3 id={label}>{t.spacing}</h3>
+            <h2 id={label}>{t.spacing}</h2>
             <ToggleGroup type="single" className="segment" value={current ?? ''} aria-labelledby={label}
                 onValueChange={next => { if (next) dispatch({ type: 'spacing', id, step: next as SpacingStep | 'custom' }); }}>
                 {steps.map(step => <ToggleGroupItem key={step} value={step} className="segment__item">{t.spacingSteps[step]}</ToggleGroupItem>)}

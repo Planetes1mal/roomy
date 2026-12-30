@@ -78,7 +78,7 @@ function ReadingDemo({ lang, c }: { lang: SiteLang; c: SiteCopy }) {
             <div className="reading-demo__controls">
                 <div className="demo-control">
                     <span className="demo-control__label">{c.textSize}</span>
-                    <ToggleGroup type="single" className="chips chips--quad" value={String(fontSize)} aria-label={c.textSize}
+                    <ToggleGroup type="single" className="chips chips--even" value={String(fontSize)} aria-label={c.textSize}
                         onValueChange={next => { if (next) setFontSize(Number(next)); }}>
                         {FONT_STEPS.map(size => <ToggleGroupItem key={size} value={String(size)} className="chip num">{size}%</ToggleGroupItem>)}
                     </ToggleGroup>

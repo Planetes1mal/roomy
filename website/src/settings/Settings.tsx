@@ -33,8 +33,8 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
     const editor = useWidthEditor();
     const answer = (allow: boolean) => { dispatch({ type: 'answer', allow }); setGranted(allow); };
     const current: string = isSite(section) || section === 'general' || section === 'diagnostics' ? section : 'chatgpt';
-    const status = (id: SiteId) => !state.sites[id].granted ? 'access' : state.sites[id].paused ? 'off' : 'on';
-    const statusText = { on: t.statusOn, off: t.statusOff, access: t.statusNeedsAccess };
+    const status = (id: SiteId) => !state.sites[id].granted ? 'needsAccess' : state.sites[id].paused ? 'off' : 'on';
+    const statusText = { on: t.statusOn, off: t.statusOff, needsAccess: t.statusNeedsAccess };
     const bannerText = useId();
     return (
         <div className="settings" lang={lang}>
@@ -51,7 +51,7 @@ export function Settings({ lang, state, dispatch, section, anchor, onSection, on
                     {state.denied && <p className="fielderror" role="status">{t.denied}</p>}
                     <button type="button" className="btn" onClick={() => dispatch({ type: 'ask' })}>{t.grantAll}</button>
                 </div>
-            ) : granted && <p className="settings__banner settings__banner--done" role="status">{t.allOn}</p>}
+            ) : granted && <p className="settings__banner" role="status">{t.allOn}</p>}
             <div className="settings__main">
                 <nav className="settings__nav" aria-label={t.sections}>
                     <h2 className="settings__group">{t.sitesNav}</h2>
