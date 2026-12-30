@@ -44,7 +44,7 @@
         assert.deepStrictEqual(Object.keys(JSON.parse(report).sites), registry.SITES.map(site => site.id));
         assert(!report.includes('https://') && !report.includes('presetsByUnit'), 'Report excludes URLs and shortcut names');
         await settings.click('[data-action="copyReport"]');
-        await settings.ready(`document.querySelector('.inline-status').textContent`, 'Copy report');
+        await settings.ready(`document.querySelector('.inline-status').textContent === chrome.i18n.getMessage('copied')`, 'Copy report');
         const issue = await settings.evaluate(`document.querySelector('.report__actions a').href`);
         assert.strictEqual(issue, 'https://github.com/Planetes1mal/roomy/issues/new/choose');
         console.log('PASS: packaged popup, settings page, report generation, copy and GitHub issue link');

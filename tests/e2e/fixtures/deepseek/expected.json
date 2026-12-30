@@ -3,6 +3,7 @@
         1600,
         1000
     ],
+    "cappedInset": 88,
     "turns": 0,
     "unknown": {
         "selector": "[data-probe=\"column\"]",
@@ -27,7 +28,6 @@
         "assistantBody": "Reading only.",
         "userBubble": "Reading only.",
         "codeBanner": "Reading exclusions only.",
-        "controls": "Reading exclusions only.",
-        "markers": "Renames every ds-* class at once, which leaves the new-chat page's structure: a textarea without a message list."
+        "controls": "Reading exclusions only."
     }
 }

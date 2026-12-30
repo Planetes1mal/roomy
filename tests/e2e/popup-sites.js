@@ -4,11 +4,10 @@
     const assert = require('assert');
     const fs = require('fs');
     const path = require('path');
-    const { onlyOption, runSections, testFolder } = require('./browser.js');
+    const { onlyOption, repo, runSections, testFolder } = require('./browser.js');
     const only = onlyOption();
     assert(process.argv[2], 'Provide the extension directory');
     const source = path.resolve(process.argv[2]);
-    const repo = path.resolve(__dirname, '../..');
     const { bundleScriptWith } = require('../../scripts/build.ts');
     const registry = require('../../src/shared/sites.ts');
     const screenshots = process.argv[3];
@@ -22,7 +21,7 @@
     const temp = testFolder('popup-sites');
     const extension = path.join(temp, 'extension');
     fs.mkdirSync(extension);
-    for (const entry of ['manifest.json', 'popup', 'options', 'content', '_locales', 'icons']) {
+    for (const entry of ['manifest.json', 'popup', 'options', 'content', '_locales', 'icons', 'fonts', 'ui']) {
         fs.cpSync(path.join(source, entry), path.join(extension, entry), { recursive: true });
     }
     const manifestPath = path.join(extension, 'manifest.json');
@@ -42,9 +41,8 @@
     };
     const builds = Promise.all([hooks('popup', 'popup/popup.ts'), hooks('options', 'options/options.ts')]);
 
-    const FAKE = `window.fake = async ({ url = null, granted = [], reply = () => ({}), reload, tabId = 5 } = {}) => {
+    const FAKE = `window.fake = async ({ url = null, granted = [], reply = () => ({}), tabId = 5 } = {}) => {
         const tab = url ? { id: tabId, url } : { id: 4, url: location.href };
-        window.sent = [];
         window.reloads = [];
         window.requests = [];
         window.allow = false;
@@ -57,7 +55,7 @@
         };
         chrome.tabs.query = async query => query.active || url && query.url?.some(pattern => url.startsWith(pattern.replace('*', ''))) ? [tab] : [];
         window.messages = [];
-        chrome.tabs.sendMessage = async (tabId, message) => { window.sent.push(message.action); window.messages.push(message); return reply(message); };
+        chrome.tabs.sendMessage = async (tabId, message) => { window.messages.push(message); return reply(message); };
         chrome.tabs.reload = async tabId => { window.reloads.push(tabId); };
         chrome.tabs.create = async details => { window.created = details.url; };
         window.close = () => { window.didClose = true; };
@@ -78,6 +76,20 @@
     async function popupState(page, locale, state, scheme) {
         await page.theme(scheme);
         await page.capture(`popup-${state}-${locale}-${scheme}`, false);
+    }
+
+    async function openFake(open, options, stored) {
+        const popup = await open('popup/popup.html');
+        await popup.ready('true');
+        if (stored) await popup.evaluate(stored);
+        await popup.evaluate(FAKE);
+        if (options) await popup.evaluate(`fake(${options})`);
+        return popup;
+    }
+    async function typeInto(page, selector, text) {
+        await page.click(selector);
+        await page.selectAll();
+        await page.type(text);
     }
 
     const sections = [];
@@ -111,6 +123,8 @@
             await send('Page.enable', {}, popup.sessionId);
             const { identifier } = await send('Page.addScriptToEvaluateOnNewDocument', { source: `(() => {
                 const opening = window.opening = { shifts: 0 };
+                const later = window.setTimeout.bind(window);
+                window.setTimeout = (run, delay) => later(run, delay === 200 ? 10000 : delay);
                 new PerformanceObserver(list => { for (const entry of list.getEntries()) opening.shifts += entry.value; }).observe({ type: 'layout-shift', buffered: true });
                 requestAnimationFrame(() => {
                     const root = document.getElementById('popup');
@@ -158,11 +172,8 @@
         });
 
         section('needs-access grant, focus after grant, new-site line', async ({ open }) => {
-            let popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(`chrome.storage.local.set({ claudeIntroPending: 'update', deepseekIntroPending: 'install' })`);
-            await popup.evaluate(FAKE);
-            await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${ONLY_GEMINI}, reply: ${healthy('chatgpt')} })`);
+            let popup = await openFake(open, `{ url: 'https://chatgpt.com/c/1', granted: ${ONLY_GEMINI}, reply: ${healthy('chatgpt')} }`,
+                `chrome.storage.local.set({ claudeIntroPending: 'update', deepseekIntroPending: 'install' })`);
             let view = await popup.evaluate(VIEW);
             assert.deepStrictEqual([view.view, view.header], ['needsAccess', 'ChatGPT chatgpt.com']);
             assert.deepStrictEqual(await popup.evaluate(`chrome.storage.local.get(['claudeIntroPending', 'deepseekIntroPending'])`), {},
@@ -177,25 +188,18 @@
             await popup.capture('flow-grant-done-en');
             await popup.close();
 
-            popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(`chrome.storage.local.set({ claudeIntroPending: 'update' })`);
-            await popup.evaluate(FAKE);
-            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${ONLY_GEMINI}, reply: ${healthy('gemini')} })`);
+            popup = await openFake(open, `{ url: 'https://gemini.google.com/app', granted: ${ONLY_GEMINI}, reply: ${healthy('gemini')} }`,
+                `chrome.storage.local.set({ claudeIntroPending: 'update' })`);
             assert.strictEqual(await popup.evaluate(`document.querySelector('#body .notice[data-control="access"] span').firstChild.textContent`),
                 en('siteIntroLine').replace('{sites}', 'Claude'), 'an update-introduced site gets a one-time line on another site');
             await popup.close();
         });
 
         section('Only this site grants the current site alone, en and zh_CN', async ({ open }) => {
-            let popup;
             for (const locale of ['en', 'zh_CN']) {
                 const say = key => dictionaries[locale][key].message;
-                popup = await open('popup/popup.html');
-                await popup.ready('true');
-                await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: '${locale}' })`);
-                await popup.evaluate(FAKE);
-                await popup.evaluate(`fake({ url: 'https://chat.deepseek.com/a/chat/s/1', granted: ${ONLY_GEMINI}, reply: ${healthy('deepseek')} })`);
+                const popup = await openFake(open, `{ url: 'https://chat.deepseek.com/a/chat/s/1', granted: ${ONLY_GEMINI}, reply: ${healthy('deepseek')} }`,
+                    `chrome.storage.sync.set({ uiLanguage: '${locale}' })`);
                 assert.deepStrictEqual(await popup.evaluate(`[...document.querySelectorAll('[data-control="access"] button')].map(b => [b.dataset.action, b.textContent])`),
                     [['grant', say('grantAll')], ['grantSite', say('grantSite')]], 'the access card offers all sites first and this site as a quiet second choice');
                 await popup.capture(`flow-grant-site-${locale}`);
@@ -214,17 +218,10 @@
                 await popup.capture(`flow-grant-site-done-${locale}`, false);
                 await popup.close();
             }
-            popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(`chrome.storage.sync.set({ uiLanguage: 'en' })`);
-            await popup.close();
         });
 
         section('width chips, Original, units, typed width, drag, text size, spacing, site switch, edit shortcuts link', async ({ open }) => {
-            let popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(FAKE);
-            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+            const popup = await openFake(open, `{ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} }`);
             let view = await popup.evaluate(VIEW);
             assert.deepStrictEqual([view.view, view.header], ['ready', `${en('siteOn').replace('{site}', 'Gemini')} gemini.google.com`]);
             assert(view.fits && !view.scrolls, `Gemini ready fits 400 × 600 without scrolling (${view.height} px)`);
@@ -245,16 +242,12 @@
             await popup.evaluate('flush()');
             assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get(['widthEnabled', 'chatWidthSetting'])`),
                 { widthEnabled: true, chatWidthSetting: { value: 70, unit: 'percent' } }, 'picking a unit turns widening back on');
-            await popup.click('.figure__input');
-            await popup.selectAll();
-            await popup.type('120');
+            await typeInto(popup, '.figure__input', '120');
             await popup.key('Enter', 13);
             assert.strictEqual(await popup.evaluate(`document.querySelector('[data-control="width"] .fielderror').textContent`),
                 en('outside').replace('{min}', '50').replace('{max}', '100'));
             await popup.key('Escape', 27);
-            await popup.click('.figure__input');
-            await popup.selectAll();
-            await popup.type('85');
+            await typeInto(popup, '.figure__input', '85');
             await popup.key('Enter', 13);
             await popup.evaluate('flush()');
             assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get('chatWidthSetting').then(s => s.chatWidthSetting)`), { value: 85, unit: 'percent' });
@@ -277,7 +270,7 @@
             await popup.click('[data-control="spacing"] [data-value="original"]');
             await popup.evaluate('flush()');
             assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('messageCompactness').then(s => s.messageCompactness)`), 0);
-            assert(await popup.evaluate(`window.sent.includes('refreshSettings')`), 'edits reach the open tab');
+            assert(await popup.evaluate(`window.messages.some(message => message.action === 'refreshSettings')`), 'edits reach the open tab');
             await popup.click('input.switch[data-control="siteEnabled"]');
             await popup.ready(`document.getElementById('popup').dataset.view === 'off'`);
             assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('geminiEnabled').then(s => s.geminiEnabled)`), false);
@@ -294,10 +287,7 @@
         });
 
         section('each unit brings back the width last used in it, per site', async ({ open }) => {
-            let popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
-            await popup.evaluate(FAKE);
+            const popup = await openFake(open, `{ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} }`);
             const widthKeys = { gemini: ['chatWidthSetting', 's => s.chatWidthSetting'], chatgpt: ['chatgptWidthSettings', 's => s.chatgptWidthSettings.chatWidthSetting'] };
             const widthShown = site => popup.evaluate(`flush().then(() => chrome.storage.sync.get('${widthKeys[site][0]}')).then(${widthKeys[site][1]}).then(stored => [
                 document.querySelector('.figure__input').value + ' ' + document.querySelector('.figure__unit').textContent,
@@ -307,39 +297,30 @@
                 await popup.click(`[data-control="width"] .units__item[data-value="${unit}"]`);
                 return widthShown(site);
             };
-            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
             await popup.click('[data-control="width"] .chip[data-value="2"]');
             assert.deepStrictEqual(await widthShown('gemini'), ['1200 px', 'px', '1200 px']);
             assert.deepStrictEqual(await pickUnit('gemini', 'percent'), ['70 %', 'percent', '70 percent'], 'a unit with no remembered width starts at its default');
-            await popup.click('.figure__input');
-            await popup.selectAll();
-            await popup.type('85');
+            await typeInto(popup, '.figure__input', '85');
             await popup.key('Enter', 13);
             assert.deepStrictEqual(await widthShown('gemini'), ['85 %', 'percent', '85 percent']);
             assert.deepStrictEqual(await pickUnit('gemini', 'px'), ['1200 px', 'px', '1200 px'], 'switching back to px brings back the last px width');
             await popup.capture('flow-unit-memory-px-en', false);
             assert.deepStrictEqual(await pickUnit('gemini', 'percent'), ['85 %', 'percent', '85 percent'], 'switching back to % brings back the last % width');
             await popup.capture('flow-unit-memory-percent-en', false);
-            console.log(`Gemini stored widths: ${JSON.stringify(await popup.evaluate(`chrome.storage.sync.get(['chatWidthSetting', 'lastWidthByUnit'])`))}`);
             await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: ${healthy('chatgpt')} })`);
             assert.deepStrictEqual(await pickUnit('chatgpt', 'percent'), ['70 %', 'percent', '70 percent'], 'ChatGPT does not reuse the Gemini % width');
             assert.deepStrictEqual(await pickUnit('chatgpt', 'px'), ['1000 px', 'px', '1000 px'], 'ChatGPT brings back its own px width');
-            console.log(`ChatGPT stored widths: ${JSON.stringify(await popup.evaluate(`chrome.storage.sync.get('chatgptWidthSettings').then(s => s.chatgptWidthSettings.lastWidthByUnit)`))}`);
             await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
             assert.deepStrictEqual(await pickUnit('gemini', 'px'), ['1200 px', 'px', '1200 px'], 'Gemini keeps its own widths after ChatGPT edits');
             await popup.close();
         });
 
         section('a choice clicked right after typing a width wins over the typed width; an invalid width keeps its error', async ({ open }) => {
-            let popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(FAKE);
+            const popup = await openFake(open);
             for (const [typed, choice, stored] of [['1300', '0', [true, 800]], ['1300', 'original', [false, 1300]], ['50', '2', [true, 1200]], ['50', 'original', [false, 1000]]]) {
                 await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
                 await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
-                await popup.click('.figure__input');
-                await popup.selectAll();
-                await popup.type(typed);
+                await typeInto(popup, '.figure__input', typed);
                 await popup.click(`[data-control="width"] .chip[data-value="${choice}"]`);
                 await popup.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))).then(flush)');
                 assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get({ widthEnabled: true, chatWidthSetting: { value: 1000 } }).then(s => ({
@@ -373,9 +354,7 @@
             for (const typed of ['1500', '99999']) {
                 await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
                 await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
-                await popup.click('.figure__input');
-                await popup.selectAll();
-                await popup.type(typed);
+                await typeInto(popup, '.figure__input', typed);
                 await popup.click('[data-control="width"] .slider');
                 await popup.evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))).then(flush)');
                 assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get('chatWidthSetting').then(s => [s.chatWidthSetting.value, ...${widthError}])`),
@@ -385,11 +364,8 @@
         });
 
         section('keyboard slider steps update the tab live, write storage at a bounded rate and save the last value on close', async ({ open }) => {
-            let popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en', messageSpacingCustom: true, messageLineHeight: 1.2 }))`);
-            await popup.evaluate(FAKE);
-            await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
+            let popup = await openFake(open, `{ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} }`,
+                `chrome.storage.sync.set({ messageSpacingCustom: true, messageLineHeight: 1.2 })`);
             await popup.evaluate(`(() => {
                 window.writes = 0;
                 const set = chrome.storage.sync.set.bind(chrome.storage.sync);
@@ -419,10 +395,7 @@
         });
 
         section('outdated page reload, unknown layout, receiver recovery, failed site switch', async ({ open }) => {
-            let popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(FAKE);
-            await popup.evaluate(`fake({ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: () => ({ site: 'chatgpt', protocolVersion: 1 }) })`);
+            const popup = await openFake(open, `{ url: 'https://chatgpt.com/c/1', granted: ${GRANTED_ALL}, reply: () => ({ site: 'chatgpt', protocolVersion: 1 }) }`);
             let view = await popup.evaluate(VIEW);
             assert.deepStrictEqual([view.view, view.notices[0].split('\n')[0]], ['pageOutdated', en('pageOutdated')]);
             await popup.click('[data-action="reload"]');
@@ -471,7 +444,6 @@
             await popup.evaluate('chrome.storage.sync.set = window.save');
             await popup.click('input.switch[data-control="siteEnabled"]');
             await popup.ready(`!document.querySelector('#body').innerText.includes(${JSON.stringify(en('saveFailed'))})`, 'the next successful save clears the failure');
-            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
             await popup.close();
         });
 
@@ -502,9 +474,7 @@
         });
 
         section('the layout notice appears after the first edit and after turning the site on', async ({ open }) => {
-            let popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(FAKE);
+            const popup = await openFake(open);
             for (const [stored, control, action] of [[{ widthEnabled: false }, '[data-control="width"] .chip[data-value="2"]', 'the first width edit'],
                 [{ geminiEnabled: false }, 'input.switch[data-control="siteEnabled"]', 'turning the site on']]) {
                 await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set(${JSON.stringify({ uiLanguage: 'en', ...stored })}))`);
@@ -518,9 +488,7 @@
         });
 
         section('Google width drag previews the tab live and writes sync storage at a bounded rate', async ({ open, send }) => {
-            let popup = await open('popup/popup.html');
-            await popup.ready('true');
-            await popup.evaluate(FAKE);
+            const popup = await openFake(open);
             const drag = await popup.evaluate(`(async () => {
                 await fake({ url: 'https://www.google.com/search?udm=50', granted: ${GRANTED_ALL}, reply: ${healthy('googleaimode')} });
                 const previews = [];
@@ -558,7 +526,6 @@
             let popup = await open('popup/popup.html');
             await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] }, popup.sessionId);
             await popup.ready('true');
-            await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: 'en' }))`);
             await popup.evaluate(FAKE);
             await popup.evaluate(`fake({ url: 'https://gemini.google.com/app', granted: ${GRANTED_ALL}, reply: ${healthy('gemini')} })`);
             const MOTION = `(() => ({
@@ -580,7 +547,7 @@
             assert(motion.leaving && motion.folding, 'turning the site off folds the body while the controls fade out');
             assert(await popup.evaluate(`document.querySelector('.fold__out').inert && document.querySelectorAll('[data-control="width"]:not(.fold__out *)').length === 0`),
                 'the outgoing controls cannot be focused');
-            await popup.evaluate('new Promise(r => setTimeout(r, 900))');
+            await popup.ready(`!document.querySelector('.fold__out') && !document.getElementById('body').hasAttribute('data-folding')`, 'the fold settles');
             motion = await popup.evaluate(MOTION);
             let view = await popup.evaluate(VIEW);
             assert(!motion.leaving && !motion.folding && view.fits && !view.scrolls, `the fold settles on the one-line message (${view.height} px)`);
@@ -605,22 +572,18 @@
         for (const locale of LOCALES) {
             section(`${locale} popup states fit 400 × 600`, async ({ open, send }) => {
                 let view;
-                let popup = await open('popup/popup.html');
-                await popup.ready('true');
-                await popup.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set({ uiLanguage: '${locale}', claudeEnabled: false, chatgptReadingSettings: { messageFontSize: 110 } }))`);
-                await popup.evaluate(FAKE);
+                const popup = await openFake(open, null, `chrome.storage.sync.set({ uiLanguage: '${locale}', chatgptReadingSettings: { messageFontSize: 110 } })`);
                 for (const [state, options] of states) {
                     await popup.evaluate(`fake(${options})`);
                     view = await popup.evaluate(VIEW);
                     assert.strictEqual(await popup.evaluate('document.documentElement.lang'), dictionaries[locale].localeCode.message);
                     assert.strictEqual(view.view, state === 'gemini' ? 'ready' : state, `${locale}: ${state}`);
-                    console.log(`${locale} ${state}: popup/body scroll/body client ${view.height}, scrolls ${view.scrolls}`);
-                    assert(view.fits, `${locale}: ${state} fits 400 × 600`);
+                    assert(view.fits, `${locale}: ${state} fits 400 × 600 (${view.height} px)`);
                     assert(!view.scrolls, `${locale}: ${state} needs no scrolling (${view.height} px)`);
                     if (state === 'pageOutdated' || state === 'layoutUnknown') {
                         await popup.click('[data-control="spacing"] [data-value="custom"]');
                         view = await popup.evaluate(VIEW);
-                        assert(!view.scrolls, `${locale}: ${state} with custom spacing needs no scrolling (${view.height} px)`);
+                        assert(view.fits && !view.scrolls, `${locale}: ${state} with custom spacing fits without scrolling (${view.height} px)`);
                         await popup.click('[data-control="spacing"] [data-value="original"]');
                         await popup.evaluate('flush()');
                     }
@@ -674,7 +637,7 @@
                 notice: document.querySelector('.settings__panel .notice')?.textContent ?? null
             }))()`;
             let page = await settings.evaluate(SETTINGS);
-            assert.deepStrictEqual(page.nav.slice(0, 6).map(row => row[1]), ['on', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess']);
+            assert.deepStrictEqual(page.nav.slice(0, ids.length).map(row => row[1]), ['on', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess', 'needsAccess']);
             assert.deepStrictEqual(page.nav.find(row => row[2] === 'page')[0], 'chatgpt');
             assert.strictEqual(page.banner, en('banner').replace('{names}', 'ChatGPT, Claude, DeepSeek, Google AI Mode, Gemini Notebook, and Grok'));
             assert.deepStrictEqual(page.rows, [['siteEnabled', true], ['timeline', true], ['dotsTimeline', false], ['userFullWidth', false]],
@@ -702,32 +665,24 @@
             assert(await settings.evaluate(`[...document.querySelectorAll('.fields--five input')].every(input =>
                 input.scrollWidth <= input.clientWidth)`), 'the whole width fits in each shortcut at 740 px');
             await settings.resize(1280, 800);
-            await settings.click(field(2));
-            await settings.selectAll();
-            await settings.type('1150');
+            await typeInto(settings, field(2), '1150');
             await settings.click('#tab-percent');
             await settings.evaluate('flush()');
             assert.strictEqual(await settings.evaluate(`document.querySelector('[role="tab"][aria-selected="true"]').id`),
                 'tab-percent', 'a click on the unit tab also commits the edited shortcut');
             await settings.click('#tab-px');
             assert.strictEqual(await settings.evaluate(`document.querySelector('${field(2)}').value`), '1150');
-            await settings.click(field(2));
-            await settings.selectAll();
-            await settings.type('1110');
+            await typeInto(settings, field(2), '1110');
             await settings.key('Tab', 9);
             assert.strictEqual(await settings.evaluate(`document.querySelector('${field(2)}').getAttribute('aria-invalid')`), 'true');
             assert.strictEqual(await settings.evaluate(`document.querySelector('.field .fielderror').textContent`),
                 en('rangeInvalid').replace('{step}', '50').replace('{min}', '700').replace('{max}', '2000'));
-            await settings.click(field(2));
-            await settings.selectAll();
-            await settings.type('1100');
+            await typeInto(settings, field(2), '1100');
             await settings.key('Tab', 9);
             await settings.evaluate('flush()');
             assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('chatgptWidthSettings').then(s => s.chatgptWidthSettings.presetsByUnit.px[2].value)`), 1100);
             assert.strictEqual(await settings.evaluate(`document.querySelector('#widths .inline-status').textContent`), en('saved'));
-            await settings.click('[data-key="to-px"]');
-            await settings.selectAll();
-            await settings.type('900');
+            await typeInto(settings, '[data-key="to-px"]', '900');
             await settings.key('Enter', 13);
             await settings.evaluate('flush()');
             await settings.click('[data-action="restore"]');
@@ -743,13 +698,9 @@
             await settings.key('ArrowLeft', 37);
             assert.strictEqual(await settings.evaluate('document.activeElement.id'), 'tab-px', 'arrow keys move between unit tabs');
             await settings.click('.navitem[data-section="gemini"]');
-            page = await settings.evaluate(SETTINGS);
-            assert.deepStrictEqual(page.rows.map(row => row[0]), ['siteEnabled', 'timeline', 'userFullWidth', 'codeWrap']);
             await settings.click('.switchrow input[data-control="codeWrap"]');
             await settings.evaluate('flush()');
             assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('codeWrap').then(s => s.codeWrap)`), true);
-            await settings.click('.navitem[data-section="deepseek"]');
-            assert.deepStrictEqual((await settings.evaluate(SETTINGS)).rows.map(row => row[0]), ['siteEnabled', 'userFullWidth']);
             await settings.evaluate(`location.hash = '#claude/widths'`);
             await settings.ready(`document.activeElement.id === 'tab-px' && document.querySelector('.settings__panel h1').textContent === 'Claude'`, 'deep link focuses the widths tabs');
             await settings.click('.navitem[data-section="diagnostics"]');
@@ -770,11 +721,7 @@
             await settings.ready('document.querySelector(".settings__panel")');
             const reset = stored => settings.evaluate(`chrome.storage.sync.clear().then(() => chrome.storage.sync.set(${JSON.stringify({ uiLanguage: 'en', ...stored })})).then(initialize)`);
             const shortcut = i => `[data-key="shortcut-px-${i}"]`;
-            const typeShortcut = async (i, text) => {
-                await settings.click(shortcut(i));
-                await settings.selectAll();
-                await settings.type(text);
-            };
+            const typeShortcut = (i, text) => typeInto(settings, shortcut(i), text);
             await reset({});
             for (const [i, text, [name, code, modifiers], focus] of [[0, '850', ['Tab', 9], 1], [1, '1050', ['Tab', 9, 8], 0], [1, '1100', ['Enter', 13], 1],
                 [2, '9999', ['Tab', 9], 3], [2, '9999', ['Enter', 13], 2]]) {

@@ -71,7 +71,9 @@
             console.log('PASS: Light, Dark and Same as system apply at once, are saved, and survive reopening without a flash');
 
             await settings.click('input[name="uiTheme"][value="dark"]');
-            await settings.ready(`document.documentElement.dataset.theme === 'dark'`);
+            await settings.ready(`chrome.storage.sync.get('uiTheme').then(s => s.uiTheme === 'dark')`);
+            await settings.close();
+            settings = await load('settings', 'light');
             await settings.evaluate(`localStorage.setItem('uiTheme', 'light')`);
             const popup = await load('popup', 'light');
             await popup.ready(`document.documentElement.dataset.theme === 'dark'`, 'the synced choice wins over a stale local copy');
