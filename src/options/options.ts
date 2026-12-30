@@ -124,7 +124,8 @@ function numberField(key: string, label: string, value: number, limits: Range, o
     const error = state.errors.get(key);
     let settled = false;
     const commit = (next: string | null) => {
-        if (settled) return;
+        if (settled || rendering) return;
+        typing = null;
         const typed = Number(input.value);
         const problem = widthError(input.value, limits);
         settled = problem !== null || state.errors.has(key) || typed !== value;
@@ -142,7 +143,10 @@ function numberField(key: string, label: string, value: number, limits: Range, o
         class: 'num', inputMode: 'numeric', autocomplete: 'off', value: String(value), 'data-key': key,
         'aria-invalid': error ? 'true' : null, 'aria-describedby': error ? errorId : null,
         onkeydown: (event: KeyboardEvent) => { if (event.key === 'Enter') commit(key); },
-        oninput: () => { input.value = input.value.replace(/[^\d]/g, ''); },
+        oninput: () => {
+            input.value = input.value.replace(/[^\d]/g, '');
+            typing = input;
+        },
         onblur: (event: FocusEvent) => commit((event.relatedTarget as HTMLElement | null)?.dataset.key ?? null)
     });
     return h('label', { class: 'field' }, h('span', {}, label), input, error && h('small', { id: errorId, class: 'fielderror', role: 'alert' }, error));
@@ -176,11 +180,11 @@ function widths(site: string, settings: SiteSettings): HTMLElement {
     const restore = () => {
         const defaults = getRangeForUnit(DEFAULTS, unit);
         const presets = getDefaultPresetsForUnit(unit);
-        const before: Snapshot = { min: range.min, max: range.max, presets: settings.presetsByUnit[unit], width: settings.chatWidthSetting };
+        const before: Snapshot = state.undo.get(undoKey) ?? { min: range.min, max: range.max, presets: settings.presetsByUnit[unit], width: settings.chatWidthSetting };
         state.undo.set(undoKey, before);
         state.errors.clear();
         saveWidth(site, { [fields[0]]: defaults.min, [fields[1]]: defaults.max, presetsByUnit: { ...settings.presetsByUnit, [unit]: presets } }, 'restored');
-        before.restored = store.settings[site]!.chatWidthSetting;
+        before.restored ??= store.settings[site]!.chatWidthSetting;
     };
     const undo = () => {
         const before = state.undo.get(undoKey);
@@ -196,15 +200,19 @@ function widths(site: string, settings: SiteSettings): HTMLElement {
         state.undo.delete(undoKey);
         saveWidth(site, edit, 'saved');
     };
+    const pick = (next: Unit) => {
+        state.unit = next;
+        state.widthStatus = '';
+        state.errors.clear();
+        render();
+    };
     const tab = (value: Unit, label: string) => h('button', {
         type: 'button', role: 'tab', class: 'tabs__tab', id: `tab-${value}`, 'aria-selected': String(value === unit), 'aria-controls': 'widths-panel',
         tabIndex: value === unit ? 0 : -1, 'data-key': `tab-${value}`, 'data-unit': value,
-        onclick: () => { state.unit = value; state.widthStatus = ''; state.errors.clear(); render(); },
+        onclick: () => pick(value),
         onkeydown: (event: KeyboardEvent) => {
             if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-            state.unit = value === 'px' ? 'percent' : 'px';
-            state.errors.clear();
-            render();
+            pick(value === 'px' ? 'percent' : 'px');
             root.querySelector<HTMLElement>(`#tab-${state.unit}`)?.focus();
         }
     }, label);
@@ -309,6 +317,7 @@ async function createReport(): Promise<string> {
         return [site.id, {
             enabled: settings.siteEnabled,
             navigationEnabled: settings.navigationEnabled,
+            dotsTimeline: settings.dotsTimeline,
             width: {
                 widthEnabled: settings.widthEnabled,
                 chatWidthSetting: settings.chatWidthSetting,
@@ -338,24 +347,24 @@ function diagnostics(): HTMLElement[] {
     const create = async () => {
         try {
             state.report = await createReport();
-            state.reportStatus = t('reportReady');
+            state.reportStatus = 'reportReady';
         } catch (error) {
             console.error('[Roomy] Could not create the settings report:', error);
-            state.reportStatus = t('reportError');
+            state.reportStatus = 'reportError';
         }
         render();
-        announce(state.reportStatus);
+        announce(t(state.reportStatus));
     };
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(state.report);
-            state.reportStatus = t('copied');
+            state.reportStatus = 'copied';
             render();
-            announce(state.reportStatus);
+            announce(t(state.reportStatus));
         } catch {
-            state.reportStatus = t('copyFallback');
+            state.reportStatus = 'copyFallback';
             render();
-            announce(state.reportStatus);
+            announce(t(state.reportStatus));
             const text = root.querySelector<HTMLTextAreaElement>('textarea');
             text?.focus();
             text?.select();
@@ -370,7 +379,7 @@ function diagnostics(): HTMLElement[] {
                 h('button', { type: 'button', class: 'btn', 'data-action': 'createReport', 'data-key': 'createReport', onclick: () => void create() }, t('createReport')),
                 state.report && h('button', { type: 'button', class: 'btn btn--quiet', 'data-action': 'copyReport', 'data-key': 'copyReport', onclick: () => void copy() }, t('copyReport')),
                 state.report && h('a', { class: 'textbtn', href: ISSUE_URL, target: '_blank', rel: 'noreferrer' }, t('newIssue'), ...external())),
-            h('p', { class: 'inline-status' }, state.reportStatus),
+            h('p', { class: 'inline-status' }, state.reportStatus && t(state.reportStatus)),
             area && h('label', { class: 'report' }, h('span', { class: 'visually-hidden' }, t('reportLabel')), area))
     ];
 }
@@ -378,6 +387,8 @@ function diagnostics(): HTMLElement[] {
 let fieldPress: number | null = null;
 let focusAfterEdit: (string | null)[] = [];
 let pendingRender = false;
+let typing: HTMLInputElement | null = null;
+let rendering = false;
 root.addEventListener('pointerdown', event => {
     if (event.isPrimary && document.activeElement?.matches('.field input')) fieldPress = event.pointerId;
 });
@@ -400,6 +411,8 @@ function render() {
     const switches = section === shownSection
         ? new Map([...root.querySelectorAll<HTMLInputElement>('input.switch[data-key]')].map(input => [input.dataset.key, running(input)]))
         : new Map();
+    const draft = section === shownSection && typing ? { value: typing.value, start: typing.selectionStart, end: typing.selectionEnd } : null;
+    typing = null;
     shownSection = section;
     const view = settingsView(state.section, store.settings, store.granted);
     const manifest = chrome.runtime.getManifest();
@@ -407,6 +420,7 @@ function render() {
     const panel = h('main', { class: 'settings__panel' },
         state.failed && h('p', { class: 'notice', 'data-kind': 'problem' }, h('span', {}, t('saveFailed'))),
         ...(view.page ? sitePanel(view.page) : view.section.kind === 'general' ? general() : diagnostics()));
+    rendering = true;
     root.replaceChildren(
         h('header', { class: 'settings__bar' },
             h('span', { class: 'settings__brand' }, h('img', { src: '../icons/icon48.png', width: 28, height: 28, alt: '' }), t('settingsTitle')),
@@ -415,12 +429,18 @@ function render() {
                 h('a', { href: helpUrl(), target: '_blank', rel: 'noreferrer' }, t('helpLink'), ...external()))),
         banner(view.missing) ?? '',
         h('div', { class: 'settings__main' }, nav(view), panel));
+    rendering = false;
     panel.scrollTop = scroll;
     for (const input of root.querySelectorAll<HTMLInputElement>('input.switch[data-key]')) resume(input, switches.get(input.dataset.key) ?? []);
     for (const key of wanted) {
         const target = key && root.querySelector<HTMLElement>(`[data-key="${key}"]`);
         if (!target) continue;
         target.focus();
+        if (draft && target instanceof HTMLInputElement) {
+            target.value = draft.value;
+            target.setSelectionRange(draft.start, draft.end);
+            typing = target;
+        }
         break;
     }
     if (state.scrollToWidths) {
@@ -435,6 +455,7 @@ function openHash() {
     state.section = parseSection(location.hash);
     state.unit = null;
     state.widthStatus = '';
+    state.failed = false;
     state.errors.clear();
     state.scrollToWidths = state.section.kind === 'site' && state.section.widths;
 }
@@ -472,5 +493,6 @@ chrome.permissions.onRemoved.addListener(onAccessChange);
 
 initialize().catch(error => {
     console.error('[Roomy] Settings could not be loaded:', error);
-    root.replaceChildren(h('p', { class: 'notice', 'data-kind': 'problem', role: 'alert' }, h('span', {}, t('saveFailed'))));
+    root.replaceChildren(h('p', { class: 'notice', 'data-kind': 'problem', role: 'alert' }, h('span', {}, t('reportError'))));
+    root.removeAttribute('aria-busy');
 });

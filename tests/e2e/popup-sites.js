@@ -167,6 +167,10 @@
             assert.deepStrictEqual(await popup.evaluate(`[...document.querySelectorAll('.sitelink__status')].map(s => s.dataset.status)`),
                 ['on', 'on', 'off', 'on', 'on', 'on', 'on'], 'after the grant every site reads on or off');
             await popup.capture('flow-unsupported-granted-en');
+            await popup.evaluate(`fake({ granted: ${ONLY_GEMINI} })`);
+            await popup.evaluate('window.allow = true');
+            await popup.click('[data-action="grant"]');
+            await popup.ready(`!document.querySelector('[data-control="access"], [data-status="needsAccess"]')`, 'a grant at the first try updates the list');
             await popup.close();
         });
 
@@ -269,6 +273,12 @@
             await popup.click('[data-control="spacing"] [data-value="original"]');
             await popup.evaluate('flush()');
             assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('messageCompactness').then(s => s.messageCompactness)`), 0);
+            await popup.click('[data-control="spacing"] [data-value="tighter"]');
+            await popup.click('[data-control="spacing"] [data-value="custom"]');
+            await popup.evaluate('flush()');
+            assert.deepStrictEqual(await popup.evaluate(`chrome.storage.sync.get(['messageLineHeight', 'messageParagraphSpacing']).then(s => [
+                [s.messageLineHeight.toFixed(2), s.messageParagraphSpacing + ' px'], [...document.querySelectorAll('.custom__value')].map(value => value.textContent)])`),
+                [['1.24', '2 px'], ['1.24', '2 px']], 'Custom chosen before the previous step is saved starts from that step');
             assert(await popup.evaluate(`window.messages.some(message => message.action === 'refreshSettings')`), 'edits reach the open tab');
             await popup.click('input.switch[data-control="siteEnabled"]');
             await popup.ready(`document.getElementById('popup').dataset.view === 'off'`);
@@ -437,6 +447,24 @@
             await popup.key('ArrowRight', 39);
             await popup.ready(`document.getElementById('popup').dataset.view === 'ready'`, 'saving checks again a page that finished loading');
 
+            assert.deepStrictEqual(await popup.evaluate(`(async () => {
+                const slider = document.querySelector('[data-control="width"] .slider');
+                const slide = value => { slider.value = value; slider.dispatchEvent(new Event('input')); };
+                const { set } = chrome.storage.sync;
+                chrome.storage.sync.set = async () => {
+                    await new Promise(resolve => setTimeout(resolve, 50));
+                    throw Error('Quota exceeded');
+                };
+                slide(1200);
+                const failing = flush();
+                chrome.storage.sync.set = set;
+                slide(1500);
+                document.querySelector('[data-control="textSize"] .chip[data-value="125"]').click();
+                await failing;
+                await flush();
+                const { chatWidthSetting, messageFontSize } = await chrome.storage.sync.get(['chatWidthSetting', 'messageFontSize']);
+                return [chatWidthSetting.value, messageFontSize, slider.value, document.querySelector('.stepper__value').textContent];
+            })()`), [1500, 125, '1500', '125%'], 'an edit made while an earlier save fails is kept and saved');
             await popup.evaluate(`window.save = chrome.storage.sync.set; chrome.storage.sync.set = async () => { throw Error('Quota exceeded'); }`);
             await popup.click('input.switch[data-control="siteEnabled"]');
             await popup.ready(`document.querySelector('#body').innerText.includes(${JSON.stringify(en('saveFailed'))})`, 'a site switch that could not be saved says so');
@@ -692,8 +720,10 @@
             await settings.evaluate('flush()');
             assert.deepStrictEqual(await settings.evaluate(`chrome.storage.sync.get('chatgptWidthSettings').then(s => [s.chatgptWidthSettings.widthMax, s.chatgptWidthSettings.presetsByUnit.px[0].name, s.chatgptWidthSettings.chatWidthSetting.value])`),
                 [900, 'Desk & Notes', 900], 'limits, clamped width and shortcut names survive restore and undo');
-            await settings.click('#tab-percent');
-            assert.strictEqual(await settings.evaluate(`document.querySelector('[data-key="to-percent"]').value`), '100');
+            await settings.evaluate(`document.getElementById('tab-px').focus()`);
+            await settings.key('ArrowRight', 39);
+            assert.deepStrictEqual(await settings.evaluate(`[document.querySelector('[data-key="to-percent"]').value, document.querySelector('#widths .inline-status').textContent]`),
+                ['100', ''], 'the other unit opens without the message of the last save');
             await settings.key('ArrowLeft', 37);
             assert.strictEqual(await settings.evaluate('document.activeElement.id'), 'tab-px', 'arrow keys move between unit tabs');
             await settings.click('.navitem[data-section="gemini"]');
@@ -710,6 +740,7 @@
             assert.deepStrictEqual(Object.keys(report.sites), ids);
             assert.deepStrictEqual(Object.keys(report.sites.gemini.reading), ['messageCompactness', 'messageLineHeight', 'messageParagraphSpacing', 'messageSpacingCustom', 'messageFontSize', 'userFullWidth', 'codeWrap']);
             assert.strictEqual(report.access.gemini, 'required');
+            assert.strictEqual(report.sites.chatgpt.dotsTimeline, false);
             const text = await settings.evaluate(`document.querySelector('textarea').value`);
             assert(!text.includes('https://') && !text.includes('presetsByUnit') && !text.includes('Desk'), 'the report excludes URLs and shortcut names');
             await settings.close();
@@ -744,7 +775,19 @@
                     `${text} typed after a right click is saved`);
             }
 
+            await reset({});
+            await typeShortcut(0, '9');
+            await settings.evaluate(`chrome.storage.sync.set({ chatWidthSetting: { value: 1200, unit: 'px' } })`);
+            await settings.ready(`document.querySelector('.panel__popup .tag').textContent === ${JSON.stringify(`${en('widthLabel')} 1200 px`)}`);
+            await settings.type('50');
+            await settings.key('Enter', 13);
+            await settings.evaluate('flush()');
+            assert.strictEqual(await settings.evaluate(`chrome.storage.sync.get('presetsByUnit').then(s => s.presetsByUnit?.px[0].value)`), 950,
+                'a setting that arrives from another device keeps the width being typed');
+
             await reset({ widthMax: 1500, chatWidthSetting: { value: 1000, unit: 'px' } });
+            await settings.click('[data-action="restore"]');
+            await settings.evaluate('flush()');
             await settings.click('[data-action="restore"]');
             await settings.evaluate('flush()');
             await settings.evaluate(`chrome.storage.sync.set({ chatWidthSetting: { value: 1200, unit: 'px' } })`);
@@ -803,6 +846,9 @@
             await settings.ready(`(() => { const notice = document.querySelector('.settings__panel .notice[data-kind="problem"]')?.getBoundingClientRect();
                 return notice && notice.top >= 0 && notice.bottom <= innerHeight; })()`, 'the failure is visible beside the width fields');
             await settings.capture('settings-save-failed', false);
+            await settings.evaluate(`location.hash = '#claude/widths'`);
+            await settings.ready(`document.querySelector('.settings__panel h1').textContent === 'Claude' && !document.querySelector('.settings__panel .notice[data-kind="problem"]')`,
+                'the failure stays with the section where it happened');
             await settings.close();
         });
 
@@ -821,7 +867,7 @@
                         await settings.click('[data-action="createReport"]');
                         await settings.ready(`document.querySelector('textarea')`);
                     }
-                    assert(await settings.evaluate('document.documentElement.scrollWidth <= innerWidth'), `${locale}: ${name} fits 1280 px`);
+                    assert(await settings.evaluate('document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight'), `${locale}: ${name} fits 1280 × 800`);
                     if (!screenshots) continue;
                     for (const scheme of ['light', 'dark']) {
                         await settings.theme(scheme);
