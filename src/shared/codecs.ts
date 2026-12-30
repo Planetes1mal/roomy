@@ -6,7 +6,6 @@ import {
 
 export type Patch = Record<string, unknown>;
 export type SiteSettings = WidthFields & ReadingSettings & {
-    site: string;
     siteEnabled: boolean;
     navigationEnabled: boolean | undefined;
     dotsTimeline?: boolean;
@@ -146,7 +145,6 @@ export function normalizeSiteSettings(stored: unknown, site: string): SiteSettin
     const source = asRecord(stored) ?? {};
     const keys = keysFor(site);
     const settings: SiteSettings = {
-        site,
         siteEnabled: source[keys.enabled] !== false,
         navigationEnabled: hasCapability(site, 'navigation') ? source[keys.navigation] !== false : undefined,
         ...normalizeSiteWidthSettings(source, site),

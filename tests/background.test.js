@@ -143,7 +143,7 @@ const sandbox = {
                 const tab = tabsById.get(injection.target.tabId);
 
                 if (injection.func) {
-                    sandbox.window = { [scriptFor(registry.get(tab.site || 'gemini')).loadedFlag]: tab.loaded };
+                    sandbox.window = { [registry.CORE_LOADED_FLAG]: tab.loaded };
                     const result = injection.func(...injection.args);
                     delete sandbox.window;
                     calls.push({ tabId: tab.id, type: 'check', immediate: injection.injectImmediately });
@@ -311,7 +311,6 @@ async function checkReconcile() {
         assert.strictEqual(own.persistAcrossSessions, true);
         assert.deepStrictEqual(own.js, expected.js);
         assert.deepStrictEqual(own.css, expected.css);
-        assert.strictEqual(own.loadedFlag, undefined, 'registry-only fields are not passed to Chrome');
         assert.deepStrictEqual(own.js, [`content/${site.id}.js`]);
         assert.deepStrictEqual(own.css, [`content/${site.id}.css`]);
         const [fresh, loaded] = siteTabs[site.id];

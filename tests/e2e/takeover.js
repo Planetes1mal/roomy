@@ -223,7 +223,7 @@ async function gemini(load, temp) {
 
     const rewritten = await page('rewritten', { store: { messageFontSize: 130 }, body: conversation, scenario: `
         const text = document.querySelector('.markdown p');
-        const values = () => [root.style.getPropertyValue('--wgx-font-scale'), fit(), text.style.getPropertyValue('--wg-native-font-size')];
+        const values = () => [root.style.getPropertyValue('--wgx-font-scale'), fit(), text.style.getPropertyValue('--wgx-font')];
         inject();
         await wait(200);
         out.before = values();

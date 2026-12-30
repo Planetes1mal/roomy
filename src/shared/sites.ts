@@ -32,7 +32,6 @@ export type SiteContentScript = {
     css: string[];
     runAt: 'document_start';
     persistAcrossSessions: true;
-    loadedFlag: string;
 };
 
 const SHARED_CSS = ['src/content/timeline.css'];
@@ -40,7 +39,6 @@ export const CORE_CSS = ['src/content/core/core.css'];
 export const CORE_LOADED_FLAG = 'widerCoreContentLoaded';
 export const CORE_TAKEOVER_EVENT = 'wider-core-takeover';
 export const LEGACY_TAKEOVER_EVENTS = ['wider-gemini-takeover', 'wider-chatgpt-takeover'];
-export const CAPABILITIES: Capability[] = ['width', 'navigation', 'reading', 'userFullWidth', 'codeWrap', 'dotsTimeline'];
 
 export const SITES: Site[] = [
     {
@@ -203,8 +201,7 @@ export function getContentScript(id: string): SiteContentScript | null {
         js: [`content/${site.id}.js`],
         css: [`content/${site.id}.css`],
         runAt: 'document_start',
-        persistAcrossSessions: true,
-        loadedFlag: CORE_LOADED_FLAG
+        persistAcrossSessions: true
     };
 }
 

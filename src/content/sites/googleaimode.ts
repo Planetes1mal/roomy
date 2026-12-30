@@ -1,7 +1,7 @@
 import { getWidthCssValue } from '../../shared/settings.ts';
-import { chat, defineAdapter, defineEffect, home, NATIVE, NOT_APPLICABLE, owners, UNKNOWN, widthOwners,
-    type SiteContext } from '../runtime/adapter.ts';
-import type { Declaration } from '../runtime/ledger.ts';
+import { chat, home, NATIVE, NOT_APPLICABLE, owners, UNKNOWN, widthOwners,
+    type Effect, type SiteAdapter, type SiteContext } from '../runtime/adapter.ts';
+import { plain, type Declaration } from '../runtime/ledger.ts';
 import { findVisible, type Reads } from '../runtime/reads.ts';
 
 export const selectors = {
@@ -47,8 +47,6 @@ let returning = -1;
 let waiting = false;
 let entering = false;
 
-const plain = (value: string): Declaration => ({ value, priority: '' });
-
 function outerTracks(reads: Reads, element: Element) {
     const outer = element.parentElement?.closest('.YNk70c');
     return outer ? reads.computed(outer, 'grid-template-columns').split(' ') : [];
@@ -86,8 +84,6 @@ function readMotion(ctx: SiteContext, reads: Reads): Motion {
     if (reset) {
         ++version;
         ++paintToken;
-        returning = -1;
-        entering = false;
         readyWanted = false;
         wasPainted = false;
         grid = next instanceof HTMLElement ? next : null;
@@ -140,8 +136,7 @@ function readMotion(ctx: SiteContext, reads: Reads): Motion {
     return { ...motion, markGrid, enter, afterPaint: !wasPainted, moving };
 }
 
-const motion = defineEffect<Motion, 'enter' | 'clear' | null>({
-    group: GROUP,
+const motion: Effect<Motion, 'enter' | 'clear' | null> = {
     read: readMotion,
     write(plan, writes, ctx) {
         if (plan.reset || plan.clear) writes.release(GROUP);
@@ -153,7 +148,7 @@ const motion = defineEffect<Motion, 'enter' | 'clear' | null>({
         if (plan.afterPaint) {
             const token = paintToken;
             ctx.afterPaint(() => {
-                if (token !== paintToken || ctx.retired) return;
+                if (token !== paintToken) return;
                 wasPainted = true;
                 readyWanted = true;
                 ctx.flush('effect');
@@ -177,7 +172,7 @@ const motion = defineEffect<Motion, 'enter' | 'clear' | null>({
                 waiting = true;
                 void Promise.allSettled(transitions.map(animation => animation.finished)).then(() => {
                     waiting = false;
-                    if (!ctx.retired) ctx.request('effect');
+                    ctx.request('effect');
                 });
             }
             return null;
@@ -193,15 +188,11 @@ const motion = defineEffect<Motion, 'enter' | 'clear' | null>({
         }
     },
     retire(writes) {
-        ++version;
-        ++paintToken;
         writes.release(GROUP);
-        host = grid = null;
-        wasPainted = false;
     }
-});
+};
 
-export default defineAdapter({
+export default {
     id: 'googleaimode',
     selectors,
     discover(reads) {
@@ -231,4 +222,4 @@ export default defineAdapter({
         attributes: ['data-artifact-opened', 'data-mlbl', 'aria-hidden']
     },
     effects: [motion]
-});
+} satisfies SiteAdapter;

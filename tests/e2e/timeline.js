@@ -245,13 +245,12 @@
             await view.capture('timeline-open-light', false);
         });
 
-        await check('panel lists the first line of each question, attachments and the current one', async () => {
-            const rows = await view.evaluate(`[...document.querySelectorAll('.wg-nav-tick')].map(b => ({ name: [...b.querySelectorAll('.wg-nav-sr, .wg-nav-line')].map(n => n.textContent).join('').trim(),
-                visible: b.querySelector('.wg-nav-line').textContent, clip: !b.querySelector('.wg-nav-files').hidden,
+        await check('panel lists the first line of each question and the current one', async () => {
+            const rows = await view.evaluate(`[...document.querySelectorAll('.wg-nav-tick')].map(b => ({ visible: b.querySelector('.wg-nav-line').textContent,
                 width: b.getBoundingClientRect().width, current: b.getAttribute('aria-current') }))`);
             assert.strictEqual(rows[3].visible, 'Compare these two drafts', 'a multi-line question shows its first line');
-            assert.strictEqual(rows[2].name, 'Attachments: 2 Question 3: why does the line height matter', 'the name carries the attachment count');
-            assert.deepStrictEqual([rows[5].visible, rows[5].clip], ['diagram.png', true], 'an attachment-only question shows the file name');
+            assert.strictEqual(rows[2].visible, 'Question 3: why does the line height matter', 'file names stay out of the line');
+            assert.strictEqual(rows[5].visible, 'Attachment', 'a question without text shows the attachment label');
             assert(rows[0].width > 200, `rows widen into a panel: ${rows[0].width}`);
             assert.strictEqual(rows.filter(r => r.current === 'location').length, 1, 'one current question');
         });

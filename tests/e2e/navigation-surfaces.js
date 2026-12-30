@@ -554,11 +554,11 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
                 if (!q('.wg-nav')) { report({ error:'no Gemini rail; errors=' + JSON.stringify(out.errors) }); return; }
                 out.rail = { ticks:qa('.wg-nav-tick').length, visible:!q('.wg-nav').hidden,
                     navigation:status().capabilities?.navigation };
-                out.defaultMarkers = qa('[data-wg-typography]').length;
+                out.defaultMarkers = qa('[data-wgx-font]').length;
                 await save('messageFontSize', 125);
                 out.activatedFont = px('#c2 model-response p', 'fontSize');
                 await save('messageFontSize', 100);
-                out.resetMarkers = qa('[data-wg-typography]').length;
+                out.resetMarkers = qa('[data-wgx-font]').length;
                 out.fixedLines = [];
                 for (const font of [100, 140]) {
                     await save('messageFontSize', font);

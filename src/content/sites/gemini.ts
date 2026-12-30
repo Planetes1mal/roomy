@@ -1,8 +1,8 @@
-import { VARIABLES, GEMINI_READING as MARK } from '../../shared/markers.ts';
-import { chat, defineAdapter, defineEffect, home, NOT_APPLICABLE, owners, UNKNOWN, type ReadingEngine, type Turn,
+import { ATTRIBUTES, VARIABLES, GEMINI_READING as MARK } from '../../shared/markers.ts';
+import { chat, home, NOT_APPLICABLE, owners, UNKNOWN, type Effect, type ReadingEngine, type SiteAdapter, type Turn,
     type WidthSupport } from '../runtime/adapter.ts';
-import type { Declaration, StylePlan } from '../runtime/ledger.ts';
-import { rootVariables, tokensFor, writeReading, type NodeMarks } from '../runtime/reading.ts';
+import { plain, put, type Declaration, type MutablePlan, type StylePlan } from '../runtime/ledger.ts';
+import { lineCut, rootVariables, textMetrics, tokensFor, writeReading, type NodeMarks } from '../runtime/reading.ts';
 import { findVisible, type Reads } from '../runtime/reads.ts';
 
 const COLUMN = '.conversation-container, conversation-container';
@@ -26,7 +26,8 @@ export const selectors = {
     queryLine: '.query-text-line, [data-testid="user-prompt-content"]',
     editor: 'textarea',
     dropScope: '.input-area-container, input-container, .chat-container',
-    dragging: '.chat-container.xap-drag-in-progress',
+    dropZone: '[class*="drop"], [class*="drag"], [class*="upload"], [class*="zone"], ' +
+        '.xap-drag-in-progress :is([class*="drop" i], [class*="drag" i], [class*="upload" i], [class*="zone" i])',
     image: 'single-image',
     imageButton: '.image-button img',
     captionRow: '.hero-caption-row',
@@ -60,7 +61,6 @@ const TABLE: readonly (readonly [selector: string, declarations: readonly (reado
     ['.conversation-container user-query, conversation-container user-query', FULL],
     [COMPOSER, CENTERED],
     ['.chat-container', [['max-width', '100%'], ['margin-left', 'auto'], ['margin-right', 'auto']]],
-    ['.chat-container.xap-drag-in-progress', FULL],
     ['.chat-container.xap-drag-in-progress > *', FULL],
     ['input-container upload-card', FULL],
     ['input-container .upload-card', FULL],
@@ -68,50 +68,16 @@ const TABLE: readonly (readonly [selector: string, declarations: readonly (reado
     ['input-container .file-drop-area', FULL],
     ['hallucination-disclaimer', [['display', 'none']]]
 ];
-const DROP_SELECTORS = ['[class*="drop"]', '[class*="drag"]', '[class*="upload"]', '[class*="zone"]',
-    '.xap-drag-in-progress', '.xap-drag-in-progress *'];
-const DROP_WORDS = ['drop', 'drag', 'upload', 'zone'];
-const DRAG_CHILD_WORDS = ['drop', 'drag', 'upload'];
-
-type MutablePlan = Map<HTMLElement, Map<string, Declaration>>;
 
 const important = (value: string): Declaration => ({ value, priority: 'important' });
-const plain = (value: string): Declaration => ({ value, priority: '' });
-
-function put(plan: MutablePlan, element: Element, property: string, declaration: Declaration) {
-    if (!(element instanceof HTMLElement)) return;
-    let declarations = plan.get(element);
-    if (!declarations) {
-        declarations = new Map();
-        plan.set(element, declarations);
-    }
-    declarations.set(property, declaration);
-}
-
-const classText = (element: Element) => (element.getAttribute('class') ?? '').toLowerCase();
 
 function dropZones(reads: Reads, plan: MutablePlan) {
-    const seen = new Set<Element>();
-    for (const selector of DROP_SELECTORS) {
-        for (const element of document.querySelectorAll(selector)) {
-            if (seen.has(element)) continue;
-            const classes = classText(element);
-            if (!DROP_WORDS.some(word => classes.includes(word)) || !element.closest(selectors.dropScope)) continue;
-            const position = reads.computed(element, 'position');
-            if (reads.computed(element, 'display') !== 'none' && reads.computed(element, 'visibility') !== 'hidden' &&
-                (parseInt(reads.computed(element, 'width')) > 100 || position === 'fixed' || position === 'absolute')) {
-                seen.add(element);
-                put(plan, element, 'max-width', important('100%'));
-            }
-        }
-    }
-    const container = document.querySelector(selectors.dragging);
-    if (!container) return;
-    put(plan, container, 'max-width', important('100%'));
-    for (const child of container.querySelectorAll('*')) {
-        if (!DRAG_CHILD_WORDS.some(word => classText(child).includes(word))) continue;
-        if (reads.computed(child, 'display') !== 'none' && parseInt(reads.computed(child, 'width')) > 100) {
-            put(plan, child, 'max-width', important('100%'));
+    for (const element of document.querySelectorAll(selectors.dropZone)) {
+        if (!element.closest(selectors.dropScope)) continue;
+        const position = reads.computed(element, 'position');
+        if (reads.computed(element, 'display') !== 'none' && reads.computed(element, 'visibility') !== 'hidden' &&
+            (parseInt(reads.computed(element, 'width')) > 100 || position === 'fixed' || position === 'absolute')) {
+            put(plan, element, 'max-width', important('100%'));
         }
     }
 }
@@ -140,7 +106,7 @@ function turns(scroller: Element): Turn[] {
             const text = lines.length ? lines.map(line => line.textContent).join('\n')
                 : editor instanceof HTMLTextAreaElement ? (previews.get(element) ?? editor.value) : '';
             if (lines.length) previews.set(element, text);
-            return { element, text, key: null, attachments: [] };
+            return { element, text, key: null };
         });
 }
 
@@ -177,13 +143,8 @@ function createReading(): ReadingEngine {
     }
 
     function sample(reads: Reads, nodes: readonly Element[], scroller: Element | null): NodeMarks[] {
-        const metrics = reads.native(() => nodes.map(node => ({
-            node, font: parseFloat(reads.computed(node, 'font-size')), line: parseFloat(reads.computed(node, 'line-height')),
-            top: parseFloat(reads.computed(node, 'margin-top')), bottom: parseFloat(reads.computed(node, 'margin-bottom')),
-            gap: parseFloat(reads.computed(node, 'row-gap')), display: reads.computed(node, 'display')
-        })), scroller, 'reading');
         const marks: NodeMarks[] = [];
-        for (const { node, font, line, top, bottom, gap, display } of metrics) {
+        for (const { node, font, line, top, bottom, gap, display } of textMetrics(reads, nodes, scroller)) {
             measured.add(node);
             if (!(node instanceof HTMLElement)) continue;
             const styles = new Map<string, Declaration>();
@@ -191,23 +152,22 @@ function createReading(): ReadingEngine {
             const root = node.matches(selectors.readingRoot);
             if ((node.matches(selectors.readingText) || root) && !node.querySelector(selectors.readingExcluded) &&
                 Number.isFinite(font) && font > 0) {
-                styles.set(MARK.font, plain(`${font}px`));
-                attributes.set(MARK.typography, '');
+                styles.set(VARIABLES.font, plain(`${font}px`));
+                attributes.set(ATTRIBUTES.font, '');
                 const fixed = node.closest(selectors.readingFixed) !== null;
                 const inline = node.matches('code') && !fixed;
                 if (inline) attributes.set(MARK.line, 'inline');
                 if (Number.isFinite(line) && line > 0) {
-                    const compact = Math.min(line, Math.max(font * 1.15, line * 0.82));
                     styles.set(MARK.lineHeight, plain(`${line}px`));
-                    styles.set(MARK.lineCut, plain(`${line - compact}px`));
+                    styles.set(MARK.lineCut, plain(`${lineCut(font, line)}px`));
                     attributes.set(MARK.line, fixed ? 'fixed' : inline ? 'inline' : '');
                 }
             }
             if (!root && !node.matches(selectors.noSpacing) && display !== 'inline' && display !== 'contents' &&
                 Number.isFinite(top) && Number.isFinite(bottom)) {
-                styles.set(MARK.marginTop, plain(`${top}px`));
-                styles.set(MARK.marginBottom, plain(`${bottom}px`));
-                attributes.set(MARK.spacing, node.previousElementSibling ? 'after' : 'first');
+                styles.set(VARIABLES.marginTop, plain(`${top}px`));
+                styles.set(VARIABLES.marginBottom, plain(`${bottom}px`));
+                attributes.set(ATTRIBUTES.space, node.previousElementSibling ? 'after' : 'first');
             }
             if (Number.isFinite(gap) && gap > 0) {
                 styles.set(MARK.rowGap, plain(`${gap}px`));
@@ -219,7 +179,7 @@ function createReading(): ReadingEngine {
     }
 
     return {
-        hasMessages: () => false,
+        hasMessages: () => true,
         intake(records) {
             if (!prepared) return false;
             let changed = false;
@@ -249,11 +209,11 @@ function createReading(): ReadingEngine {
             const apply = !active || settings !== applied;
             active = true;
             applied = settings;
-            const wanted = settings.messageFontSize !== 100 || settings.messageCompactness > 0 || settings.messageSpacingCustom;
+            const tokens = tokensFor(settings);
             let scopes = pending;
             let reset = false;
             pending = [];
-            if (!wanted) {
+            if (!tokens) {
                 reset = prepared;
                 prepared = false;
                 scopes = [];
@@ -262,29 +222,25 @@ function createReading(): ReadingEngine {
                 measured = new WeakSet();
                 scopes = [document.body];
             }
-            if (reset) measured = new WeakSet();
             const nodes = scopes.length ? collect(scopes) : [];
             const scroller = surface.kind === 'chat' ? surface.scroll : null;
             return {
                 kind: 'apply', reset, bubbles: [],
                 marks: nodes.length ? sample(reads, nodes, scroller ?? document.scrollingElement) : [],
-                root: apply ? { tokens: tokensFor(settings), full: settings.userFullWidth, variables: rootVariables(settings) } : null
+                root: apply ? { tokens, full: settings.userFullWidth, variables: rootVariables(settings) } : null
             };
         },
         write(plan, writes) {
             if (plan.kind === 'stop') {
                 active = false;
                 prepared = false;
-                applied = null;
-                measured = new WeakSet();
             }
             writeReading(plan, writes);
         }
     };
 }
 
-const captions = defineEffect<null, StylePlan>({
-    group: 'captions',
+const captions: Effect<null, StylePlan> = {
     read: () => null,
     write: () => {},
     settle: {
@@ -304,9 +260,9 @@ const captions = defineEffect<null, StylePlan>({
             writes.styles('captions', plan);
         }
     }
-});
+};
 
-export default defineAdapter({
+export default {
     id: 'gemini',
     selectors,
     discover(reads, ctx) {
@@ -327,7 +283,7 @@ export default defineAdapter({
         }
         const scroller = findVisible(reads, selectors.scroller);
         const layout = document.querySelector(selectors.layout) !== null;
-        const width = layout ? inlineWidth(reads, ctx.settings.siteEnabled && ctx.settings.widthEnabled !== false) : owners();
+        const width = layout ? inlineWidth(reads, ctx.settings.siteEnabled && ctx.settings.widthEnabled) : owners();
         if (scroller) {
             const input = scroller.closest(selectors.chatWindow)?.querySelector(selectors.input);
             return chat({
@@ -342,14 +298,6 @@ export default defineAdapter({
     rail: { topInset: 16, bottomInset: 8, scrollInset: 16 },
     turns: surface => turns(surface.root),
     effects: [captions],
-    status(full, ctx) {
-        return {
-            site: full.site, protocolVersion: full.protocolVersion, siteEnabled: full.siteEnabled, widthEnabled: full.widthEnabled,
-            enabled: full.enabled, supported: full.supported, status: full.status, pauseReason: full.pauseReason,
-            width: full.width, reading: { active: ctx.siteActive },
-            capabilities: { navigation: full.capabilities.navigation === 'notApplicable' ? 'idle' : full.capabilities.navigation }
-        };
-    },
     watch: {
         markers: selectors.markers,
         attributes: ['data-chat-container', 'data-chat-scrollport', 'data-chat-composer-dock', 'data-test-id'],
@@ -362,4 +310,4 @@ export default defineAdapter({
         ],
         timing: 'frame'
     }
-});
+} satisfies SiteAdapter;
