@@ -1,4 +1,4 @@
-import { chat, defineAdapter, home, isPlaced, NATIVE, NOT_APPLICABLE, owners, UNKNOWN, type WidthOwner } from '../runtime/adapter.ts';
+import { chat, home, isPlaced, NATIVE, NOT_APPLICABLE, owners, UNKNOWN, type SiteAdapter, type WidthOwner } from '../runtime/adapter.ts';
 import { findVisible, scrollOwner, type Reads } from '../runtime/reads.ts';
 
 const NATIVE_WIDTH = '[class~="max-w-(--thread-body-max-width)"]';
@@ -58,7 +58,7 @@ function widthOwners(reads: Reads, column: Element, others: readonly (Element | 
     return owners({ element: column, strategy: 'variable', available: null }, ...rest);
 }
 
-export default defineAdapter({
+export default {
     id: 'chatgpt',
     selectors,
     discover(reads, ctx) {
@@ -134,4 +134,4 @@ export default defineAdapter({
             'data-app-action-timeline-scroll', 'data-chatgpt-composer', 'data-composer-overlay-floating-ui'],
         timing: 'frame'
     }
-});
+} satisfies SiteAdapter;

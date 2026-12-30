@@ -2,6 +2,7 @@ import { ATTRIBUTES, type LegacyMarkers } from '../../shared/markers.ts';
 
 export type Priority = '' | 'important';
 export type Declaration = { readonly value: string; readonly priority: Priority };
+export type MutablePlan = Map<HTMLElement, Map<string, Declaration>>;
 export type StylePlan = ReadonlyMap<HTMLElement, ReadonlyMap<string, Declaration>>;
 export type AttributePlan = ReadonlyMap<Element, ReadonlyMap<string, string>>;
 export type Retain = 'replace' | 'keep';
@@ -13,7 +14,6 @@ export interface Writes {
     release(group: string): void;
     toggleClass(element: Element, name: string, on: boolean): void;
     attribute(element: Element, name: string, value: string | null): void;
-    scrollTo(element: Element, top: number): void;
     sweep(markers: LegacyMarkers): void;
     refresh(group: string): void;
 }
@@ -40,6 +40,18 @@ type StyleEntry = {
 type AttributeEntry = { readonly group: string; readonly original: string | null; applied: string };
 
 type Owned = { styles: Map<string, StyleEntry>; attributes: Map<string, AttributeEntry> };
+
+export const plain = (value: string): Declaration => ({ value, priority: '' });
+
+export function put(plan: MutablePlan, element: Element, property: string, declaration: Declaration) {
+    if (!(element instanceof HTMLElement)) return;
+    let declarations = plan.get(element);
+    if (!declarations) {
+        declarations = new Map();
+        plan.set(element, declarations);
+    }
+    declarations.set(property, declaration);
+}
 
 export function createLedger(onDrift: () => void): Ledger {
     let open = false;
@@ -151,35 +163,24 @@ export function createLedger(onDrift: () => void): Ledger {
         for (const attribute of entry.attributes.values()) if (attribute.group === group) return true;
         return false;
     };
+    const update = <E extends Element, V>(group: string, plan: ReadonlyMap<E, ReadonlyMap<string, V>>, retain: Retain,
+        release: typeof releaseStyles, assign: (group: string, element: E, name: string, value: V) => void) => {
+        guard();
+        const members = membersOf(group);
+        if (retain === 'replace') {
+            for (const element of members) {
+                release(group, element, plan.get(element as E) ?? null);
+                if (!holdsGroup(group, element)) members.delete(element);
+            }
+        }
+        for (const [element, values] of plan) {
+            for (const [name, value] of values) assign(group, element, name, value);
+            members.add(element);
+        }
+    };
     const writes: Writes = {
-        styles(group, plan, retain = 'replace') {
-            guard();
-            const members = membersOf(group);
-            if (retain === 'replace') {
-                for (const element of members) {
-                    releaseStyles(group, element, plan.get(element as HTMLElement) ?? null);
-                    if (!holdsGroup(group, element)) members.delete(element);
-                }
-            }
-            for (const [element, declarations] of plan) {
-                for (const [property, declaration] of declarations) assignStyle(group, element, property, declaration);
-                members.add(element);
-            }
-        },
-        attributes(group, plan, retain = 'replace') {
-            guard();
-            const members = membersOf(group);
-            if (retain === 'replace') {
-                for (const element of members) {
-                    releaseAttributes(group, element, plan.get(element) ?? null);
-                    if (!holdsGroup(group, element)) members.delete(element);
-                }
-            }
-            for (const [element, values] of plan) {
-                for (const [name, value] of values) assignAttribute(group, element, name, value);
-                members.add(element);
-            }
-        },
+        styles: (group, plan, retain = 'replace') => update(group, plan, retain, releaseStyles, assignStyle),
+        attributes: (group, plan, retain = 'replace') => update(group, plan, retain, releaseAttributes, assignAttribute),
         release(group) {
             guard();
             const members = groups.get(group);
@@ -199,10 +200,6 @@ export function createLedger(onDrift: () => void): Ledger {
             if (element.getAttribute(name) === value) return;
             if (value === null) element.removeAttribute(name);
             else element.setAttribute(name, value);
-        },
-        scrollTo(element, top) {
-            guard();
-            element.scrollTo({ top, behavior: 'instant' });
         },
         sweep(markers) {
             guard();

@@ -122,8 +122,6 @@
 .tlmock__list { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding: 0; list-style: none; }
 .tlmock__row { display: flex; align-items: center; gap: var(--space-xs); min-block-size: 30px; padding-inline-start: var(--space-sm); border-radius: 8px; color: color-mix(in oklab, var(--mock-ink) 74%, transparent); }
 .tlmock__row[data-current] { background: color-mix(in oklab, var(--mock-ink) 6%, transparent); color: var(--mock-main); font-weight: 600; }
-.tlmock__file { display: inline-flex; flex: none; align-items: center; gap: var(--space-3xs); color: color-mix(in oklab, var(--mock-ink) 70%, transparent); font-weight: 400; }
-.tlmock__file .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .tlmock__line { flex: 1; min-inline-size: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .tlmock__mark { flex: none; inline-size: 16px; block-size: 3px; margin-inline-end: var(--space-2xs); border-radius: 2px; background: color-mix(in oklab, var(--mock-ink) 30%, transparent); transform: scaleX(0.6); transform-origin: right center; }
 .tlmock__row[data-current] .tlmock__mark { background: var(--mock-main); transform: none; }

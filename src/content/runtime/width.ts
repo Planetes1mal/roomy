@@ -3,7 +3,7 @@ import { ATTRIBUTES, CLASSES, VARIABLES } from '../../shared/markers.ts';
 import { getWidthCssValue } from '../../shared/settings.ts';
 import { isPlaced, widthOwners, type ChatSurface, type RailInsets, type SiteAdapter, type Surface,
     type Turn, type WidthSupport } from './adapter.ts';
-import type { AttributePlan, Declaration, Retain, StylePlan, Writes } from './ledger.ts';
+import { plain, put, type AttributePlan, type Declaration, type MutablePlan, type Retain, type StylePlan, type Writes } from './ledger.ts';
 import { RAIL_WIDTH, type Bounds } from './timeline.ts';
 import { isExcluded, outerBubble, type ReadingRules } from './reading.ts';
 import { contentWidth, type Reads } from './reads.ts';
@@ -24,15 +24,9 @@ export type WidthPlan = {
 
 export const DEFAULT_INSETS: RailInsets = { topInset: 56, bottomInset: 8, scrollInset: 72 };
 const MESSAGE_SAMPLE = 40;
-const plain = (value: string): Declaration => ({ value, priority: '' });
-
-export function attachmentNames(element: Element, selector: string): string[] {
-    return Array.from(element.querySelectorAll(selector), file => (file.getAttribute('aria-label') || file.getAttribute('title') ||
-        file.getAttribute('alt') || file.textContent).trim()).filter(Boolean);
-}
 
 export function turnsOf(adapter: SiteAdapter, rules: ReadingRules, surface: ChatSurface): Turn[] {
-    if (adapter.turns) return adapter.turns(surface).filter(turn => turn.element);
+    if (adapter.turns) return adapter.turns(surface);
     if (!rules.userBubble && !surface.turn) return [];
     const bubbles = new Set(surface.turn ? surface.column.querySelectorAll(surface.turn)
         : [...surface.column.querySelectorAll(rules.userBubble!)].map(node => outerBubble(rules, node)));
@@ -40,8 +34,7 @@ export function turnsOf(adapter: SiteAdapter, rules: ReadingRules, surface: Chat
     for (const element of bubbles) {
         if (!element || isExcluded(rules, element)) continue;
         const textNode = adapter.turnText ? element.querySelector(adapter.turnText) : null;
-        turns.push({ element, key: adapter.turnKey?.(element) || null, text: (textNode ?? element).textContent,
-            attachments: adapter.attachment ? attachmentNames(element, adapter.attachment) : [] });
+        turns.push({ element, key: adapter.turnKey?.(element) || null, text: (textNode ?? element).textContent });
     }
     return turns;
 }
@@ -64,16 +57,15 @@ export function contentRight(reads: Reads, rules: ReadingRules, column: Element)
 }
 
 function paneOf(surface: Surface): Element | null {
-    if (surface.kind !== 'chat' && surface.kind !== 'home') return null;
+    if (!isPlaced(surface)) return null;
     return surface.pane ?? surface.column?.parentElement ?? null;
 }
 
-function neededGutter(reads: Reads, surface: Surface, settings: SiteSettings): number {
+function neededGutter(reads: Reads, surface: ChatSurface, settings: SiteSettings): number {
     const pane = paneOf(surface);
-    const column = surface.kind === 'chat' || surface.kind === 'home' ? surface.column : null;
-    if (!column || !pane) return 0;
+    if (!pane) return 0;
     const available = reads.clientWidth(pane);
-    const padding = parseFloat(reads.computed(column, 'padding-right')) || 0;
+    const padding = parseFloat(reads.computed(surface.column, 'padding-right')) || 0;
     const setting = settings.chatWidthSetting;
     const requested = setting.unit === 'percent' ? reads.viewportWidth() * setting.value / 100 : setting.value;
     const side = (available - Math.min(requested, available - padding * 2)) / 2;
@@ -89,16 +81,6 @@ export type WidthInput = {
     free(reads: Reads): number;
 };
 
-function put(plan: Map<HTMLElement, Map<string, Declaration>>, element: Element, property: string, declaration: Declaration) {
-    if (!(element instanceof HTMLElement)) return;
-    let declarations = plan.get(element);
-    if (!declarations) {
-        declarations = new Map();
-        plan.set(element, declarations);
-    }
-    declarations.set(property, declaration);
-}
-
 function columnSpace(reads: Reads, scroll: Element, column: Element): number {
     const rect = reads.rect(scroll);
     const left = rect.left + reads.clientLeft(scroll);
@@ -110,7 +92,7 @@ function columnSpace(reads: Reads, scroll: Element, column: Element): number {
 }
 
 function paddingGutter(reads: Reads, surface: ChatSurface, nativeFree: number, held: Held | null) {
-    const plan = new Map<HTMLElement, Map<string, Declaration>>();
+    const plan: MutablePlan = new Map();
     const padding = surface.padding!;
     const [first] = padding.targets;
     const sides = padding.sides === 'both' ? ['padding-inline-start', 'padding-inline-end'] : ['padding-inline-end'];
@@ -130,8 +112,8 @@ function paddingGutter(reads: Reads, surface: ChatSurface, nativeFree: number, h
 
 function planInline(reads: Reads, input: WidthInput, width: Extract<WidthSupport, { mode: 'inline' }>): WidthPlan {
     const { surface, settings, railWanted } = input;
-    const active = input.siteActive && settings.widthEnabled !== false;
-    const styles = new Map<HTMLElement, Map<string, Declaration>>();
+    const active = input.siteActive && settings.widthEnabled;
+    const styles: MutablePlan = new Map();
     const chat = surface.kind === 'chat' ? surface : null;
     if (active) {
         const setting = settings.chatWidthSetting;
@@ -156,23 +138,23 @@ export function planWidth(reads: Reads, input: WidthInput): WidthPlan {
     const { surface, settings, railWanted } = input;
     if (isPlaced(surface) && surface.width.mode === 'inline') return planInline(reads, input, surface.width);
     const owners = widthOwners(surface);
-    const active = input.siteActive && settings.widthEnabled !== false && owners.length > 0;
-    const column = surface.kind === 'chat' || surface.kind === 'home' ? surface.column : null;
+    const active = input.siteActive && settings.widthEnabled && owners.length > 0;
+    const column = isPlaced(surface) ? surface.column : null;
     const measure = () => ({
         columnWidth: column ? reads.rect(column).width - parseFloat(reads.computed(column, 'padding-left')) -
             parseFloat(reads.computed(column, 'padding-right')) : 0,
         nativeFree: railWanted ? input.free(reads) : Infinity
     });
-    const scroll = surface.kind === 'chat' || surface.kind === 'home' ? surface.scroll : null;
+    const scroll = isPlaced(surface) ? surface.scroll : null;
     const { columnWidth, nativeFree } = active || !owners.length ? measure() : reads.native(measure, scroll, 'width');
     const gutterOnly = !active && railWanted && owners.length > 0 && nativeFree < RAIL_WIDTH - 1;
     const reserve = active || gutterOnly;
     const pane = paneOf(surface);
-    const host = surface.kind === 'chat' || surface.kind === 'home' ? surface.host : null;
+    const host = isPlaced(surface) ? surface.host : null;
     const observe = [...new Set([reserve ? pane : null, scroll, host].filter((element): element is Element => element !== null))];
     const marks = new Map<Element, ReadonlyMap<string, string>>();
-    const styles = new Map<HTMLElement, Map<string, Declaration>>();
-    const gutterPlan = new Map<HTMLElement, Map<string, Declaration>>();
+    const styles: MutablePlan = new Map();
+    const gutterPlan: MutablePlan = new Map();
     const root = document.documentElement;
     if (reserve) {
         styles.set(root, new Map([[VARIABLES.width, plain(active ? getWidthCssValue(settings.chatWidthSetting) : `${columnWidth}px`)]]));

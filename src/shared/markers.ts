@@ -13,7 +13,6 @@ export const ATTRIBUTES = {
     font: 'data-wgx-font',
     line: 'data-wgx-line',
     space: 'data-wgx-space',
-    gap: 'data-wgx-gap',
     codeWrap: 'data-wgx-code-wrap',
     own: 'data-wgx-own'
 } as const;
@@ -30,7 +29,6 @@ export const VARIABLES = {
     lineCut: '--wgx-line-cut',
     marginTop: '--wgx-mt',
     marginBottom: '--wgx-mb',
-    gap: '--wgx-gap',
     fontScale: '--wgx-font-scale',
     density: '--wgx-density',
     spaceScale: '--wgx-space-scale',
@@ -39,15 +37,10 @@ export const VARIABLES = {
 } as const;
 
 export const GEMINI_READING = {
-    typography: 'data-wg-typography',
     line: 'data-wg-line',
-    spacing: 'data-wg-spacing',
     gap: 'data-wg-gap',
-    font: '--wg-native-font-size',
     lineHeight: '--wg-native-line-height',
     lineCut: '--wg-line-reduction',
-    marginTop: '--wg-native-margin-top',
-    marginBottom: '--wg-native-margin-bottom',
     rowGap: '--wg-native-row-gap'
 } as const;
 

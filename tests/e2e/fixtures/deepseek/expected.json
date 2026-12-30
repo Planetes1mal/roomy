@@ -24,7 +24,6 @@
         "scroll"
     ],
     "optionalSelectors": {
-        "message": "Reading only, through assistantBody and userBubble.",
         "assistantBody": "Reading only.",
         "userBubble": "Reading only.",
         "codeBanner": "Reading exclusions only.",

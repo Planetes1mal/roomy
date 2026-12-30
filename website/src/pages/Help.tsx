@@ -1,7 +1,6 @@
 import { useEffect, useReducer, useRef, type ReactNode } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Ripples, RipplesToggle } from '@/components/Ripples';
-import { Icon } from '@/components/Icon';
 import { SiteFooter, SiteNav } from '@/components/SiteChrome';
 import { SiteToggles, Spacing, SwitchRow, TextSize, WidthCard } from '@/popup/controls';
 import { pageStateOf, reduce, seed, type StateId } from '@/popup/model';
@@ -63,7 +62,6 @@ function Timeline({ lang }: { lang: SiteLang }) {
                 <ol className="tlmock__list" aria-hidden="true">
                     {sample.questions.map((question, index) => (
                         <li key={question} className="tlmock__row" data-current={index === 2 || undefined}>
-                            {index === 0 && <span className="tlmock__file"><Icon name="clip" size={12} /></span>}
                             <span className="tlmock__line">{question}</span>
                             <span className="tlmock__mark" />
                         </li>

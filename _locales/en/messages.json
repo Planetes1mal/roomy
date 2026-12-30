@@ -29,9 +29,6 @@
   "badgeNew": {
     "message": "NEW"
   },
-  "navigationAttachments": {
-    "message": "Attachments: {n}"
-  },
   "navigationAttachment": {
     "message": "Attachment"
   },

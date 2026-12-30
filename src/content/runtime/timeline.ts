@@ -20,10 +20,7 @@ const RELOCATE_TRIES = 4;
 const SETTLE_MS = 5000;
 const REMOVED_MS = 500;
 const SETTLE_FALLBACK_MS = 1000;
-const SCROLL_CANCELS = ['wheel', 'touchstart'] as const;
 const PAGE_CANCELS = ['keydown', 'pointerdown'] as const;
-const SVG = 'http://www.w3.org/2000/svg';
-const CLIP = 'M10.5 4.5 5.8 9.2a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4l-5 5a4.2 4.2 0 0 0 6 6l4.2-4.2';
 
 export type Bounds = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 export type TimelineSource = {
@@ -60,16 +57,12 @@ type Entry = {
     readonly key: string | null;
     element: Element | null;
     line: string;
-    attachments: readonly string[];
     offset: number | null;
     next: Entry | null;
 };
 type Row = {
     readonly item: HTMLLIElement;
     readonly button: HTMLButtonElement;
-    readonly files: HTMLSpanElement;
-    readonly count: HTMLSpanElement;
-    readonly hint: HTMLSpanElement;
     readonly line: HTMLSpanElement;
     entry: Entry | null;
 };
@@ -130,8 +123,7 @@ export function createTimeline(options: TimelineOptions) {
     const labels = {
         timeline: chrome.i18n.getMessage('navigationLabel') || 'Timeline',
         older: chrome.i18n.getMessage('navigationEarlier') || 'Earlier messages',
-        attachment: chrome.i18n.getMessage('navigationAttachment') || 'Attachment',
-        attachments: (n: number) => (chrome.i18n.getMessage('navigationAttachments') || 'Attachments: {n}').replace('{n}', String(n))
+        attachment: chrome.i18n.getMessage('navigationAttachment') || 'Attachment'
     };
     const nav = node('nav', 'wg-nav');
     nav.setAttribute('aria-label', labels.timeline);
@@ -190,7 +182,6 @@ export function createTimeline(options: TimelineOptions) {
     const rows = new Map<Entry, Row>();
     const spare: Row[] = [];
     const rowOf = new WeakMap<Element, Row>();
-    let destroyed = false;
 
     function makeRow(): Row {
         const item = node('li', 'wg-nav-row');
@@ -198,37 +189,22 @@ export function createTimeline(options: TimelineOptions) {
         button.type = 'button';
         button.tabIndex = -1;
         const body = node('span', 'wg-nav-text');
-        const files = node('span', 'wg-nav-files');
-        const icon = document.createElementNS(SVG, 'svg');
-        icon.setAttribute('viewBox', '0 0 16 16');
-        icon.setAttribute('aria-hidden', 'true');
-        const pathNode = document.createElementNS(SVG, 'path');
-        pathNode.setAttribute('d', CLIP);
-        icon.append(pathNode);
-        const count = node('span', 'wg-nav-count');
-        count.setAttribute('aria-hidden', 'true');
-        const hint = node('span', 'wg-nav-sr');
-        files.append(icon, count, hint);
         const line = node('span', 'wg-nav-line');
         line.dir = 'auto';
-        body.append(files, line);
+        body.append(line);
         const tick = node('span', 'wg-nav-mark');
         tick.setAttribute('aria-hidden', 'true');
         button.append(body, tick);
         item.append(button);
-        const row: Row = { item, button, files, count, hint, line, entry: null };
+        const row: Row = { item, button, line, entry: null };
         rowOf.set(button, row);
         return row;
     }
 
     function fill(row: Row, entry: Entry) {
         row.entry = entry;
-        const files = entry.attachments.length;
-        if (row.files.hidden !== !files) row.files.hidden = !files;
-        text(row.count, files > 1 ? String(files) : '');
-        text(row.hint, files ? `${labels.attachments(files)} ` : '');
-        text(row.line, entry.line || entry.attachments.join(', ') || labels.attachment);
-        if (row.line.classList.contains('wg-nav-muted') === Boolean(entry.line)) row.line.classList.toggle('wg-nav-muted', !entry.line);
+        text(row.line, entry.line || labels.attachment);
+        row.line.classList.toggle('wg-nav-muted', !entry.line);
     }
 
     function measure(reads: Reads, root: Element) {
@@ -263,11 +239,9 @@ export function createTimeline(options: TimelineOptions) {
         const previous = new Map(entries.map(entry => [entry.id, entry]));
         const current = mounted.map(turn => {
             const id = turn.key || turn.element;
-            const entry = previous.get(id) ??
-                { id, key: turn.key, element: null, line: '', attachments: [], offset: null, next: null };
+            const entry = previous.get(id) ?? { id, key: turn.key, element: null, line: '', offset: null, next: null };
             entry.element = turn.element;
             entry.line = firstLine(turn.text);
-            if (entry.attachments.join('\n') !== turn.attachments.join('\n')) entry.attachments = turn.attachments;
             return entry;
         });
         if (!current.length && reads.scrollHeight(root) <= reads.clientHeight(root)) entries = [];
@@ -371,8 +345,7 @@ export function createTimeline(options: TimelineOptions) {
     function forget() {
         entries = [];
         measured = null;
-        pending = null;
-        clearSettle();
+        clearPending();
         clearTimeout(ending?.timer);
         ending = null;
         olderExhausted = false;
@@ -408,16 +381,13 @@ export function createTimeline(options: TimelineOptions) {
         olderShown = !olderExhausted && !top && (paged || above > reads.clientHeight(root) / 2);
     }
 
-    function updateActive(reads: Reads) {
-        const root = scrollRoot;
-        if (!root || !entries.length) return;
+    function updateActive(reads: Reads, root: Element) {
         updateOlder(reads, root);
         const target = pending?.entry ?? (settle?.moving ? settle.entry : null);
         if (target && entries.includes(target)) {
             wantedActive = entries.indexOf(target);
             return;
         }
-        ensureMeasured(reads, root);
         const line = reads.scrollTop(root) + scrollInset + 8;
         let low = 0;
         let high = entries.length - 1;
@@ -469,10 +439,9 @@ export function createTimeline(options: TimelineOptions) {
         options.request('scroll');
     }
 
-    function realign(reads: Reads) {
+    function realign(reads: Reads, root: Element) {
         realignWanted = false;
-        const root = scrollRoot;
-        if (!settle || settle.moving || !root) return;
+        if (!settle || settle.moving) return;
         if (performance.now() > settle.deadline || !settle.element.isConnected) {
             clearSettle();
             return;
@@ -484,11 +453,10 @@ export function createTimeline(options: TimelineOptions) {
         if (Math.abs(delta) > 2) scrolls.push(scrollTarget(reads, root, settle.element, 'auto'));
     }
 
-    function resolvePending(reads: Reads) {
-        const root = scrollRoot;
+    function resolvePending(reads: Reads, root: Element) {
         const entry = pending?.entry;
         const element = entry?.element;
-        if (!root || !entry || !element || !element.isConnected) return;
+        if (!entry || !element || !element.isConnected) return;
         clearPending();
         scrolls.push(scrollTarget(reads, root, element, 'auto'));
         settleOn(reads, root, entry, element, false);
@@ -501,10 +469,8 @@ export function createTimeline(options: TimelineOptions) {
         const [min, max] = options.withReads(reads => scrollRange(reads, root));
         root.scrollTo({ top: clamp(current.entry.offset! - scrollInset, min, max), behavior: 'auto' });
         current.timer = setTimeout(() => {
-            if (!pending) return;
             options.request('content');
             current.timer = setTimeout(() => {
-                if (!pending) return;
                 if (++current.tries < RELOCATE_TRIES && entries.includes(current.entry)) {
                     relocate();
                     return;
@@ -611,7 +577,7 @@ export function createTimeline(options: TimelineOptions) {
         mark(row.button, 'aria-current', index === active ? 'location' : null);
         const tabIndex = index === tabStop ? 0 : -1;
         if (row.button.tabIndex !== tabIndex) row.button.tabIndex = tabIndex;
-        if (row.button.classList.contains('wg-nav-hover') !== (entry === hovered)) row.button.classList.toggle('wg-nav-hover', entry === hovered);
+        row.button.classList.toggle('wg-nav-hover', entry === hovered);
     }
 
     function setHover(entry: Entry | null) {
@@ -733,17 +699,16 @@ export function createTimeline(options: TimelineOptions) {
         if (scrollRoot) {
             scrollRoot.removeEventListener('scroll', onScroll);
             scrollRoot.removeEventListener('scrollend', onScrollEnd);
-            for (const type of SCROLL_CANCELS) scrollRoot.removeEventListener(type, cancelRelocation, true);
+            scrollRoot.removeEventListener('wheel', cancelRelocation, true);
             for (const type of PAGE_CANCELS) document.removeEventListener(type, cancelRelocation, true);
         }
         scrollRoot = next;
-        clearPending();
         forget();
         themeSource = null;
         if (scrollRoot) {
             scrollRoot.addEventListener('scroll', onScroll, { passive: true });
             scrollRoot.addEventListener('scrollend', onScrollEnd, { passive: true });
-            for (const type of SCROLL_CANCELS) scrollRoot.addEventListener(type, cancelRelocation, { capture: true, passive: true });
+            scrollRoot.addEventListener('wheel', cancelRelocation, { capture: true, passive: true });
             for (const type of PAGE_CANCELS) document.addEventListener(type, cancelRelocation, { capture: true, passive: true });
         }
     }
@@ -805,18 +770,16 @@ export function createTimeline(options: TimelineOptions) {
         known(root: Element): number {
             return root === scrollRoot && location.pathname === path ? entries.length : 0;
         },
-        read(source: TimelineSource | null, reads: Reads) {
-            if (destroyed) return;
+        read(source: TimelineSource, reads: Reads) {
             scrolls = [];
             following = false;
-            if (!source || source.bounds.right - source.contentRight < RAIL_WIDTH - 1) {
+            if (source.bounds.right - source.contentRight < RAIL_WIDTH - 1) {
                 shown = false;
                 return;
             }
             if (location.pathname !== path) {
                 path = location.pathname;
                 const known = new Set(entries.map(entry => entry.id));
-                clearPending();
                 forget();
                 departing = { ids: new Set(source.turns.flatMap(turn => turn.key && known.has(turn.key) ? [turn.key] : [])),
                     height: reads.scrollHeight(source.scrollRoot) };
@@ -836,16 +799,16 @@ export function createTimeline(options: TimelineOptions) {
             theme = readTheme(reads, source.scrollRoot);
             const at = origin(reads);
             shown = true;
-            updateActive(reads);
+            updateActive(reads, source.scrollRoot);
             frame = { left: source.bounds.left - at.left, right: source.bounds.right - at.left,
                 top: source.bounds.top - at.top, bottom: source.bounds.bottom - at.top };
             geometry = place(frame);
             following = moving(reads, source.scrollRoot);
-            resolvePending(reads);
-            realign(reads);
+            resolvePending(reads, source.scrollRoot);
+            realign(reads, source.scrollRoot);
         },
         readScroll(reads: Reads) {
-            if (destroyed || !scrollRoot) return;
+            if (!scrollRoot) return;
             settleDeparting(reads, scrollRoot);
             if (!shown) return;
             scrolls = [];
@@ -855,12 +818,11 @@ export function createTimeline(options: TimelineOptions) {
                 olderCheck = undefined;
             }
             const before = olderShown;
-            updateActive(reads);
+            updateActive(reads, scrollRoot);
             if (before !== olderShown && frame) geometry = place(frame);
-            if (realignWanted) realign(reads);
+            if (realignWanted) realign(reads, scrollRoot);
         },
         paint() {
-            if (destroyed) return;
             if (!shown) {
                 if (!nav.hidden) {
                     setPanel('closed');
@@ -870,11 +832,11 @@ export function createTimeline(options: TimelineOptions) {
             }
             const hosted = container !== document.documentElement;
             if (nav.parentNode !== container) container.append(nav);
-            if (nav.classList.contains('wg-nav--hosted') !== hosted) nav.classList.toggle('wg-nav--hosted', hosted);
+            nav.classList.toggle('wg-nav--hosted', hosted);
             put(nav, '--wg-nav-ink', theme!.ink);
             put(nav, '--wg-nav-surface', theme!.surface);
             mark(nav, 'data-tone', theme!.tone);
-            if (nav.hidden) nav.hidden = false;
+            nav.hidden = false;
             if (older.hidden === olderShown) older.hidden = !olderShown;
             paintGeometry(geometry!);
             if (focused && !entries.includes(focused)) {
@@ -894,9 +856,7 @@ export function createTimeline(options: TimelineOptions) {
             if (following) options.request('effect');
         },
         destroy() {
-            destroyed = true;
             clearIntent();
-            if (olderTimer !== null) clearTimeout(olderTimer);
             setScrollRoot(null);
             nav.remove();
             rows.clear();

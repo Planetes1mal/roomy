@@ -29,9 +29,6 @@
   "badgeNew": {
     "message": "新"
   },
-  "navigationAttachments": {
-    "message": "附件 {n} 个"
-  },
   "navigationAttachment": {
     "message": "附件"
   },

@@ -92,21 +92,19 @@ export type ReadingEngine = {
 };
 
 export type RailInsets = { readonly topInset: number; readonly bottomInset: number; readonly scrollInset: number };
-export type Turn = { readonly element: Element; readonly key: string | null; readonly text: string; readonly attachments: readonly string[] };
+export type Turn = { readonly element: Element; readonly key: string | null; readonly text: string };
 
 export type SiteContext = {
     readonly settings: SiteSettings;
     readonly surface: Surface;
     readonly siteActive: boolean;
     readonly widthActive: boolean;
-    readonly retired: boolean;
     request(reason: FrameReason): void;
     flush(reason: FrameReason): void;
     afterPaint(callback: () => void): void;
 };
 
 export type Effect<A, B = null> = {
-    readonly group: string;
     read(ctx: SiteContext, reads: Reads): A;
     write(data: A, writes: Writes, ctx: SiteContext): void;
     settle?: {
@@ -136,12 +134,10 @@ export type SiteAdapter = {
     turns?(surface: ChatSurface): Turn[];
     turnKey?(element: Element): string | null;
     readonly turnText?: string;
-    readonly attachment?: string;
     readonly watch: Watch;
     readonly effects?: readonly Effect<unknown, unknown>[];
     readonly engine?: () => ReadingEngine;
     isExcluded?(node: Element, hit: Element, surface: Surface): boolean | Element;
-    status?(full: LayoutStatus, ctx: SiteContext): unknown;
 };
 
 export type LayoutStatus = {
@@ -159,11 +155,3 @@ export type LayoutStatus = {
     readonly capabilities: { readonly width: string; readonly reading: string; readonly fullWidth: string; readonly navigation: string };
     readonly navigation: { readonly turns: number; readonly visible: boolean };
 };
-
-export function defineEffect<A, B = null>(effect: Effect<A, B>): Effect<unknown, unknown> {
-    return effect as Effect<unknown, unknown>;
-}
-
-export function defineAdapter(adapter: SiteAdapter): SiteAdapter {
-    return adapter;
-}
