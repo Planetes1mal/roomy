@@ -2,7 +2,7 @@ import { createHash, createSign } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { parseArgs } from 'node:util';
-import { inflateRawSync } from 'node:zlib';
+import { crc32, inflateRawSync } from 'node:zlib';
 
 export const API = 'https://chromewebstore.googleapis.com';
 export const SCOPE = 'https://www.googleapis.com/auth/chromewebstore';
@@ -130,7 +130,9 @@ export function readZip(zip: Buffer): Map<string, Buffer> {
         const start = local + 30 + zip.readUInt16LE(local + 26) + zip.readUInt16LE(local + 28);
         const stored = zip.subarray(start, start + size);
         if (method !== 0 && method !== 8) throw new Error(`${name}: unsupported ZIP compression method ${method}.`);
-        if (!name.endsWith('/')) files.set(name, method === 8 ? inflateRawSync(stored) : stored);
+        const data = method === 8 ? inflateRawSync(stored) : stored;
+        if (crc32(data) !== zip.readUInt32LE(offset + 16)) throw new Error(`${name}: wrong CRC-32.`);
+        if (!name.endsWith('/')) files.set(name, data);
         offset += 46 + nameLength + extraLength + commentLength;
     }
     return files;

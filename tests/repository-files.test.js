@@ -21,8 +21,6 @@ const PUBLIC = [
     /^website\//,
     /^fonts\/(fonts\.css|OFL-(Funnel|NotoSans(SC|TC))\.txt|funnel-(sans|display)-\d00\.woff2|noto-sans-(sc|tc)\/\d+\.woff2)$/,
     /^docs\/(PRIVACY\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
-    /^docs\/images\/conversation-(before|after)\.png$/,
-    /^docs\/images\/readme\/width-(700|1200)-(light|dark)\.png$/,
     /^docs\/images\/hero(\.zh-(CN|TW))?\.png$/
 ];
 
