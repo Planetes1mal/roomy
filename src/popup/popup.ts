@@ -203,7 +203,7 @@ function render() {
     const view = popupView({ ...state, settings: store.settings, granted: store.granted });
     const site = view.kind === 'unsupportedPage' ? '' : view.kind === 'needsAccess' || view.kind === 'off' ? view.site : view.panel.site;
     const head = view.kind === 'unsupportedPage' || view.kind === 'needsAccess' ? view.kind : 'switch';
-    const shape = `${view.kind}:${site}:${state.page}:${state.denied}:${state.failed}:${view.kind === 'ready' && view.fresh.join()}`;
+    const shape = `${view.kind}:${site}:${state.page}:${state.denied}:${state.failed}:${view.kind === 'ready' ? view.fresh : view.kind === 'unsupportedPage' && view.missing}`;
     const sameHeader = built.startsWith(`${head}:${site}|`);
     root.dataset.view = view.kind;
     if (!sameHeader) {
@@ -374,7 +374,7 @@ function holdLoad(until: Promise<unknown>, limit: number) {
 
 holdLoad(initialize().catch(error => {
     console.error('[Roomy] Settings could not be loaded:', error);
-    body.replaceChildren(h('p', { class: 'notice', 'data-kind': 'problem', role: 'alert' }, h('span', {}, t('saveFailed'))));
+    body.replaceChildren(h('p', { class: 'notice', 'data-kind': 'problem', role: 'alert' }, h('span', {}, t('reportError'))));
     root.removeAttribute('aria-busy');
 }), 200);
 

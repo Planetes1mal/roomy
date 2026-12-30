@@ -480,6 +480,9 @@ async function checkReconcile() {
     await listeners.onStartup();
     assert.deepStrictEqual(asked.map(request => request.tabId), tabs.map(tab => tab.id), 'startup asks in every open tab, whose URL Roomy cannot read');
     assert.strictEqual(icons.get(siteTabs.googleaimode[0]), 'grey', 'startup greys the tabs of a site that is off');
+    icons.clear();
+    await listeners.onAdded();
+    assert.strictEqual(icons.get(siteTabs.googleaimode[0]), 'grey', 'granting access greys the open tabs of a site that is off');
     asked.length = 0;
     granted.deepseek = true;
     await listeners.onTabUpdated(7, { status: 'complete' }, { id: 7 });

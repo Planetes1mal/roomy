@@ -3,7 +3,7 @@ import {
     getSiteDotsTimelinePatch, getSiteEnabledPatch, getSiteNavigationPatch, getSiteReadingPatch, getSiteStorageKeys, getSiteWidthStoragePayload,
     normalizeSiteSettings, normalizeSiteWidthSettings, type Patch, type SiteSettings
 } from '../shared/codecs.ts';
-import { normalizeDensity, normalizeUiLanguage, normalizeUiTheme, type Stored, type UiLanguage, type UiTheme } from '../shared/settings.ts';
+import { DENSITY_KEYS, normalizeDensity, normalizeUiLanguage, normalizeUiTheme, type Stored, type UiLanguage, type UiTheme } from '../shared/settings.ts';
 import { PROTOCOL_VERSION, type LayoutStatus, type RestoreReply, type SiteMessage } from '../shared/protocol.ts';
 
 export const store = {
@@ -17,7 +17,7 @@ export const store = {
 const STORAGE_KEYS = [...new Set(SITES.flatMap(site => getSiteStorageKeys(site.id))), 'uiLanguage', 'uiTheme'];
 const SAVE_GAP_MS = 1000;
 const PREVIEW_GAP_MS = 50;
-type Draft = { width: boolean; reading: Stored | null };
+type Draft = { width: Patch | null; reading: Stored | null };
 const drafts = new Map<string, Draft>();
 const previews = new Map<string, ReturnType<typeof setTimeout>>();
 let writes: Promise<unknown> = Promise.resolve();
@@ -69,7 +69,8 @@ function write(site: string, patch: Patch, message: SiteMessage): Promise<boolea
     }, async error => {
         console.error('[Roomy] Settings could not be saved:', error);
         await readSite(site).catch(() => {});
-        store.settings[site] = normalizeSiteSettings(store.stored, site);
+        const draft = drafts.get(site);
+        store.settings[site] = normalizeSiteSettings({ ...store.stored, ...draft && draftPatch(site, draft) }, site);
         void notifySiteTabs(site, { action: 'refreshSettings' });
         failure(site);
         return false;
@@ -80,14 +81,14 @@ function write(site: string, patch: Patch, message: SiteMessage): Promise<boolea
 
 function draftOf(site: string): Draft {
     let draft = drafts.get(site);
-    if (!draft) drafts.set(site, draft = { width: false, reading: null });
+    if (!draft) drafts.set(site, draft = { width: null, reading: null });
     return draft;
 }
 
 function draftPatch(site: string, draft: Draft): Patch {
     return {
-        ...draft.width ? getSiteWidthStoragePayload(store.settings[site], site) : {},
-        ...draft.reading ? getSiteReadingPatch(store.stored, site, draft.reading) : {}
+        ...draft.width,
+        ...draft.reading && getSiteReadingPatch(store.stored, site, draft.reading)
     };
 }
 
@@ -130,15 +131,16 @@ export function saveSoon(): Promise<boolean> {
 export function applyWidth(site: string, edit: Stored): () => Promise<boolean> {
     const patch = getSiteWidthStoragePayload({ ...store.settings[site], ...edit }, site);
     Object.assign(store.settings[site]!, normalizeSiteWidthSettings(patch, site));
-    draftOf(site).width = true;
+    draftOf(site).width = patch;
     return () => saveDraft(site);
 }
 
 export function applyReading(site: string, edit: Stored): () => Promise<boolean> {
     const settings = store.settings[site]!;
-    Object.assign(settings, edit, normalizeDensity({ ...settings, ...edit }));
+    const density = normalizeDensity({ ...settings, ...edit });
+    Object.assign(settings, edit, density);
     const draft = draftOf(site);
-    draft.reading = { ...draft.reading, ...edit };
+    draft.reading = { ...draft.reading, ...edit, ...DENSITY_KEYS.some(key => Object.hasOwn(edit, key)) && density };
     return () => saveDraft(site);
 }
 

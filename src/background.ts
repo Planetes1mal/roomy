@@ -248,7 +248,7 @@ async function onInstalled(details: Partial<chrome.runtime.InstalledDetails> = {
 
 async function onPermissionsChanged(change: chrome.permissions.Permissions = {}) {
     const restored = SITES.filter(site => site.access === 'required' && site.matches.some(match => change.origins?.includes(match)));
-    await Promise.all([reconcileAll([...restored, ...optional()]), refreshIntro()]);
+    await Promise.all([reconcileAll([...restored, ...optional()]), refreshIntro(), paintAll()]);
 }
 
 chrome.runtime.onStartup.addListener(onStart);
