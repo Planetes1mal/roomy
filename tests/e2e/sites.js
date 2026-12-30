@@ -24,7 +24,6 @@
     const selected = requested.size ? targets.filter(target => requested.has(target.id)) : targets;
 
     const sharedScripts = ['src/content/globals.ts'];
-    const sharedStyles = ['src/content/timeline.css', ...registry.CORE_CSS];
     const { bundleScript, bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
 
     const harness = id => `
@@ -295,10 +294,9 @@
         const page = read(`${fixtureDir}/page.html`);
         assert(page.includes('</head>') && page.includes('</body>'), `${target.id}: fixture page has head and body`);
         const builtIn = target.id !== 'reference';
-        if (builtIn) assert.strictEqual(registry.getBundleSources(target.id).adapter, target.adapter, `${target.id}: test build follows the site bundle`);
         const coreSources = builtIn ? bundleScript(testEntry(target.adapter)) : referenceSources;
         const stylesheet = builtIn ? `content/${target.id}.css` : 'reference';
-        const styles = `<style data-extension="${stylesheet}">${builtIn ? read(`dist/${stylesheet}`) : bundleStyle(sharedStyles)}</style>`;
+        const styles = `<style data-extension="${stylesheet}">${builtIn ? read(`dist/${stylesheet}`) : bundleStyle(registry.SHARED_CSS)}</style>`;
         const widthKey = JSON.stringify(registry.getStorageKeys(target.id).width);
         const install = widthEnabled => [
             script(harness(target.id)),

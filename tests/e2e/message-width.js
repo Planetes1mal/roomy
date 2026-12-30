@@ -178,8 +178,8 @@ require('./browser.js').withPages({}, async function (load) {
                     for (const enabled of [false,true]) {
                         window.settings.userFullWidth = enabled;
                         window.settings.codeWrap = enabled;
-                        send({action:'updateUserFullWidth',enabled});
-                        send({action:'updateCodeWrap',enabled});
+                        send({action:'previewSettings',values:{userFullWidth:enabled}});
+                        send({action:'previewSettings',values:{codeWrap:enabled}});
                         take(setting, enabled, enabled);
                     }
                 }
@@ -235,10 +235,10 @@ require('./browser.js').withPages({}, async function (load) {
                     return [s.fontSize, s.lineHeight, s.marginTop, s.marginBottom].map(parseFloat);
                 };
                 const reading = {native:readingStyle()};
-                send({action:'updateDensity',settings:{messageCompactness:50,messageFontSize:125}});
+                send({action:'previewSettings',values:{messageCompactness:50,messageFontSize:125}});
                 reading.compact = readingStyle();
                 for (const space of [8, 0]) {
-                    send({action:'updateDensity',settings:{messageSpacingCustom:true, messageLineHeight:1.5,
+                    send({action:'previewSettings',values:{messageSpacingCustom:true, messageLineHeight:1.5,
                         messageParagraphSpacing:space, messageFontSize:125}});
                     reading['spacing' + space] = readingStyle();
                 }
@@ -249,7 +249,7 @@ require('./browser.js').withPages({}, async function (load) {
                 panel.querySelector('message-content').id = 'extended-response-message-content';
                 send({action:'updateWidthSetting',setting:{value:1200,unit:'px'}});
                 panelReport.chat = width(document.querySelector('[data-case="markdown"] .markdown'));
-                send({action:'updateWidthEnabled',enabled:false});
+                send({action:'previewSettings',values:{widthEnabled:false}});
                 panelReport.native = panelBoxes();
                 const paused = {
                     conversation:width(conversation), max:conversation.style.getPropertyValue('max-width'),
@@ -282,9 +282,9 @@ require('./browser.js').withPages({}, async function (load) {
                 drag.after = widths();
                 pane.replaceWith(baseline);
                 conversation.style.setProperty('max-width','810px','important');
-                send({action:'updateWidthEnabled',enabled:false});
+                send({action:'previewSettings',values:{widthEnabled:false}});
                 const siteOwned = conversation.style.getPropertyValue('max-width');
-                send({action:'updateCodeWrap',enabled:false});
+                send({action:'previewSettings',values:{codeWrap:false}});
                 const imageHost = document.createElement('section');
                 imageHost.innerHTML = ${JSON.stringify(generatedFixture)};
                 document.body.appendChild(imageHost);
@@ -313,7 +313,7 @@ require('./browser.js').withPages({}, async function (load) {
                     send({action:'updateWidthSetting',enabled:true,setting});
                     measureImage(setting);
                 }
-                send({action:'updateWidthEnabled',enabled:false});
+                send({action:'previewSettings',values:{widthEnabled:false}});
                 measureImage('paused');
                 const output=document.createElement('pre');
                 output.id='results';
@@ -376,7 +376,7 @@ require('./browser.js').withPages({}, async function (load) {
                 const container = host.getBoundingClientRect();
                 const composer = host.querySelector('input-area-v2').getBoundingClientRect();
                 result.insets = [composer.left - container.left, container.right - composer.right];
-                window.deliver({action:'updateUserFullWidth',enabled:true}, {}, () => {});
+                window.deliver({action:'previewSettings',values:{userFullWidth:true}}, {}, () => {});
                 document.body.insertAdjacentHTML('beforeend', ['rtl', 'ltr'].map(dir =>
                     '<div class="conversation-container" dir="' + dir + '"><user-query><div class="user-query-container"><user-query-content>' +
                     '<div class="user-query-bubble-with-background"><p dir="auto"><span>&#1513;&#1500;&#1493;&#1501;</span></p></div>' +

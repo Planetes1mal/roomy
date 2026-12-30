@@ -23,8 +23,6 @@ export type StorageKeys = {
     intro: string;
 };
 
-export type BundleSources = { adapter: string; css: string[] };
-
 export type SiteContentScript = {
     id: string;
     matches: string[];
@@ -34,8 +32,7 @@ export type SiteContentScript = {
     persistAcrossSessions: true;
 };
 
-const SHARED_CSS = ['src/content/timeline.css'];
-export const CORE_CSS = ['src/content/core/core.css'];
+export const SHARED_CSS = ['src/content/timeline.css', 'src/content/core/core.css'];
 export const CORE_LOADED_FLAG = 'widerCoreContentLoaded';
 export const CORE_TAKEOVER_EVENT = 'wider-core-takeover';
 export const LEGACY_TAKEOVER_EVENTS = ['wider-gemini-takeover', 'wider-chatgpt-takeover'];
@@ -141,28 +138,10 @@ export function hasCapability(site: string, capability: Capability): boolean {
     return get(site)?.capabilities.includes(capability) ?? false;
 }
 
-export function matchesUrl(pattern: string, url: string): boolean {
-    const match = /^(https?):\/\/([^/]+)\/\*$/.exec(pattern);
-    if (!match) return false;
-    let parsed: URL;
-    try {
-        parsed = new URL(url);
-    } catch (e) {
-        return false;
-    }
-    if (parsed.protocol !== `${match[1]}:`) return false;
-    const host = match[2]!;
-    if (host.startsWith('*.')) {
-        const base = host.slice(2);
-        return parsed.hostname === base || parsed.hostname.endsWith(`.${base}`);
-    }
-    return parsed.hostname === host;
-}
-
 export function candidateForUrl(url: string | null | undefined): Site | null {
-    if (!url) return null;
-    return SITES.find(site => site.matches.some(pattern => matchesUrl(pattern, url)) &&
-        (!site.paths || site.paths.includes(new URL(url).pathname))) || null;
+    if (!url || !URL.canParse(url)) return null;
+    const { protocol, hostname, pathname } = new URL(url);
+    return SITES.find(site => site.matches.includes([protocol, '', hostname, '*'].join('/')) && (!site.paths || site.paths.includes(pathname))) || null;
 }
 
 export function forUrl(url: string | null | undefined): Site | null {
@@ -182,16 +161,7 @@ export function getStorageKeys(id: string): StorageKeys {
     };
 }
 
-export function getBundleSources(id: string): BundleSources | null {
-    const site = get(id);
-    if (!site) return null;
-    const adapter = site.adapter;
-    return { adapter: adapter.ts, css: [...SHARED_CSS, ...CORE_CSS, ...(adapter.css ? [adapter.css] : [])] };
-}
-
-export function getContentScript(id: string): SiteContentScript | null {
-    const site = get(id);
-    if (!site) return null;
+export function getContentScript(site: Site): SiteContentScript {
     return {
         id: `wider-${site.id}`,
         matches: site.paths ? site.paths.flatMap(path => {
@@ -205,9 +175,9 @@ export function getContentScript(id: string): SiteContentScript | null {
     };
 }
 
-export function compareVersions(a: string | null | undefined, b: string | null | undefined): number {
-    const left = String(a || '').split('.').map(part => parseInt(part, 10) || 0);
-    const right = String(b || '').split('.').map(part => parseInt(part, 10) || 0);
+export function compareVersions(a: string, b: string): number {
+    const left = a.split('.').map(part => parseInt(part, 10) || 0);
+    const right = b.split('.').map(part => parseInt(part, 10) || 0);
     for (let i = 0; i < Math.max(left.length, right.length); i++) {
         const delta = (left[i] || 0) - (right[i] || 0);
         if (delta) return delta;
@@ -217,14 +187,4 @@ export function compareVersions(a: string | null | undefined, b: string | null |
 
 export function addedSince(previousVersion: string): Site[] {
     return optional().filter(site => compareVersions(site.since, previousVersion) > 0);
-}
-
-export function joinNames(names: string[], language?: string): string {
-    if (typeof Intl !== 'undefined' && typeof Intl.ListFormat === 'function') {
-        try {
-            return new Intl.ListFormat(language || undefined, { style: 'long', type: 'conjunction' }).format(names);
-        } catch (e) {
-        }
-    }
-    return names.join(', ');
 }

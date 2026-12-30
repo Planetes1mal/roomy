@@ -11,7 +11,6 @@ const utils = require('../src/shared/codecs.ts');
 const sites = registry.SITES;
 const plain = value => JSON.parse(JSON.stringify(value));
 const exists = file => fs.existsSync(path.join(root, file));
-const source = file => /^src\/.+\.(js|ts|css)$/.test(file) && exists(file);
 const packaged = file => fs.existsSync(path.join(root, 'dist', file));
 const DEDICATED_SUITES = {
     chatgpt: ['chatgpt-reading.js', 'navigation-surfaces.js', 'timeline.js', 'reading-scroll.js'],
@@ -29,7 +28,7 @@ for (const site of sites) {
     assert.ok(site.name.trim(), `${site.id}: name`);
     assert.match(site.url, /^https:\/\/[^/]+\/$/, `${site.id}: url is an https origin`);
     for (const pattern of site.matches) assert.match(pattern, /^https:\/\/[^/*]+\/\*$/, `${site.id}: match pattern ${pattern}`);
-    assert.ok(registry.matchesUrl(site.matches[0], site.url), `${site.id}: url matches its own pattern`);
+    assert.ok(site.matches.includes(`${site.url}*`), `${site.id}: url matches its own pattern`);
     assert.match(site.since, /^\d+\.\d+\.\d+$/, `${site.id}: since`);
     const [sinceMajor, sinceMinor, sincePatch] = site.since.split('.').map(Number);
     assert.strictEqual(sincePatch, 0, `${site.id}: patch releases are for follow-up fixes`);
@@ -58,16 +57,13 @@ for (const site of sites) {
         assert.ok(exists(`${fixtures}/page.html`) && exists(`${fixtures}/expected.json`), `${site.id}: fixture page and expected values`);
         JSON.parse(read(`${fixtures}/expected.json`));
     }
-    const script = registry.getContentScript(site.id);
+    const script = registry.getContentScript(site);
     assert.strictEqual(script.id, `wider-${site.id}`);
     assert.deepStrictEqual(plain(script.js), [`content/${site.id}.js`], `${site.id}: one script bundle`);
     assert.deepStrictEqual(plain(script.css), [`content/${site.id}.css`], `${site.id}: one stylesheet bundle`);
     for (const file of [...script.js, ...script.css]) assert.ok(packaged(file), `${site.id}: ${file} is built`);
-    const sources = registry.getBundleSources(site.id);
-    for (const file of sources.css) assert.ok(source(file), `${site.id}: bundle stylesheet ${file} exists`);
     const bundle = built(`content/${site.id}.js`);
     const modules = [...bundle.matchAll(/^ {2}\/\/ (\S+)$/gm)].map(match => match[1]);
-    assert.strictEqual(sources.adapter, site.adapter.ts, `${site.id}: the bundle entry is the adapter module`);
     assert.ok(modules.includes(site.adapter.ts) && modules.includes('src/content/runtime/boot.ts'), `${site.id}: the bundle boots the runtime with its adapter`);
     assert.deepStrictEqual(modules.filter(module => module.startsWith('src/content/sites/')), [site.adapter.ts], `${site.id}: one site module per bundle`);
     assert.ok(!modules.includes('src/content/globals.ts'), `${site.id}: the bundle does not load the page globals`);
@@ -87,7 +83,7 @@ assert.deepStrictEqual(manifest.permissions, ['storage', 'scripting', 'activeTab
 assert.strictEqual(manifest.minimum_chrome_version, '123',
     'the popup uses CSS and APIs up to Chrome 123 (field-sizing); older Chrome keeps the previous release');
 assert.deepStrictEqual(manifest.content_scripts, plain(registry.required().map(site => {
-    const script = registry.getContentScript(site.id);
+    const script = registry.getContentScript(site);
     return { matches: script.matches, js: script.js, css: script.css, run_at: script.runAt };
 })), 'static content scripts come from the registry');
 assert.strictEqual(registry.required().length, 1, 'only Gemini is a required site');
@@ -123,8 +119,7 @@ assert.strictEqual(registry.candidateForUrl('https://www.google.com/maps'), null
 assert.strictEqual(registry.forUrl('http://gemini.google.com/'), null, 'only https matches');
 assert.strictEqual(registry.forUrl('https://gemini.google.com.evil.example/'), null, 'host must match exactly');
 assert.strictEqual(registry.forUrl(undefined), null);
-assert.ok(registry.matchesUrl('https://*.example.com/*', 'https://a.b.example.com/x'));
-assert.ok(!registry.matchesUrl('https://*.example.com/*', 'https://example.org/'));
+assert.strictEqual(registry.forUrl('blob:https://gemini.google.com/x'), null, 'a blob tab is not a site page');
 
 const GLOBAL_KEYS = ['uiLanguage', 'uiTheme'];
 const geminiTopLevel = utils.getSiteStorageKeys('gemini');
@@ -151,7 +146,6 @@ for (const site of sites) {
             assert.ok(!geminiTopLevel.includes(key), `${site.id}: ${key} collides with a Gemini top-level field`);
         }
     }
-    assert.deepStrictEqual(plain(utils.getSiteKeys(site.id)), plain(keys), `${site.id}: settings layer exposes the same keys`);
     const own = utils.getSiteStorageKeys(site.id);
     assert.ok(own.includes(keys.enabled) && own.includes(keys.navigation), `${site.id}: storage keys include the switches`);
 }
@@ -163,9 +157,6 @@ for (const site of sites.filter(site => site.storage !== 'gemini-legacy')) {
         assert.deepStrictEqual(plain(overlap), [], `${site.id} and ${other.id} share no storage keys`);
     }
 }
-assert.strictEqual(utils.CHATGPT_INTRO_KEY, 'chatgptIntroPending', 'ChatGPT keeps its 3.0 intro key');
-assert.strictEqual(utils.CHATGPT_WIDTH_KEY, 'chatgptWidthSettings');
-assert.strictEqual(utils.CHATGPT_READING_KEY, 'chatgptReadingSettings');
 
 for (const site of sites) {
     const defaults = utils.normalizeSiteSettings({}, site.id);
@@ -218,7 +209,5 @@ assert.ok(registry.compareVersions('3.1.0', '3.0.1') > 0);
 assert.ok(registry.compareVersions('3.0.1', '3.1.0') < 0);
 assert.strictEqual(registry.compareVersions('3.1', '3.1.0'), 0);
 assert.ok(registry.compareVersions('10.0.0', '9.9.9') > 0);
-assert.strictEqual(registry.joinNames(['Gemini', 'ChatGPT', 'Claude'], 'en'), 'Gemini, ChatGPT, and Claude');
-assert.strictEqual(registry.joinNames(['Gemini', 'ChatGPT'], 'zh-CN'), 'Gemini和ChatGPT');
 
 console.log(`sites tests passed (${sites.length} sites: ${ids.join(', ')})`);

@@ -1,8 +1,7 @@
-import { candidateForUrl, forUrl, get as getSite, optional } from '../shared/sites.ts';
-import { SITE_INTRO_KEYS } from '../shared/codecs.ts';
+import { candidateForUrl, forUrl, getStorageKeys, optional } from '../shared/sites.ts';
 import { LAYOUT_PORT, type LayoutStatus } from '../shared/protocol.ts';
 import type { Stored } from '../shared/settings.ts';
-import { pageCondition, popupView, type PageCondition, type Panel, type PopupView } from '../ui/model.ts';
+import { STATUS_LABELS, openUrl, pageCondition, popupView, siteHost, siteName, type PageCondition, type Panel, type PopupView } from '../ui/model.ts';
 import { announce, h, icon, loadFonts, toggle } from '../ui/dom.ts';
 import { swap } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
@@ -38,10 +37,6 @@ let pendingSave: Promise<boolean> | undefined;
 let layoutPort: chrome.runtime.Port | undefined;
 let pageRevision = 0;
 
-const siteName = (site: string) => getSite(site)!.name;
-const siteHost = (site: string) => new URL(getSite(site)!.url).hostname;
-const openUrl = (site: string) => getSite(site)!.openUrl ?? getSite(site)!.url;
-
 async function openSettings(hash: string) {
     const page = chrome.runtime.getURL('options/options.html');
     const url = `${page}${hash}`;
@@ -56,18 +51,20 @@ async function openSettings(hash: string) {
     window.close();
 }
 
+function afterSave(ok: boolean) {
+    if (!ok) return;
+    if (state.failed) {
+        state.failed = false;
+        render();
+    }
+    recheckLayout();
+}
+
 function save() {
     const batch = saveSoon();
     if (batch === pendingSave) return;
     pendingSave = batch;
-    void batch.then(ok => {
-        if (!ok) return;
-        if (state.failed) {
-            state.failed = false;
-            render();
-        }
-        recheckLayout();
-    });
+    void batch.then(afterSave);
 }
 
 function editWidth(site: string, edit: Stored) {
@@ -116,26 +113,18 @@ function grantCard(title: string, body: string | null, site: string | null, comp
         one ? h('div', { class: 'grant__actions' }, button, one) : button);
 }
 
-function header(view: PopupView): HTMLElement[] {
+function header(view: PopupView, site: string): HTMLElement[] {
     const logo = h('img', { src: '../icons/icon48.png', width: 24, height: 24, alt: '' });
     if (view.kind === 'unsupportedPage') return [h('span', { class: 'brand' }, logo, t('brandName'))];
-    const site = view.kind === 'needsAccess' || view.kind === 'off' ? view.site : view.panel.site;
     if (view.kind === 'needsAccess') {
         return [logo, h('div', { class: 'sitename' }, h('span', { class: 'sitename__name' }, siteName(site)), h('span', { class: 'sitename__host' }, siteHost(site)))];
     }
     const label = fill(t('siteOn'), { site: siteName(site) });
-    const input = toggle(label, store.settings[site]!.siteEnabled, async enabled => {
+    const input = toggle(store.settings[site]!.siteEnabled, async enabled => {
         await flush();
-        const saved = saveEnabled(site, enabled);
+        void saveEnabled(site, enabled).then(afterSave);
         render();
-        if (!await saved) return render();
-        if (state.failed) {
-            state.failed = false;
-            render();
-        }
-        recheckLayout();
     });
-    input.removeAttribute('aria-label');
     input.dataset.control = 'siteEnabled';
     return [logo, h('div', { class: 'siteswitch' },
         h('label', { class: 'sitename', for: input.id },
@@ -161,12 +150,12 @@ function notices(view: PopupView): HTMLElement[] {
     }
     if (view.kind === 'layoutUnknown') {
         const text = {
-            width: fill(t('layoutUnknown'), { site: siteName(view.panel.site) }),
-            reading: t('readingUnsupported'),
+            widthUnknown: fill(t('layoutUnknown'), { site: siteName(view.panel.site) }),
+            readingUnknown: t('readingUnsupported'),
             notApplicable: t('layoutNotApplicable'),
             loading: t('layoutLoading')
         }[view.reason];
-        const report = view.reason === 'width' || view.reason === 'reading';
+        const report = view.reason === 'widthUnknown' || view.reason === 'readingUnknown';
         list.push(h('div', { class: 'notice', 'data-kind': 'info', role: 'status' }, h('span', {}, text, report && ' ',
             report && h('a', { class: 'textbtn', 'data-action': 'report', href: helpUrl('report'), target: '_blank', rel: 'noreferrer' }, t('helpReportIssue'),
                 h('span', { class: 'visually-hidden' }, ` ${t('newTab')}`)))));
@@ -188,13 +177,12 @@ function panel(view: PopupView & { panel: Panel }): HTMLElement[] {
 }
 
 function unsupported(view: Extract<PopupView, { kind: 'unsupportedPage' }>): HTMLElement[] {
-    const status = { on: t('statusOn'), off: t('statusOff'), needsAccess: t('statusNeedsAccess') };
     const nodes: HTMLElement[] = [
         h('section', { class: 'intro', 'aria-labelledby': 'intro' }, h('h2', { id: 'intro' }, t('unsupportedTitle')), h('p', {}, t('unsupportedBody'))),
         h('ul', { class: 'sitelist' }, ...view.sites.map(row => h('li', {},
             h('a', { class: 'sitelink', href: openUrl(row.site), target: '_blank', rel: 'noreferrer', 'data-site': row.site },
                 h('span', { class: 'sitelink__name' }, siteName(row.site), h('small', {}, siteHost(row.site))),
-                h('span', { class: 'sitelink__status', 'data-status': row.status }, status[row.status]),
+                h('span', { class: 'sitelink__status', 'data-status': row.status }, t(STATUS_LABELS[row.status])),
                 icon('external', 14),
                 h('span', { class: 'visually-hidden' }, ` ${t('newTab')}`)))))
     ];
@@ -204,15 +192,14 @@ function unsupported(view: Extract<PopupView, { kind: 'unsupportedPage' }>): HTM
     return nodes;
 }
 
-function footer(view: PopupView) {
-    const hash = view.kind === 'unsupportedPage' ? '#general' : `#${view.kind === 'needsAccess' || view.kind === 'off' ? view.site : view.panel.site}`;
+function footer(site: string) {
     foot.replaceChildren(
-        h('button', { type: 'button', class: 'footlink', 'data-action': 'settings', onclick: () => void openSettings(hash) }, icon('gear', 15), t('settings')),
+        h('button', { type: 'button', class: 'footlink', 'data-action': 'settings', onclick: () => void openSettings(`#${site || 'general'}`) }, icon('gear', 15), t('settings')),
         h('a', { class: 'footlink', href: helpUrl(), target: '_blank', rel: 'noreferrer', 'data-action': 'help' },
             t('help'), icon('external', 13), h('span', { class: 'visually-hidden' }, ` ${t('newTab')}`)));
 }
 
-export function render() {
+function render() {
     const view = popupView({ ...state, settings: store.settings, granted: store.granted });
     const site = view.kind === 'unsupportedPage' ? '' : view.kind === 'needsAccess' || view.kind === 'off' ? view.site : view.panel.site;
     const head = view.kind === 'unsupportedPage' || view.kind === 'needsAccess' ? view.kind : 'switch';
@@ -220,8 +207,8 @@ export function render() {
     const sameHeader = built.startsWith(`${head}:${site}|`);
     root.dataset.view = view.kind;
     if (!sameHeader) {
-        bar.replaceChildren(h('h1', { class: 'visually-hidden' }, t('brandName')), ...header(view));
-        footer(view);
+        bar.replaceChildren(h('h1', { class: 'visually-hidden' }, t('brandName')), ...header(view, site));
+        footer(site);
     }
     let content: HTMLElement[] | null = null;
     const changed = !built.endsWith(`|${shape}`);
@@ -249,7 +236,7 @@ export function render() {
         (width?.querySelector<HTMLElement>('.range:not([hidden]) .slider') ?? width?.querySelector<HTMLElement>('.chip[aria-checked="true"]'))?.focus();
     }
     root.removeAttribute('aria-busy');
-    if (view.kind === 'layoutUnknown' && view.reason !== 'reading') watchLayout(view.panel.site);
+    if (view.kind === 'layoutUnknown' && view.reason !== 'readingUnknown') watchLayout(view.panel.site);
     else stopWatching();
 }
 
@@ -264,14 +251,14 @@ async function reload() {
 }
 
 async function takeIntroFlags(): Promise<string[]> {
-    const keys = optional().map(site => SITE_INTRO_KEYS[site.id]!);
+    const keys = optional().map(site => getStorageKeys(site.id).intro);
     const stored: Record<string, unknown> = await chrome.storage.local.get(keys).catch(() => ({}));
     const present = keys.filter(key => stored[key]);
     if (present.length) {
         await chrome.storage.local.remove(present).catch(() => {});
         await chrome.action.setBadgeText({ text: '' }).catch(() => {});
     }
-    return optional().filter(site => stored[SITE_INTRO_KEYS[site.id]!] === 'update').map(site => site.id);
+    return optional().filter(site => stored[getStorageKeys(site.id).intro] === 'update').map(site => site.id);
 }
 
 async function tabSiteOf(tab: chrome.tabs.Tab | undefined): Promise<string | null> {
@@ -314,7 +301,7 @@ function watchLayout(site: string) {
     });
 }
 
-export async function refreshPage(flushDrafts = true) {
+async function refreshPage(flushDrafts = true) {
     const revision = ++pageRevision;
     const site = state.tabSite;
     const tabId = state.tab?.id;

@@ -2,7 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bundleScriptWith, bundleStyle, runtimeEntry } from '../../scripts/build.ts';
-import { CORE_CSS } from '../../src/shared/sites.ts';
+import { SHARED_CSS } from '../../src/shared/sites.ts';
 
 const repo = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const out = join(repo, 'website', 'public', 'demo');
@@ -16,7 +16,7 @@ const script = await bundleScriptWith(
     'iife',
     { 'src/shared/sites.ts': sites.replace('export const SITES: Site[] = [', `export const SITES: Site[] = [${demoSite}`) }
 );
-const style = bundleStyle(['src/content/timeline.css', ...CORE_CSS]);
+const style = bundleStyle(SHARED_CSS);
 mkdirSync(out, { recursive: true });
 writeFileSync(join(out, 'roomy-demo.js'), script);
 writeFileSync(join(out, 'roomy-demo.css'), style);

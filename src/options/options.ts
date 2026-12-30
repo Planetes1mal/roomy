@@ -1,10 +1,12 @@
-import { SITES, get as getSite } from '../shared/sites.ts';
+import { SITES } from '../shared/sites.ts';
 import { getSiteStorageKeys, normalizeSiteSettings, type SiteSettings } from '../shared/codecs.ts';
 import {
-    DEFAULTS, PERCENT_RANGE, PX_RANGE, UI_THEMES, getDefaultPresetsForUnit, getRangeForUnit, type Preset, type Range, type Stored, type UiLanguage, type Unit,
-    type WidthSetting
+    DEFAULTS, PERCENT_RANGE, PX_RANGE, UI_THEMES, getDefaultPresetsForUnit, getRangeForUnit, widthError, type Preset, type Range, type Stored, type UiLanguage,
+    type Unit, type WidthSetting
 } from '../shared/settings.ts';
-import { parseSection, sectionHash, settingsView, type Section, type SitePage, type SiteRow, type SiteStatus } from '../ui/model.ts';
+import {
+    SPACING_LABELS, STATUS_LABELS, openUrl, parseSection, sectionHash, settingsView, siteHost, siteName, widthText, type Section, type SitePage, type SiteRow
+} from '../ui/model.ts';
 import { announce, h, icon, loadFonts, toggle, uid } from '../ui/dom.ts';
 import { resume, running } from '../ui/motion.ts';
 import { fill, helpUrl, names, t, useLanguage } from '../ui/i18n.ts';
@@ -26,7 +28,7 @@ const ISSUE_URL = 'https://github.com/Planetes1mal/roomy/issues/new/choose';
 let shownSection = '';
 
 const state = {
-    section: parseSection(location.hash) as Section,
+    section: parseSection(location.hash),
     unit: null as Unit | null,
     denied: false,
     granted: false,
@@ -39,10 +41,6 @@ const state = {
     scrollToWidths: false
 };
 
-const siteName = (site: string) => getSite(site)!.name;
-const siteHost = (site: string) => new URL(getSite(site)!.url).hostname;
-const widthText = (value: number, unit: Unit) => unit === 'px' ? `${value} px` : `${value}%`;
-const statusText = (status: SiteStatus) => ({ on: t('statusOn'), off: t('statusOff'), needsAccess: t('statusNeedsAccess') })[status];
 const external = () => [icon('external', 13), h('span', { class: 'visually-hidden' }, ` ${t('newTab')}`)];
 
 function go(section: Section) {
@@ -95,14 +93,13 @@ function nav(view: ReturnType<typeof settingsView>): HTMLElement {
     return h('nav', { class: 'settings__nav', 'aria-label': t('sections') },
         h('h2', { class: 'settings__group' }, t('sitesNav')),
         h('ul', {}, ...view.nav.map(row => item({ kind: 'site', site: row.site, widths: false },
-            h('span', {}, siteName(row.site)), h('span', { class: 'navitem__status', 'data-status': row.status }, statusText(row.status))))),
+            h('span', {}, siteName(row.site)), h('span', { class: 'navitem__status', 'data-status': row.status }, t(STATUS_LABELS[row.status]))))),
         h('ul', { class: 'settings__nav-end' }, item({ kind: 'general' }, t('general')), item({ kind: 'diagnostics' }, t('diagnostics'))));
 }
 
 function switchRow(key: string, label: string, hint: string, checked: boolean, onChange: (value: boolean) => void): HTMLElement {
-    const input = toggle(label, checked, onChange);
+    const input = toggle(checked, onChange);
     const help = uid('hint');
-    input.removeAttribute('aria-label');
     input.setAttribute('aria-describedby', help);
     input.dataset.key = key;
     input.dataset.control = key;
@@ -134,13 +131,11 @@ function numberField(key: string, label: string, value: number, limits: Range, o
     const commit = (next: string | null) => {
         if (settled) return;
         const typed = Number(input.value);
-        let message = '';
-        if (!input.value || typed < limits.min || typed > limits.max) message = fill(t('outside'), { min: limits.min, max: limits.max });
-        else if (typed % limits.step) message = fill(t('rangeInvalid'), { step: limits.step, min: limits.min, max: limits.max });
-        settled = Boolean(message) || state.errors.has(key) || typed !== value;
+        const problem = widthError(input.value, limits);
+        settled = problem !== null || state.errors.has(key) || typed !== value;
         focusAfterEdit = settled && fieldPress === null ? [next, key] : [];
-        if (message) {
-            state.errors.set(key, message);
+        if (problem) {
+            state.errors.set(key, fill(t(problem), limits));
             render();
             return;
         }
@@ -240,16 +235,14 @@ function widths(site: string, settings: SiteSettings): HTMLElement {
 
 function sitePanel(page: SitePage): HTMLElement[] {
     const { site, settings } = page;
-    const { unit, value } = settings.chatWidthSetting;
-    const spacing = { original: t('spacingOriginal'), compact: t('spacingCompact'), tighter: t('spacingTighter'), custom: t('spacingCustom') };
     const values = {
-        width: `${t('widthLabel')} ${settings.widthEnabled ? widthText(value, unit) : t('original')}`,
+        width: `${t('widthLabel')} ${settings.widthEnabled ? widthText(settings.chatWidthSetting) : t('original')}`,
         textSize: `${t('textSize')} ${settings.messageFontSize}%`,
-        spacing: page.spacing ? `${t('spacing')} ${spacing[page.spacing]}` : `${t('spacing')} ${settings.messageCompactness}%`
+        spacing: page.spacing ? `${t('spacing')} ${t(SPACING_LABELS[page.spacing])}` : `${t('spacing')} ${settings.messageCompactness}%`
     };
     const nodes: HTMLElement[] = [
         h('div', { class: 'panel__head' }, h('h1', { tabIndex: -1 }, siteName(site)),
-            h('a', { class: 'panel__link', href: getSite(site)!.openUrl ?? getSite(site)!.url, target: '_blank', rel: 'noreferrer' },
+            h('a', { class: 'panel__link', href: openUrl(site), target: '_blank', rel: 'noreferrer' },
                 fill(t('openSite'), { host: siteHost(site) }), ...external())),
         h('p', { class: 'panel__popup' }, h('span', {}, t('inPopup')), ...page.popup.map(key => h('span', { class: 'tag num' }, values[key])))
     ];
@@ -302,7 +295,7 @@ function browser() {
 }
 
 async function createReport(): Promise<string> {
-    const keys = [...new Set(SITES.flatMap(site => getSiteStorageKeys(site.id))), 'uiLanguage'];
+    const keys = [...new Set(SITES.flatMap(site => getSiteStorageKeys(site.id)))];
     const [stored, platform] = await Promise.all([chrome.storage.sync.get(keys), chrome.runtime.getPlatformInfo()]);
     const manifest = chrome.runtime.getManifest();
     const access = await Promise.all(SITES.map(async site => [site.id, site.access === 'required' ? 'required'
@@ -323,7 +316,7 @@ async function createReport(): Promise<string> {
             navigationEnabled: settings.navigationEnabled,
             width: {
                 widthEnabled: settings.widthEnabled,
-                chatWidthSetting: { value: settings.chatWidthSetting.value, unit: settings.chatWidthSetting.unit },
+                chatWidthSetting: settings.chatWidthSetting,
                 widthMin: settings.widthMin,
                 widthMax: settings.widthMax,
                 widthPercentMin: settings.widthPercentMin,
@@ -402,7 +395,7 @@ window.addEventListener('pointerup', releaseField);
 window.addEventListener('pointercancel', releaseField);
 window.addEventListener('contextmenu', releaseField);
 
-export function render() {
+function render() {
     pendingRender = fieldPress !== null;
     if (pendingRender) return;
     const wanted = [(document.activeElement as HTMLElement | null)?.dataset.key, ...focusAfterEdit];

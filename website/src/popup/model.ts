@@ -1,8 +1,8 @@
 import manifest from '../../../manifest.json';
-import { DEFAULTS, UI_THEMES, normalizeWidthFields, switchWidthUnit, type UiLanguage, type UiTheme, type Unit, type WidthFields, type WidthSetting } from '../../../src/shared/settings.ts';
+import { DEFAULTS, FONT_SIZE_RANGE, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, UI_THEMES, normalizeWidthFields, switchWidthUnit, type UiLanguage, type UiTheme, type Unit, type WidthFields, type WidthSetting } from '../../../src/shared/settings.ts';
 import { SITES as REGISTRY, type Capability } from '../../../src/shared/sites.ts';
 
-export { UI_THEMES, type UiLanguage, type UiTheme, type Unit };
+export { FONT_SIZE_RANGE, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, UI_THEMES, type UiLanguage, type UiTheme, type Unit };
 export type SiteId = 'gemini' | 'chatgpt' | 'claude' | 'deepseek' | 'googleaimode' | 'notebooklm' | 'grok';
 export type SpacingStep = 'original' | 'compact' | 'tighter';
 export type PageCondition = 'ok' | 'outdated' | 'layoutUnknown';
@@ -29,9 +29,6 @@ export const SITES: SiteInfo[] = REGISTRY.map(site => ({
 }));
 
 export const FONT_STEPS = [100, 110, 125, 140];
-export const FONT_RANGE = { min: 75, max: 200, step: 5 };
-export const LINE_HEIGHT_RANGE = { min: 1.15, max: 1.8, step: 0.01 };
-export const PARAGRAPH_RANGE = { min: 0, max: 24, step: 1 };
 export const SPACING_STEPS: Record<SpacingStep, number> = { original: 0, compact: 50, tighter: 100 };
 export const UI_LANGUAGES: { id: UiLanguage; name: string }[] = [
     { id: 'auto', name: '' }, { id: 'en', name: 'English' }, { id: 'zh_CN', name: '简体中文' }, { id: 'zh_TW', name: '繁體中文' },

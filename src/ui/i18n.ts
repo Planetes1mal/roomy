@@ -1,14 +1,14 @@
-import { joinNames } from '../shared/sites.ts';
 import type { UiLanguage } from '../shared/settings.ts';
+import * as text from './text.ts';
+
+export { fill } from './text.ts';
+export const names = (list: string[]) => text.names(list, t('localeCode'));
+export const helpUrl = (section?: 'report') => text.helpUrl(t('localeCode'), section);
 
 let dictionary: Record<string, string> | null = null;
 
 export function t(key: string): string {
     return dictionary?.[key] ?? chrome.i18n.getMessage(key);
-}
-
-export function fill(template: string, values: Record<string, string | number>): string {
-    return template.replace(/\{(\w+)\}/g, (match, key: string) => key in values ? String(values[key]) : match);
 }
 
 async function readDictionary(language: UiLanguage): Promise<Record<string, string> | null> {
@@ -26,20 +26,4 @@ async function readDictionary(language: UiLanguage): Promise<Record<string, stri
 export async function useLanguage(language: UiLanguage): Promise<void> {
     dictionary = await readDictionary(language);
     document.documentElement.lang = t('localeCode');
-}
-
-const HAN_LATIN = /(?<=\p{Script=Han})(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=\p{Script=Han})/gu;
-
-export function spaceMixed(text: string, locale: string): string {
-    return locale.startsWith('zh') ? text.replace(HAN_LATIN, ' ') : text;
-}
-
-export function names(list: string[]): string {
-    return spaceMixed(joinNames(list, t('localeCode')), t('localeCode'));
-}
-
-export function helpUrl(section?: 'report'): string {
-    const code = t('localeCode');
-    const lang = code === 'zh-CN' || code === 'zh-TW' ? code : 'en';
-    return `https://planetes1mal.github.io/roomy/?lang=${lang}#/help${section ? `/${section}` : ''}`;
 }

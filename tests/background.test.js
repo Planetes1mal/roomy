@@ -15,7 +15,7 @@ assert.strictEqual(manifest.background.service_worker, 'background.js');
 const registry = require('../src/shared/sites.ts');
 const optional = registry.optional();
 assert.ok(optional.length >= 1 && optional[0].id === 'chatgpt', 'ChatGPT is the first optional site');
-const scriptFor = site => plain(registry.getContentScript(site.id));
+const scriptFor = site => plain(registry.getContentScript(site));
 const introKey = site => registry.getStorageKeys(site.id).intro;
 
 const tabs = [

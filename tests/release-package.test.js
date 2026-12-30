@@ -38,7 +38,7 @@ const registry = require('../src/shared/sites.ts');
 const baseManifest = JSON.parse(fs.readFileSync(path.join(builtRoot, 'manifest.json'), 'utf8'));
 const referenced = [...new Set([
     ...registry.SITES.flatMap(site => {
-        const script = registry.getContentScript(site.id);
+        const script = registry.getContentScript(site);
         return [...script.js, ...script.css];
     }),
     ...baseManifest.content_scripts.flatMap(script => [...script.js, ...script.css]),
