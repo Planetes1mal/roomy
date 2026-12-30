@@ -91,7 +91,7 @@ export function build() {
     for (const page of PAGES) {
         copy(`src/${page}/${page}.html`, `${page}/${page}.html`);
         emit(`${page}/${page}.js`, bundleScript([`src/${page}/${page}.ts`], 'esm'));
-        emit(`${page}/${page}.css`, bundleStyle(['src/ui/tokens.css', 'src/ui/ui.css', `src/${page}/${page}.css`]));
+        emit(`${page}/${page}.css`, bundleStyle(['src/ui/tokens.css', 'src/ui/page.css', 'src/ui/ui.css', `src/${page}/${page}.css`]));
     }
     emit('ui/theme.js', bundleScript(['src/ui/theme.ts']));
     for (const site of SITES) {

@@ -1,5 +1,10 @@
 :root {
     color-scheme: light;
+    --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px;
+    --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    --dur-micro: 120ms; --dur-short: 220ms;
+    --radius-inner: 12px; --radius-panel: 18px; --radius-pill: 999px;
     --color-paper: oklch(98.2% 0.006 95); --color-paper-2: oklch(96.4% 0.006 95);
     --color-ink: oklch(23% 0.035 245); --color-ink-2: oklch(36% 0.035 245); --color-muted: oklch(50% 0.025 240);
     --color-rule: oklch(89.5% 0.008 230);
@@ -15,6 +20,7 @@
     --color-panel: color-mix(in oklab, var(--color-light) 84%, transparent);
     --color-wash: var(--color-accent-soft);
     --panel-shadow: var(--edge-light), var(--shadow-card);
+    --switch-thumb: var(--color-light);
 }
 [data-theme="dark"] {
     color-scheme: dark;
@@ -28,4 +34,5 @@
     --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.07), inset 0 0 0 1px oklch(100% 0 0 / 0.04);
     --shadow-card: 0 18px 40px -24px oklch(5% 0.02 240 / 0.8), 0 2px 6px -2px oklch(5% 0.02 240 / 0.5);
     --color-panel: color-mix(in oklab, var(--color-light) 90%, transparent);
+    --switch-thumb: var(--color-ink);
 }

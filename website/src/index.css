@@ -6,6 +6,8 @@
 @import "@fontsource/funnel-sans/500.css";
 @import "@fontsource/funnel-sans/600.css";
 @import "../../src/ui/tokens.css";
+@import "../../src/ui/ui.css";
+@import "../../src/popup/popup.css";
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/controls.css";

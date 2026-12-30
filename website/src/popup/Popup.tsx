@@ -145,7 +145,7 @@ function Unsupported(props: Body) {
                     <li key={site.id}>
                         <a className="sitelink" href={site.url} target="_blank" rel="noreferrer">
                             <span className="sitelink__name">{site.name}<small>{site.host}</small></span>
-                            <span className="sitelink__status" data-status={!state.sites[site.id].granted ? 'access' : state.sites[site.id].paused ? 'off' : 'on'}>{status(site.id)}</span>
+                            <span className="sitelink__status" data-status={!state.sites[site.id].granted ? 'needsAccess' : state.sites[site.id].paused ? 'off' : 'on'}>{status(site.id)}</span>
                             <Icon name="external" size={14} />
                             <span className="visually-hidden"> {t.newTab}</span>
                         </a>
