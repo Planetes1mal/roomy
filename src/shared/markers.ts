@@ -83,5 +83,11 @@ export const LEGACY = {
             'data-wgc-line', 'data-wgc-space'],
         nodeProperties: [...CURRENT.nodeProperties, '--wg-chatgpt-available-width', '--wgc-font', '--wgc-line', '--wgc-line-cut', '--wgc-mt', '--wgc-mb']
     },
+    googleaimode: {
+        ...CURRENT,
+        attributes: [...CURRENT.attributes, 'data-wg-aim-motion', 'data-wg-aim-grid', 'data-wg-aim-ready'],
+        nodeProperties: [...CURRENT.nodeProperties, '--wg-aim-available', '--wg-aim-sidebar-inset', '--wg-aim-native-bias', '--wg-aim-native',
+            '--wg-aim-source-space', '--wg-aim-tracks', '--wg-aim-source-tracks', '--wg-aim-requested']
+    },
     core: CURRENT
 } as const satisfies Record<string, LegacyMarkers>;

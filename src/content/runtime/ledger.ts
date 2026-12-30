@@ -259,9 +259,15 @@ export function createLedger(onDrift: () => void): Ledger {
             adopting = false;
             drift.takeRecords();
             for (const [group, members] of groups) {
+                const measuredOnce = group === 'reading';
                 for (const element of members) {
                     if (element.isConnected) continue;
                     members.delete(element);
+                    if (!measuredOnce) {
+                        releaseStyles(group, element, null);
+                        releaseAttributes(group, element, null);
+                        continue;
+                    }
                     const entry = owned.get(element);
                     if (!entry) continue;
                     for (const [property, style] of entry.styles) if (style.group === group) entry.styles.delete(property);

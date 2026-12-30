@@ -211,6 +211,29 @@ async function gemini(load, temp) {
     assert.deepEqual(replaced.original, ['', '', '', 'max-width: 700px !important;', '', ''],
         'width off after a second injection leaves the inline widths of the site');
 
+    const reinserted = await page('reinserted', { store: { messageFontSize: 140 }, body: conversation.replace('</chat-window>', '<hallucination-disclaimer></hallucination-disclaimer></chat-window>'), scenario: `
+        inject();
+        await wait(200);
+        const nodes = [document.querySelectorAll('.conversation-container')[1], document.querySelector('hallucination-disclaimer')];
+        const styles = () => nodes.map(node => node.style.cssText);
+        const font = () => getComputedStyle(nodes[0].querySelector('.markdown p')).fontSize;
+        out.fonts = [font()];
+        out.widened = styles();
+        const places = nodes.map(node => [node.parentNode, node.nextSibling]);
+        nodes.forEach(node => node.remove());
+        await wait(200);
+        nodes.forEach((node, index) => places[index][0].insertBefore(node, places[index][1]));
+        await wait(200);
+        out.again = styles();
+        out.fonts.push(font());
+        change({ widthEnabled:false });
+        await wait();
+        out.native = styles();` });
+    assert.deepEqual(reinserted.again, reinserted.widened, 'a turn that leaves the page and returns is widened again');
+    assert.ok(reinserted.widened.every(Boolean), `fixture: the turn and the disclaimer hold inline styles: ${JSON.stringify(reinserted)}`);
+    assert.deepEqual(reinserted.fonts, ['22.4px', '22.4px'], 'a turn that leaves the page and returns keeps its text size');
+    assert.deepEqual(reinserted.native, ['', ''], 'width off clears the inline styles of a turn that left the page and returned');
+
     const rewritten = await page('rewritten', { store: { messageFontSize: 130 }, body: conversation, scenario: `
         const text = document.querySelector('.markdown p');
         const values = () => [root.style.getPropertyValue('--wgx-font-scale'), fit(), text.style.getPropertyValue('--wgx-font')];
@@ -250,6 +273,44 @@ async function chatgpt(load, temp) {
             out.released = gutter();` });
     assert.ok(parseFloat(replaced.held) > 0, `fixture: the Timeline holds a gutter: ${JSON.stringify(replaced)}`);
     assert.equal(replaced.released, '', 'ChatGPT: Timeline off after a second injection leaves no gutter');
+}
+
+async function googleaimode(load, temp) {
+    const [, head, template] = read('tests/e2e/fixtures/googleaimode/page.html').match(/<style>([\s\S]*?)<\/style>[\s\S]*<template>([\s\S]*?)<\/template>/);
+    const layouts = { 'twenty-two': '', five: `document.body.classList.add('five');` };
+    for (const [name, setup] of Object.entries(layouts)) {
+        const out = await run(load, temp, `googleaimode-${name}`, {
+            site: 'googleaimode', store: { googleaimodeWidthSettings: { widthEnabled: true, chatWidthSetting: { value: 800, unit: 'px' } } },
+            body: `<style>${head} * { transition:none !important; }</style>${template}`,
+            scenario: `
+                ${setup}
+                Object.assign(window, { requestAnimationFrame: run => setTimeout(run, 16), cancelAnimationFrame: clearTimeout });
+                const answer = () => document.querySelector('.mZJni').getBoundingClientRect().width;
+                const marks = () => [...document.querySelectorAll('*')].filter(node =>
+                    [...node.attributes].some(({ name, value }) => name.startsWith('data-wg-aim') || value.includes('--wg-aim'))).length;
+                const native = answer();
+                inject();
+                await wait(500);
+                out.widened = [answer() > native, marks()];
+                const before = answer();
+                window.deferStorage = true;
+                delete window.widerCoreContentLoaded;
+                inject();
+                const kept = [answer()];
+                await wait(200);
+                kept.push(answer());
+                pendingGets.splice(0).forEach(done => done());
+                kept.push(answer());
+                await wait(500);
+                kept.push(answer());
+                out.kept = kept.map(width => width - before);
+                change({ googleaimodeWidthSettings:{ widthEnabled:false } });
+                await wait();
+                out.native = [answer() - native, marks()];` });
+        assert.deepEqual(out.widened, [true, 2], `fixture: Google AI Mode ${name} is widened: ${JSON.stringify(out)}`);
+        assert.deepEqual(out.kept, [0, 0, 0, 0], `Google AI Mode ${name} keeps its width before and after the new script reads the settings`);
+        assert.deepEqual(out.native, [0, 0], `Google AI Mode ${name}: width off after a takeover restores the native layout`);
+    }
 }
 
 async function legacy(load, temp) {
@@ -305,6 +366,7 @@ withPages({}, async load => {
     const temp = testFolder('takeover');
     await gemini(load, temp);
     await chatgpt(load, temp);
+    await googleaimode(load, temp);
     await legacy(load, temp);
     console.log('Gemini lifecycle and 3.4.2 takeover checks passed');
 }).catch(error => { console.error(error); process.exitCode = 1; });

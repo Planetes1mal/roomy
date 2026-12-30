@@ -80,7 +80,7 @@ type Settle = {
 
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);
 const px = (value: number) => `${Math.round(value * 100) / 100}px`;
-const transparent = (color: string) => !color || color === 'transparent' || /^rgba\(.*,\s*0\)$/.test(color);
+const translucent = (color: string) => /^rgba\(|\//.test(color);
 
 export function firstLine(text: string): string {
     for (const raw of text.split('\n')) {
@@ -93,6 +93,7 @@ export function firstLine(text: string): string {
 function lightInk(color: string): boolean {
     const values = (color.match(/[\d.]+%?/g) ?? []).map(value => value.endsWith('%') ? parseFloat(value) / 100 : parseFloat(value));
     if (/^ok(lch|lab)\(/.test(color)) return (values[0] ?? 0) > 0.6;
+    if (/^(lch|lab)\(/.test(color)) return (values[0] ?? 0) > 60;
     const scale = color.startsWith('color(') ? 1 : 255;
     const [r = 0, g = 0, b = 0] = values.slice(0, 3).map(value => value / scale);
     return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
@@ -683,6 +684,8 @@ export function createTimeline(options: TimelineOptions) {
         const unit = event.deltaMode === WheelEvent.DOM_DELTA_LINE ? ROW : event.deltaMode === WheelEvent.DOM_DELTA_PAGE ? view : 1;
         listTop += event.deltaY * unit;
         renderRows();
+        const top = options.withReads(reads => reads.rect(list).top);
+        setHover(entries[Math.floor((event.clientY - top) / ROW)] ?? null);
     }, { passive: false });
     older.addEventListener('click', () => {
         const root = scrollRoot;
@@ -715,10 +718,10 @@ export function createTimeline(options: TimelineOptions) {
 
     function readTheme(reads: Reads, root: Element): HostTheme {
         if (!themeSource || !themeSource.isConnected || !themeSource.contains(root) ||
-            transparent(reads.computed(themeSource, 'background-color'))) {
+            translucent(reads.computed(themeSource, 'background-color'))) {
             themeSource = null;
             for (let element: Element | null = root; element; element = element.parentElement) {
-                if (!transparent(reads.computed(element, 'background-color'))) {
+                if (!translucent(reads.computed(element, 'background-color'))) {
                     themeSource = element;
                     break;
                 }
@@ -837,8 +840,9 @@ export function createTimeline(options: TimelineOptions) {
             put(nav, '--wg-nav-surface', theme!.surface);
             mark(nav, 'data-tone', theme!.tone);
             nav.hidden = false;
-            if (older.hidden === olderShown) older.hidden = !olderShown;
             paintGeometry(geometry!);
+            if (!olderShown && document.activeElement === older) focusRow(0);
+            if (older.hidden === olderShown) older.hidden = !olderShown;
             if (focused && !entries.includes(focused)) {
                 if (rows.get(focused)?.button === document.activeElement) focusRow(wantedActive);
                 else focused = null;

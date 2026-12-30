@@ -229,7 +229,7 @@ html:where(.wider-width-active) {
 
     model-response thinking-overlay,
     response-container thinking-overlay {
-        direction: ltr !important;
+        direction: inherit !important;
         justify-content: flex-start !important;
         align-items: flex-start !important;
     }
@@ -237,8 +237,7 @@ html:where(.wider-width-active) {
     model-response thinking-overlay .thinking-container,
     response-container thinking-overlay .thinking-container {
         align-self: flex-start !important;
-        margin-left: 0 !important;
-        margin-right: auto !important;
+        margin-inline: 0 auto !important;
     }
 
     model-response single-image .hero-caption-row .caption,
@@ -257,8 +256,7 @@ html:where(.wider-width-active) {
 
     :is(model-response, response-container, .response-container, .presented-response-container)
         .attachment-container:has(generated-image) {
-        margin-left: 0 !important;
-        margin-right: auto !important;
+        margin-inline: 0 auto !important;
     }
 
     :is(model-response, response-container, .response-container, .presented-response-container)

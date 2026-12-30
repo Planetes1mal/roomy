@@ -111,7 +111,6 @@ export type Effect<A, B = null> = {
         read(ctx: SiteContext, reads: Reads): B;
         write(data: B, writes: Writes, ctx: SiteContext): void;
     };
-    retire?(writes: Writes): void;
 };
 
 export type WatchEvent = { readonly type: string; readonly reason: FrameReason; readonly delay?: number; readonly target?: string };

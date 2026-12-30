@@ -369,6 +369,39 @@ require('./browser.js').withPages({}, async function (load) {
     assert.deepStrictEqual(rtlInsets, [0, 0],
         'a full-width right-to-left question starts at the right edge on a right-to-left page and on a left-to-right page');
 
+    const picture = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='1'/%3E";
+    const reply = (dir, overlay = '') => `<div class="conversation-container" dir="${dir}"><model-response>
+        <thinking-overlay ${overlay}><div class="thinking-container">Thinking</div></thinking-overlay>
+        <div class="attachment-container"><generated-image></generated-image></div>
+        <single-image><div class="image-button"><img width="240" height="1" alt="" src="${picture}"></div>
+            <div class="hero-caption-row"><span class="caption">Caption</span></div></single-image>
+    </model-response></div>`;
+    const {starts} = await measurePage(load, path.join(temp, 'direction.html'), `<!doctype html><style>
+        model-response, generated-image, single-image { display:block; }
+        thinking-overlay { display:flex; }
+        .conversation-container { max-width:760px; margin:auto; }
+        .attachment-container { width:708px; margin-inline:auto; }
+        img { display:block; margin:auto; }
+    </style><style>${read('dist/content/gemini.css')}</style><body>
+        ${reply('ltr')}${reply('ltr', 'style="direction:rtl"')}${reply('rtl')}
+        ${loadGemini({ chatWidthSetting:{value:1200,unit:'px'} })}
+        ${script(`
+            window.addEventListener('load', async () => {
+                await wait();
+                report({starts:qa('.conversation-container').map(column => {
+                    const start = (inner, outer) => {
+                        const [a, b] = [inner, outer].map(node => node.getBoundingClientRect());
+                        return column.dir === 'rtl' ? b.right - a.right : a.left - b.left;
+                    };
+                    const get = selector => column.querySelector(selector);
+                    return {thinking:start(get('.thinking-container'), column), generated:start(get('.attachment-container'), column),
+                        image:start(get('img'), column), caption:start(get('.caption'), column)};
+                })});
+            });
+        `)}`, 2000, 1200);
+    assert.deepStrictEqual(starts, Array(3).fill({thinking:0, generated:0, image:480, caption:480}),
+        'thinking text, generated images and captions start with the prose on left-to-right and right-to-left pages');
+
     const measure = (width, height) => measurePage(load, path.join(temp, 'fixture.html'), html, width, height);
     const report = await measure(2000, 1200);
     const failures = [];
