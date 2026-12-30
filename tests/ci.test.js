@@ -9,7 +9,7 @@ const all = ['layout', 'sites', 'popup'];
 assert.deepEqual(plan(notes), { website: true, suites: [] });
 assert.deepEqual(plan(['docs/PRIVACY.md']), { website: true, suites: [] });
 assert.deepEqual(plan(['website/src/popup/model.ts']), { website: true, suites: [] });
-assert.deepEqual(plan(['docs/manual-checks.md', 'README.md']), { website: false, suites: [] });
+assert.deepEqual(plan(['CONTRIBUTING.md', 'README.md']), { website: false, suites: [] });
 assert.deepEqual(plan([]), { website: false, suites: [] });
 assert.deepEqual(plan([...notes, 'src/content/sites/gemini.css']), { website: true, suites: ['layout'] });
 assert.deepEqual(plan(['src/popup/popup.ts', 'tests/e2e/popup-sites.js']), { website: true, suites: ['popup'] });
@@ -27,7 +27,7 @@ assert.deepEqual(Object.values(suites).flat().map(name => name + '.js').sort(), 
     'each browser test must run in exactly one suite');
 const everyTest = Object.values(suites).flat().flatMap(name => name === 'sites' ? Object.keys(siteParts) : [name]).sort();
 assert.deepEqual(localTests(null).sort(), everyTest, 'a local run without a base covers every browser test once');
-assert.deepEqual(localTests(['docs/manual-checks.md', ...notes]), [], 'documents need no browser');
+assert.deepEqual(localTests(['CONTRIBUTING.md', ...notes]), [], 'documents need no browser');
 assert.deepEqual(localTests(['src/popup/popup.ts']).sort(), [...suites.smoke, ...suites.popup].sort());
 assert.deepEqual(browserJobs(all).flat().sort(), everyTest, 'the jobs of a full run cover every browser test once');
 assert.deepEqual(Object.values(siteParts).flat().sort(), readdirSync(join(__dirname, 'e2e/fixtures')).filter(name => !name.startsWith('.')).sort(), 'the parts cover every site fixture once');

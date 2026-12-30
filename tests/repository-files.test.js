@@ -20,8 +20,8 @@ const PUBLIC = [
     /^scripts\/((build|ci|package|release|store|check-release|check-test-numbers|fonts)\.ts|test\.js|package\.json)$/,
     /^website\//,
     /^fonts\/(fonts\.css|OFL-(Funnel|NotoSans(SC|TC))\.txt|funnel-(sans|display)-\d00\.woff2|noto-sans-(sc|tc)\/\d+\.woff2)$/,
-    /^docs\/(PRIVACY\.md|engineering\.md|sites\.md|manual-checks\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
-    /^docs\/images\/(conversation-(before|after)\.png|settings-injection\.svg)$/,
+    /^docs\/(PRIVACY\.md|i18n\/(README\.zh-TW|CHANGELOG\.zh-(CN|TW))\.md)$/,
+    /^docs\/images\/conversation-(before|after)\.png$/,
     /^docs\/images\/readme\/width-(700|1200)-(light|dark)\.png$/,
     /^docs\/images\/hero(\.zh-(CN|TW))?\.png$/
 ];
@@ -63,5 +63,5 @@ assert.deepStrictEqual(unexpected, [],
 const comments = files.filter(file => fs.existsSync(path.join(root, file)))
     .flatMap(file => commentLines(file, fs.readFileSync(path.join(root, file), 'utf8')));
 assert.deepStrictEqual(comments, [],
-    'Code has no comments. Delete these lines, and put the reason in a name, a test or docs/engineering.md.');
+    'Code has no comments. Delete these lines, and put the reason in a name or a test.');
 console.log(`repository file tests passed (${files.length} files)`);
