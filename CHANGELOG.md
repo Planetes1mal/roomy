@@ -4,6 +4,27 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## Unreleased
+
+### Fixes
+
+- In the popup, choosing **Custom** spacing right after another step saves the spacing that you see.
+- A change you make in the popup while an earlier save fails is kept and saved.
+- On the settings page, **Undo** brings back your slider range and width shortcuts even after you click **Restore defaults** twice.
+- A width that you are typing on the settings page is no longer lost when a change arrives from another device.
+- After you turn Roomy on for all sites from a page it does not support, the open popup updates its list of sites at once.
+- When Roomy cannot read your settings, the popup and the settings page say so instead of reporting a failed save.
+- The settings page drops an old **Saved.** or failed-save message when you switch the unit or the site, and no longer shows a second scrollbar.
+- The toolbar icon turns gray as soon as you give Roomy access to a site that you switched off.
+- In right-to-left languages, thinking text and generated images on **Gemini** line up with the answer.
+- Paragraph spacing stays right when you reset the text settings and set them again while an answer is still being written.
+- In the Timeline, the highlighted question follows the pointer while you scroll the list with the wheel.
+- The settings report shows whether the Timeline is on for ChatGPT Dots pages.
+
+### Accessibility
+
+- Pressing Enter on the earlier-messages button keeps the Timeline open and moves the keyboard focus to the first question.
+
 ## 4.0.4 (2026-12-21)
 
 ### Fixes
