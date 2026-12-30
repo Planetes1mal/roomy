@@ -95,7 +95,7 @@ assert.deepStrictEqual(plain(settings.page.popup), ['width', 'textSize', 'spacin
 assert.deepStrictEqual(plain(settings.missing), ids.slice(1));
 assert.deepStrictEqual(settings.nav.map(row => row.status), ['on', ...ids.slice(1).map(() => 'needsAccess')]);
 settings = model.settingsView(model.parseSection('#deepseek'), settingsFrom({}), allGranted);
-assert.deepStrictEqual(plain(settings.page.rows), ['siteEnabled', 'userFullWidth'], 'DeepSeek has no Timeline');
+assert.deepStrictEqual(plain(settings.page.rows), ['siteEnabled', 'userFullWidth'], 'DeepSeek has its own message navigation, so Roomy adds no Timeline');
 settings = model.settingsView(model.parseSection('#notebooklm'), settingsFrom({ notebooklmEnabled: false }), allGranted);
 assert.deepStrictEqual([plain(settings.page.rows), plain(settings.page.popup), settings.page.status],
     [['siteEnabled', 'timeline'], ['width'], 'off']);

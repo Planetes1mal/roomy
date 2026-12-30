@@ -46,6 +46,10 @@ for (const site of sites) {
     const adapter = module.default;
     assert.strictEqual(adapter.id, site.id, `${site.id}: the adapter module imports in Node without a DOM and exports its definition`);
     assert.ok(Object.keys(adapter.selectors).length, `${site.id}: adapter names its selectors`);
+    if (site.id === 'deepseek') {
+        const names = Object.values(adapter.selectors).join(' ').match(/\.[\w-]+/g);
+        assert.deepStrictEqual(names.filter(name => !/^\.(ds|md)-/.test(name)), [], 'other DeepSeek class names are build hashes that change with each build');
+    }
     const fixtures = `tests/e2e/fixtures/${site.id}`;
     if (DEDICATED_SUITES[site.id]) {
         assert.ok(!exists(fixtures), `${site.id}: a site with dedicated suites has no generic fixture`);
@@ -72,6 +76,9 @@ for (const site of sites) {
         `${site.id}: the runtime keeps the 3.4.2 core loaded flag and dispatches every 3.4.2 takeover event`);
 }
 
+assert.deepStrictEqual([registry.CORE_LOADED_FLAG, registry.CORE_TAKEOVER_EVENT, ...registry.LEGACY_TAKEOVER_EVENTS],
+    ['widerCoreContentLoaded', 'wider-core-takeover', 'wider-gemini-takeover', 'wider-chatgpt-takeover'],
+    '3.4.2 scripts in open tabs listen for these names, so they never change');
 assert.deepStrictEqual(manifest.host_permissions, ['https://gemini.google.com/*'],
     'new hosts must use optional_host_permissions so updates keep the existing install warnings');
 assert.deepStrictEqual(manifest.optional_host_permissions, plain(registry.optional().flatMap(site => site.matches)), 'optional hosts');

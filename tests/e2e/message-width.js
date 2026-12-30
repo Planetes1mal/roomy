@@ -266,6 +266,21 @@ require('./browser.js').withPages({}, async function (load) {
                 send({action:'updateWidthSetting',enabled:true,setting:{value:900,unit:'px'}});
                 const resumed = {conversation:width(conversation),
                     bubble:width(baseline.querySelector('.user-query-bubble-with-background'))};
+                const widths = () => [width(conversation), width(baseline.querySelector('input-area-v2')), width(drop)];
+                const drag = {before:widths()};
+                const pane = document.createElement('div');
+                pane.className = 'chat-container';
+                baseline.before(pane);
+                pane.append(baseline);
+                pane.classList.add('xap-drag-in-progress');
+                pane.dispatchEvent(new Event('dragenter', {bubbles:true}));
+                await new Promise(resolve => setTimeout(resolve, 100));
+                drag.during = widths();
+                pane.classList.remove('xap-drag-in-progress');
+                pane.dispatchEvent(new Event('drop', {bubbles:true}));
+                await new Promise(resolve => setTimeout(resolve, 300));
+                drag.after = widths();
+                pane.replaceWith(baseline);
                 conversation.style.setProperty('max-width','810px','important');
                 send({action:'updateWidthEnabled',enabled:false});
                 const siteOwned = conversation.style.getPropertyValue('max-width');
@@ -302,7 +317,7 @@ require('./browser.js').withPages({}, async function (load) {
                 measureImage('paused');
                 const output=document.createElement('pre');
                 output.id='results';
-                output.textContent=JSON.stringify({rows,pageProtected,pageOverlayContent,captions,layout,reading,panel:panelReport,paused,resumed,siteOwned,generated});
+                output.textContent=JSON.stringify({rows,pageProtected,pageOverlayContent,captions,layout,reading,panel:panelReport,paused,resumed,drag,siteOwned,generated});
                 document.body.appendChild(output);
             });
         `)}</body></html>`;
@@ -435,6 +450,9 @@ require('./browser.js').withPages({}, async function (load) {
         overflowX:'visible', bubble:280, codeWrap:true, density:true, font:true
     }, 'pause must restore native styles and priorities while retaining reading settings');
     assert.deepStrictEqual(report.resumed, {conversation:900,bubble:900}, 'resume restores width and bubble preference');
+    assert.strictEqual(report.drag.before[0], 900);
+    assert.deepStrictEqual(report.drag.during, report.drag.before, 'dragging a file over the chat keeps the width of the conversation, the composer and the upload card');
+    assert.deepStrictEqual(report.drag.after, report.drag.before, 'dropping the file keeps those widths');
     assert.strictEqual(report.siteOwned, '810px', 'pause must not overwrite a newer native inline value');
     assert.strictEqual(failures.length, 0, `Width regressions:\n${failures.join('\n')}`);
     const imageReports = [report];

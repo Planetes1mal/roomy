@@ -860,21 +860,24 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
 
     const share = await geminiPage('gemini-share', `
         share-viewer { display:flex; flex-direction:column; }
-        .chat-history { display:flex; flex-direction:column; max-width:800px; padding:0 32px; margin:0 auto; width:100%; }`,
-    `<main><share-landing-page><share-viewer><section class="share-viewer_chat-container"><div class="chat-history"><div>
-        <share-turn-viewer><div class="share-turn-viewer" id="turn">${geminiQuery('Shared question')}
+        .chat-history { display:flex; flex-direction:column; max-width:800px; padding:0 32px; margin:0 auto; width:100%; }
+        .top-container { max-width:800px; margin:0 auto; }`,
+    `<main><share-landing-page><share-viewer><section class="share-viewer_chat-container"><div class="top-container"><div class="share-title-section" id="title">Shared title</div></div>
+        <div class="chat-history"><div><share-turn-viewer><div class="share-turn-viewer" id="turn">${geminiQuery('Shared question')}
         <response-container><div class="response-container"><div class="presented-response-container"><div class="response-container-content">
         <message-content class="message-content"><div class="markdown markdown-main-panel"><p id="answer">Shared answer</p></div></message-content>
         </div></div></div></response-container></div></share-turn-viewer></div></div></section></share-viewer></share-landing-page></main>`, `
         out.native = { turn:rect('#turn').width };
-        out.active = { status:status().status, turn:rect('#turn').width };
+        out.active = { status:status().status, turn:rect('#turn').width, title:rect('#title').width };
         await save('messageFontSize', 125);
         out.font = px('#answer', 'fontSize');
         await save('widthEnabled', false);
-        out.off = { turn:rect('#turn').width, status:status().status };`);
+        out.off = { turn:rect('#turn').width, title:rect('#title').width, status:status().status };`);
     assert.deepStrictEqual(share.errors, []);
     assert.strictEqual(share.active.status, 'active', 'a Gemini share page is a supported conversation');
     near(share.active.turn, 1000, `a Gemini share page widens its conversation: ${JSON.stringify(share)}`);
+    near(share.active.title, 1000, 'a Gemini share page widens its title with the conversation');
+    near(share.off.title, 800, 'width off returns the share title to its native width');
     near(share.off.turn, 736, 'width off returns the share conversation to its native width');
     near(share.font, 20, 'a Gemini share page follows the text size');
 
