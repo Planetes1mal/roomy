@@ -23,24 +23,7 @@ function strings(dictionary: typeof en, demo: {
     const text = Object.fromEntries(Object.entries(dictionary).map(([key, entry]) => [key, entry.message])) as Record<keyof typeof en, string>;
     return {
         ...text, ...demo,
-        width: text.widthLabel,
-        originalWidth: text.nativeWidth,
         spacingSteps: { original: text.spacingOriginal, compact: text.spacingCompact, tighter: text.spacingTighter, custom: text.spacingCustom },
-        lineHeight: text.lineHeightLabel,
-        paragraphSpacing: text.paragraphSpacingLabel,
-        timeline: text.navigationLabel,
-        dotsTimeline: text.dotsTimelineLabel,
-        userFullWidth: text.userFullWidthLabel,
-        codeWrap: text.codeWrapLabel,
-        outdated: text.pageOutdated,
-        reload: text.reloadTab,
-        reportProblem: text.helpReportIssue,
-        percent: text.percentOfWindow,
-        from: text.rangeFrom,
-        to: text.rangeTo,
-        language: text.uiLanguageLabel,
-        languageAuto: text.uiLanguageAuto,
-        appearance: text.themeLabel,
         themes: { auto: text.themeAuto, light: text.themeLight, dark: text.themeDark }
     };
 }

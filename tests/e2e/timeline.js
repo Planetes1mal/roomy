@@ -8,7 +8,7 @@
     const { isDeepStrictEqual } = require('util');
     const { pathToFileURL } = require('url');
     const { withChrome, onlyOption, pageSetup, read, repo, script, testFolder, contrastRatio } = require('./browser.js');
-    const { bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
+    const { bundleStyle, bundleWithSite, runtimeEntry } = require('../../scripts/build.ts');
     const registry = require('../../src/shared/sites.ts');
 
     const temp = testFolder('timeline');
@@ -16,9 +16,8 @@
     const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
     const entry = runtimeEntry('tests/e2e/fixtures/reference/adapter.js', 'boot(adapter);');
-    const bundle = await bundleScriptWith({ contents: `import ${JSON.stringify(path.join(repo, 'src/content/globals.ts').split(path.sep).join('/'))};\n${entry.contents}` },
-        'iife', { 'src/shared/sites.ts': read('src/shared/sites.ts').replace('export const SITES: Site[] = [',
-            "export const SITES: Site[] = [{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'], tasks:[] },") });
+    const bundle = await bundleWithSite({ contents: `import ${JSON.stringify(path.join(repo, 'src/content/globals.ts').split(path.sep).join('/'))};\n${entry.contents}` },
+        "{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'] }");
     const style = bundleStyle(registry.SHARED_CSS);
 
     const ask = i => i === 3 ? 'Compare these two drafts\nand list what changed in the second one'

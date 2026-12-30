@@ -1,14 +1,13 @@
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { FUNNEL_RANGE, cmapCodePoints, copyright } from '../../scripts/fonts.ts';
+import { join } from 'node:path';
+import { cmapCodePoints, copyright, funnelCovers, parseRange, rangeOf } from '../../scripts/fonts.ts';
 import { SITE_COPY, STORE_COPY } from '../src/pages/copy.ts';
 import { HELP } from '../src/pages/help-copy.ts';
 import { FONT_LICENCES } from '../src/lib/licences.ts';
 import { COPY, STATE_NAMES } from '../src/pages/flows.ts';
 
-const website = join(dirname(fileURLToPath(import.meta.url)), '..');
+const website = join(import.meta.dirname, '..');
 
 type Target = { lang: 'zh-CN' | 'zh-TW'; family: string; pkg: string; css: string; slug: string };
 const TARGETS: Target[] = [
@@ -28,28 +27,11 @@ function headings(lang: Target['lang']): string[] {
     ];
 }
 
-const parseRange = (range: string): [number, number][] => range.split(',').map(part => {
-    const [from = '', to = from] = part.trim().replace(/^U\+/i, '').split('-');
-    return [parseInt(from, 16), parseInt(to, 16)];
-});
 const inRanges = (code: number, ranges: [number, number][]) => ranges.some(([from, to]) => code >= from && code <= to);
-const funnel = parseRange(FUNNEL_RANGE);
 
 function wanted(lang: Target['lang']): Set<number> {
     const codes = [...headings(lang).join('')].map(char => char.codePointAt(0)!);
-    return new Set(codes.filter(code => code > 0x20 && !inRanges(code, funnel)));
-}
-
-const hex = (code: number) => code.toString(16).toUpperCase().padStart(4, '0');
-function rangeOf(codes: number[]): string {
-    const sorted = [...codes].sort((a, b) => a - b);
-    const parts: string[] = [];
-    for (let i = 0; i < sorted.length; i++) {
-        const start = sorted[i]!;
-        while (sorted[i + 1] === sorted[i]! + 1) i++;
-        parts.push(start === sorted[i] ? `U+${hex(start)}` : `U+${hex(start)}-${hex(sorted[i]!)}`);
-    }
-    return parts.join(',');
+    return new Set(codes.filter(code => code > 0x20 && !funnelCovers(code)));
 }
 
 function slices(target: Target): { file: string; ranges: [number, number][] }[] {
@@ -81,7 +63,6 @@ async function generate(target: Target) {
     const bytes = readdirSync(fontDir).reduce((sum, name) => sum + readFileSync(join(fontDir, name)).length, 0);
     console.log(`${target.family}: ${wanted(target.lang).size} heading characters in ${faces.length} files, ${bytes} bytes`);
 }
-
 
 function fontCopyright(pkg: string): string {
     const dir = join(website, 'node_modules', pkg, 'files');

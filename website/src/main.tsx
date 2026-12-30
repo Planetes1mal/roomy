@@ -11,7 +11,6 @@ import sans500 from '@fontsource/funnel-sans/files/funnel-sans-latin-500-normal.
 for (const href of [display300, display400, sans400, sans500]) {
     document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'font', type: 'font/woff2', crossOrigin: 'anonymous', href }));
 }
-document.documentElement.dataset.skin = 'pool';
 document.fonts.ready.then(() => preloadFeatures());
 
 createRoot(document.getElementById('root')!).render(

@@ -38,7 +38,7 @@ export const content: ChatContent = {
                     ask: 'Convierte eso en propiedades personalizadas de CSS que pueda pegar en la hoja de estilos.',
                     answer: [
                         { kind: 'p', text: 'Aquí tienes la paleta como un bloque `:root`, más un degradado que puedes poner detrás de la imagen principal para que la página pase del cielo al agua como lo hace la estampa. Todos los demás valores remiten a los seis colores base, de modo que si retocas una muestra, el resto la sigue.' },
-                        { kind: 'code', lang: 'css', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
+                        { kind: 'code', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
                         { kind: 'p', text: 'La larga línea `--hero-wash` es lo único que merece ajustarse a ojo. Si el borde inferior se ve demasiado pesado junto a las fotos de producto, baja la última parada del 70 % al 55 %.' }
                     ]
                 }
@@ -78,7 +78,7 @@ export const content: ChatContent = {
                             ['Enlaces', '[swatch:#3E6A8F] Ola', '[swatch:#8DB4D8] Aguas someras', '7,9 : 1', 'Azul más claro para que los enlaces sigan siendo azules'],
                             ['Acento', '[swatch:#C9A96E] Barca', '[swatch:#D8BC86] Farolillo', '9,4 : 1', 'Precios y número de artículos en la cesta']
                         ] },
-                        { kind: 'code', lang: 'css', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
+                        { kind: 'code', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
                     ]
                 }
             ]
@@ -136,7 +136,7 @@ export const content: ChatContent = {
                     answer: [
                         { kind: 'p', text: 'Primero, deja los saltos de estrofa en exactamente una línea en blanco, sobre la misma rejilla de línea base que el texto, de modo que las páginas enfrentadas se alineen y el lector pueda contar versos a lo largo del pliego. Si una estrofa tiene que partirse entre páginas, procura dejar al menos dos versos al final de una y dos al principio de la siguiente.' },
                         { kind: 'p', text: 'La verdadera trampa es una página que termina justo en un salto de estrofa. El lector pasa la hoja y no sabe si el espacio en blanco era un salto de estrofa o el final de la página. Muchas editoriales lo resuelven con una pequeña marca al pie de la página, o moviendo un verso para que el salto caiga a mitad de página. Elijas lo que elijas, úsalo en todo el libro.' },
-                        { kind: 'code', lang: 'css', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
+                        { kind: 'code', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
                     ]
                 },
                 {

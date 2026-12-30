@@ -10,7 +10,7 @@ export type WidthChoice = 'original' | number | null;
 export const SPACING_STEPS: Readonly<Record<SpacingStep, number>> = { original: 0, compact: 50, tighter: 100 };
 export const SPACING_LABELS = { original: 'spacingOriginal', compact: 'spacingCompact', tighter: 'spacingTighter', custom: 'spacingCustom' } as const;
 export const STATUS_LABELS = { on: 'statusOn', off: 'statusOff', needsAccess: 'statusNeedsAccess' } as const;
-export const FONT_STEPS = [100, 110, 125, 140] as const;
+export const FONT_STEPS: readonly number[] = [100, 110, 125, 140];
 
 export const siteName = (site: string) => getSite(site)!.name;
 export const siteHost = (site: string) => new URL(getSite(site)!.url).hostname;
@@ -29,7 +29,7 @@ function missingSites(granted: Granted): string[] {
     return SITES.filter(site => !granted[site.id]).map(site => site.id);
 }
 
-export function spacingStep(settings: SiteSettings): SpacingStep | 'custom' | null {
+export function spacingStep(settings: Pick<SiteSettings, 'messageCompactness' | 'messageSpacingCustom'>): SpacingStep | 'custom' | null {
     if (settings.messageSpacingCustom) return 'custom';
     return (Object.keys(SPACING_STEPS) as SpacingStep[]).find(step => SPACING_STEPS[step] === settings.messageCompactness) ?? null;
 }

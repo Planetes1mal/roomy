@@ -31,11 +31,10 @@ export function Gallery(props: StripProps) {
         );
     }
     if (isState(route[1])) {
-        const closed = new URLSearchParams(location.search).get('closed') === '1';
         return (
             <div className="ia-page">
                 <Strip {...props} title={title} />
-                <main id="main" tabIndex={-1} className="ia-solo"><Device key={route[1]} stateId={route[1]} closed={closed} /></main>
+                <main id="main" tabIndex={-1} className="ia-solo"><Device key={route[1]} stateId={route[1]} /></main>
             </div>
         );
     }
@@ -65,9 +64,9 @@ function Strip(props: StripProps & { title: string }) {
     );
 }
 
-function Device({ stateId, closed }: { stateId: StateId; closed?: boolean }) {
+function Device({ stateId }: { stateId: StateId }) {
     const [state, dispatch] = useShared(stateId);
-    const [open, setOpen] = useState(!closed);
+    const [open, setOpen] = useState(true);
     const lang = localeOf(state.uiLanguage);
     const t = STRINGS[lang];
     const off = pageStateOf(state) === 'off';
@@ -76,7 +75,7 @@ function Device({ stateId, closed }: { stateId: StateId; closed?: boolean }) {
         <div className="ia-device" lang={lang}>
             <div className="ia-toolbar">
                 <span className="ia-toolbar__address">{address}</span>
-                <button type="button" className="ia-toolbar__icon" data-off={off || undefined} data-walk="icon" aria-label={t.toolbarIcon} aria-expanded={open} onClick={() => setOpen(value => !value)}>
+                <button type="button" className="ia-toolbar__icon" data-off={off || undefined} aria-label={t.toolbarIcon} aria-expanded={open} onClick={() => setOpen(value => !value)}>
                     <RoomyIcon size={18} small />
                 </button>
             </div>

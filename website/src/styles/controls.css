@@ -1,4 +1,3 @@
-.num { font-variant-numeric: tabular-nums; }
 .icon { flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 .btn {
@@ -91,7 +90,3 @@
 @keyframes langlist-rise { from { transform: translateY(calc(-1 * var(--motion-menu-rise))) scale(var(--motion-menu-from)); } }
 @keyframes langlist-fade { from { opacity: 0; } }
 @keyframes langlist-fade-out { to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) {
-  .langlist[data-state="open"] { animation: langlist-fade var(--motion-dialog-in) both; }
-  .langbtn__chevron { transition: none; }
-}

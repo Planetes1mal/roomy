@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, resolve } from 'node:path';
 import { SITES } from '../src/shared/sites.ts';
 
-export const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
+export const repoRoot = join(import.meta.dirname, '..');
 export const READMES = ['README.md', 'README.zh-CN.md', 'docs/i18n/README.zh-TW.md'];
 export const CHANGELOGS: [file: string, unreleased: string][] = [
     ['CHANGELOG.md', 'Unreleased'],

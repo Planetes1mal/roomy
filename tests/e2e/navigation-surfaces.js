@@ -6,17 +6,16 @@ require('./browser.js').withPages({ args: ['--force-prefers-reduced-motion'] }, 
     const { measurePage, pageSetup, read, repo, script, testFolder } = require('./browser.js');
     const { selectors } = require('../../src/content/sites/chatgpt.ts');
     const temp = testFolder('navigation-surfaces');
-    const { bundleScriptWith, bundleStyle } = require('../../scripts/build.ts');
+    const { bundleStyle, bundleWithSite } = require('../../scripts/build.ts');
     const runtime = file => JSON.stringify(path.join(repo, 'src/content/runtime', file).split(path.sep).join('/'));
     const rail = {
-        js: await bundleScriptWith({ contents: `import { boot } from ${runtime('boot.ts')};
+        js: await bundleWithSite({ contents: `import { boot } from ${runtime('boot.ts')};
             import { chat, NATIVE, UNKNOWN } from ${runtime('adapter.ts')};
             boot({ id:'timeline', selectors:{}, rail:window.railInsets,
                 discover() { const pane = document.querySelector('#pane'); return pane ? chat({ root:pane, scroll:pane, width:NATIVE }) : UNKNOWN; },
                 reading:{ assistantRoot:null, userBubble:'.bubble' },
                 turnKey:element => element.closest('[data-turn-key]')?.getAttribute('data-turn-key') ?? null,
-                watch:{ markers:'#pane', timing:'frame' } });` }, 'iife', { 'src/shared/sites.ts': read('src/shared/sites.ts').replace('export const SITES: Site[] = [',
-            "export const SITES: Site[] = [{ id:'timeline', matches:[], capabilities:['navigation'], tasks:[] },") }),
+                watch:{ markers:'#pane', timing:'frame' } });` }, "{ id:'timeline', matches:[], capabilities:['navigation'] }"),
         css: bundleStyle(['src/content/timeline.css'])
     };
     const near = (actual, expected, label, tolerance = 1) => assert(Math.abs(actual - expected) <= tolerance,

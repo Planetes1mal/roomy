@@ -1,10 +1,9 @@
-import { build as buildAsync, buildSync, type BuildOptions, type Plugin } from 'esbuild';
-import { cpSync, mkdirSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
+import { build as buildAsync, buildSync, type BuildOptions } from 'esbuild';
+import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { SHARED_CSS, SITES } from '../src/shared/sites.ts';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 export const outDir = join(root, 'dist');
 
 const STATIC_FILES = ['manifest.json', 'LICENSE', 'icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png'];
@@ -41,18 +40,15 @@ export function bundleScript(files: ScriptEntry, format: Format = 'iife'): strin
     return buildSync(scriptOptions(files, format)).outputFiles![0]!.text;
 }
 
-export async function bundleScriptWith(files: ScriptEntry, format: Format, overrides: Record<string, string>): Promise<string> {
-    const replaced = new Map(Object.entries(overrides).map(([file, contents]) => [resolve(root, file), contents]));
-    const plugin: Plugin = {
-        name: 'override',
-        setup(build) {
-            build.onLoad({ filter: /\.[jt]s$/ }, args => {
-                const contents = replaced.get(resolve(args.path));
-                return contents === undefined ? undefined : { contents, loader: args.path.endsWith('.ts') ? 'ts' : 'js' };
-            });
-        }
-    };
-    const result = await buildAsync({ ...scriptOptions(files, format), plugins: [plugin] });
+export async function bundleWithSite(files: ScriptEntry, site: string): Promise<string> {
+    const registry = readFileSync(join(root, 'src/shared/sites.ts'), 'utf8');
+    const start = 'export const SITES: Site[] = [';
+    if (!registry.includes(start)) throw new Error(`src/shared/sites.ts no longer contains: ${start}`);
+    const contents = registry.replace(start, `${start}${site},`);
+    const result = await buildAsync({ ...scriptOptions(files, 'iife'), plugins: [{
+        name: 'site',
+        setup: build => build.onLoad({ filter: /[\\/]src[\\/]shared[\\/]sites\.ts$/ }, () => ({ contents, loader: 'ts' }))
+    }] });
     return result.outputFiles![0]!.text;
 }
 
@@ -95,7 +91,7 @@ export function build() {
     for (const page of PAGES) {
         copy(`src/${page}/${page}.html`, `${page}/${page}.html`);
         emit(`${page}/${page}.js`, bundleScript([`src/${page}/${page}.ts`], 'esm'));
-        emit(`${page}/${page}.css`, bundleStyle(['src/ui/ui.css', `src/${page}/${page}.css`]));
+        emit(`${page}/${page}.css`, bundleStyle(['src/ui/tokens.css', 'src/ui/ui.css', `src/${page}/${page}.css`]));
     }
     emit('ui/theme.js', bundleScript(['src/ui/theme.ts']));
     for (const site of SITES) {

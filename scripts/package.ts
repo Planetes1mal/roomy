@@ -1,11 +1,10 @@
 import { mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { crc32, deflateRawSync } from 'node:zlib';
 import { build, outDir } from './build.ts';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(import.meta.dirname, '..');
 const REQUIRED = ['manifest.json', 'LICENSE', 'background.js', 'content/gemini.js', 'content/gemini.css', 'popup/popup.html', 'popup/popup.js',
     'options/options.html', 'options/options.js', '_locales/en/messages.json', 'icons/icon16.png', 'icons/icon48.png', 'icons/icon128.png'];
 

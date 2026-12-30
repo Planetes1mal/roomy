@@ -33,9 +33,6 @@
 .figure__off { align-items: center; color: var(--color-ink-2); font: 500 var(--text-md)/1.2 var(--font-body); }
 .range { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-xs); }
 .range__end { color: var(--color-muted); font-size: 0.75rem; }
-.range__slider { block-size: 28px; }
-.range__slider [data-slot="slider-thumb"] { display: block; }
-.range__slider [data-slot="slider-thumb"]:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 
 .control { display: grid; gap: var(--space-xs); }
 .control + .control { padding-block-start: var(--space-xs); border-block-start: 1px solid var(--color-rule); }

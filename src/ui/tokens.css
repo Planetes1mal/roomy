@@ -1,0 +1,31 @@
+:root {
+    color-scheme: light;
+    --color-paper: oklch(98.2% 0.006 95); --color-paper-2: oklch(96.4% 0.006 95);
+    --color-ink: oklch(23% 0.035 245); --color-ink-2: oklch(36% 0.035 245); --color-muted: oklch(50% 0.025 240);
+    --color-rule: oklch(89.5% 0.008 230);
+    --color-accent: oklch(50% 0.12 234); --color-accent-hi: oklch(44% 0.12 236); --color-accent-ink: oklch(99% 0.003 95);
+    --color-accent-soft: oklch(94% 0.025 220); --color-focus: oklch(56% 0.14 234);
+    --color-light: oklch(99.7% 0.004 95);
+    --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+    --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.9), inset 0 0 0 1px oklch(100% 0 0 / 0.55);
+    --shadow-card: 18px 28px 48px -26px oklch(52% 0.09 220 / 0.38), 2px 3px 6px -2px oklch(40% 0.05 230 / 0.12);
+    --shadow-thumb: 0 2px 4px oklch(40% 0.08 230 / 0.35);
+    --shadow-lift: 0 6px 12px -4px oklch(50% 0.12 234 / 0.5);
+    --shadow-chosen: 0 4px 10px -6px oklch(50% 0.12 234 / 0.6);
+    --color-panel: color-mix(in oklab, var(--color-light) 84%, transparent);
+    --color-wash: var(--color-accent-soft);
+    --panel-shadow: var(--edge-light), var(--shadow-card);
+}
+[data-theme="dark"] {
+    color-scheme: dark;
+    --color-paper: oklch(19.5% 0.022 238); --color-paper-2: oklch(23% 0.024 238);
+    --color-ink: oklch(95% 0.008 220); --color-ink-2: oklch(84% 0.014 225); --color-muted: oklch(70% 0.02 228);
+    --color-rule: oklch(33% 0.024 236);
+    --color-accent: oklch(74% 0.11 222); --color-accent-hi: oklch(80% 0.1 220); --color-accent-ink: oklch(19% 0.03 240);
+    --color-accent-soft: oklch(30% 0.05 230); --color-focus: oklch(78% 0.11 222);
+    --color-light: oklch(27% 0.024 236);
+    --color-error: oklch(74% 0.14 27); --color-success: oklch(76% 0.12 155);
+    --edge-light: inset 0 1px 0 oklch(100% 0 0 / 0.07), inset 0 0 0 1px oklch(100% 0 0 / 0.04);
+    --shadow-card: 0 18px 40px -24px oklch(5% 0.02 240 / 0.8), 0 2px 6px -2px oklch(5% 0.02 240 / 0.5);
+    --color-panel: color-mix(in oklab, var(--color-light) 90%, transparent);
+}

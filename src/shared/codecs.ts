@@ -30,7 +30,7 @@ const CODECS: Record<Site['storage'], Codec> = {
         widthSource: (stored, keys) => stored[keys.width!],
         readingSource: (stored, keys) => stored[keys.reading!],
         widthPayload: (width, keys) => ({ [keys.width!]: width }),
-        readingPatch: (next, changed, edit, keys) => ({ [keys.reading!]: next }),
+        readingPatch: (next, _changed, _edit, keys) => ({ [keys.reading!]: next }),
         changes: values => values
     },
     'gemini-legacy': {

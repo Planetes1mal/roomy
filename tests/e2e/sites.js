@@ -18,16 +18,14 @@
     for (const id of requested) assert(targets.some(target => target.id === id), `no fixture for ${id}`);
     const selected = requested.size ? targets.filter(target => requested.has(target.id)) : targets;
 
-    const { bundleScript, bundleScriptWith, bundleStyle, runtimeEntry } = require('../../scripts/build.ts');
+    const { bundleScript, bundleStyle, bundleWithSite, runtimeEntry } = require('../../scripts/build.ts');
 
     const testEntry = adapter => {
         const { contents } = runtimeEntry(adapter, 'window.breakSelector?.(adapter.selectors);\nconst handle = boot(adapter);\nif (handle) window.contexts.push(handle);');
         return { contents: `import ${JSON.stringify(path.join(repo, 'src/content/globals.ts').split(path.sep).join('/'))};\n${contents}` };
     };
-    const referenceSources = await bundleScriptWith(testEntry(`${fixturesRoot}/reference/adapter.js`), 'iife', {
-        'src/shared/sites.ts': read('src/shared/sites.ts').replace('export const SITES: Site[] = [',
-            "export const SITES: Site[] = [{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'], tasks:[] },")
-    });
+    const referenceSources = await bundleWithSite(testEntry(`${fixturesRoot}/reference/adapter.js`),
+        "{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'] }");
 
     const scenario = (id, expected) => `
         const ID = ${JSON.stringify(id)};

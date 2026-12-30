@@ -7,12 +7,14 @@ import { RoomyIcon } from '@/components/RoomyIcon';
 import { InstallButton, SiteFooter, SiteNav, SourceButton } from '@/components/SiteChrome';
 import { HeroStage } from '@/components/Stage';
 import { SITES } from '@/popup/model';
+import { STRINGS } from '@/popup/strings';
 import type { SiteLang } from '@/lib/route';
 import { SITE_COPY, type SiteCopy } from './copy';
+import { FONT_STEPS } from '../../../src/ui/model.ts';
 
 const TABLE_SITES = [...SITES.filter(site => site.id !== 'googleaimode'), ...SITES.filter(site => site.id === 'googleaimode')];
 
-function SitesTable({ c }: { c: SiteCopy }) {
+function SitesTable({ lang, c }: { lang: SiteLang; c: SiteCopy }) {
     const mark = (on: boolean) => on
         ? <><Check aria-hidden size={18} className="mark mark--on" /><span className="visually-hidden">{c.yes}</span></>
         : <><Minus aria-hidden size={18} className="mark" /><span className="visually-hidden">{c.no}</span></>;
@@ -22,7 +24,7 @@ function SitesTable({ c }: { c: SiteCopy }) {
                 <thead>
                     <tr>
                         <th scope="col">{c.site}</th><th scope="col">{c.capWidth}</th><th scope="col">{c.capReading}</th>
-                        <th scope="col">{c.capNavigation}</th><th scope="col">{c.capCode}</th><th scope="col">{c.access}</th>
+                        <th scope="col">{c.navigation}</th><th scope="col">{c.capCode}</th><th scope="col">{c.access}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -33,7 +35,7 @@ function SitesTable({ c }: { c: SiteCopy }) {
                             <td>{mark(site.capabilities.includes('reading'))}</td>
                             <td>{mark(site.capabilities.includes('navigation'))}</td>
                             <td>{mark(site.capabilities.includes('codeWrap'))}</td>
-                            <td className="sites-table__access">{site.required ? c.builtIn : c.grantAll}</td>
+                            <td className="sites-table__access">{site.required ? c.builtIn : STRINGS[lang].grantAll}</td>
                         </tr>
                     ))}
                 </tbody>
@@ -65,7 +67,6 @@ function WidthBars({ c }: { c: SiteCopy }) {
     );
 }
 
-const SIZES = [100, 110, 125, 140];
 function ReadingDemo({ lang, c }: { lang: SiteLang; c: SiteCopy }) {
     const [fontSize, setFontSize] = useState(110);
     const [navigation, setNavigation] = useState(true);
@@ -74,12 +75,12 @@ function ReadingDemo({ lang, c }: { lang: SiteLang; c: SiteCopy }) {
     }), [fontSize, navigation]);
     return (
         <div className="reading-demo">
-            <div className="reading-demo__controls" data-ui="">
+            <div className="reading-demo__controls">
                 <div className="demo-control">
                     <span className="demo-control__label">{c.textSize}</span>
                     <ToggleGroup type="single" className="chips chips--quad" value={String(fontSize)} aria-label={c.textSize}
                         onValueChange={next => { if (next) setFontSize(Number(next)); }}>
-                        {SIZES.map(size => <ToggleGroupItem key={size} value={String(size)} className="chip num">{size}%</ToggleGroupItem>)}
+                        {FONT_STEPS.map(size => <ToggleGroupItem key={size} value={String(size)} className="chip num">{size}%</ToggleGroupItem>)}
                     </ToggleGroup>
                 </div>
                 <label className="demo-control demo-control--row">
@@ -116,7 +117,7 @@ export function Site({ lang, onLang }: { lang: SiteLang; onLang: (lang: SiteLang
 
                 <section className="section container split" id="sites">
                     <div className="split__text"><h2>{c.sitesTitle}</h2><p className="lead">{c.sitesLead}</p></div>
-                    <div className="split__media"><SitesTable c={c} /></div>
+                    <div className="split__media"><SitesTable lang={lang} c={c} /></div>
                 </section>
 
                 <section className="section container split split--flip">

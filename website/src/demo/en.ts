@@ -38,7 +38,7 @@ export const content: ChatContent = {
                     ask: 'Turn that into CSS custom properties I can drop into the stylesheet.',
                     answer: [
                         { kind: 'p', text: 'Here is the palette as a `:root` block, plus a gradient you can put behind the hero image so the page fades from sky into water the way the print does. Every other value refers back to the six base colours, so you can retune one swatch and the rest follows.' },
-                        { kind: 'code', lang: 'css', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
+                        { kind: 'code', text: ':root {\n  --deep-wave: #1B3A5C;\n  --wave: #3E6A8F;\n  --spray: #F4F0E6;\n  --paper: #E9DDC2;\n  --boat: #C9A96E;\n  --cloud: #8A857B;\n\n  --text: var(--deep-wave);\n  --link: var(--wave);\n  --surface: var(--spray);\n  --tile: var(--paper);\n  --rule: color-mix(in oklab, var(--cloud) 45%, var(--spray));\n  --hero-wash: linear-gradient(180deg, var(--paper) 0%, var(--spray) 34%, color-mix(in oklab, var(--wave) 18%, var(--spray)) 62%, color-mix(in oklab, var(--deep-wave) 70%, var(--wave)) 100%);\n}' },
                         { kind: 'p', text: 'The long `--hero-wash` line is the only part worth tuning by eye. If the bottom edge looks too heavy against the product photos, pull the last stop down from 70% to 55%.' }
                     ]
                 }
@@ -78,7 +78,7 @@ export const content: ChatContent = {
                             ['Links', '[swatch:#3E6A8F] Wave', '[swatch:#8DB4D8] Shallow', '7.9 : 1', 'Lighter blue so links stay blue'],
                             ['Accent', '[swatch:#C9A96E] Boat', '[swatch:#D8BC86] Lantern', '9.4 : 1', 'Prices and the basket count']
                         ] },
-                        { kind: 'code', lang: 'css', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
+                        { kind: 'code', text: '@media (prefers-color-scheme: dark) {\n  :root { --surface: #0F1C2C; --tile: #1B2B3F; --text: #EDE6D6; --link: #8DB4D8; --accent: #D8BC86; }\n}' }
                     ]
                 }
             ]
@@ -136,7 +136,7 @@ export const content: ChatContent = {
                     answer: [
                         { kind: 'p', text: 'First, keep stanza breaks as exactly one blank line on the same baseline grid as the text, so facing pages line up and the reader can count lines across a spread. If a stanza has to break across pages, try to leave at least two lines at the bottom of one page and two at the top of the next.' },
                         { kind: 'p', text: 'The real trap is a page that ends exactly at a stanza break. The reader turns over and cannot tell whether the white space was a stanza break or the end of the page. Many presses solve this with a small mark at the foot of the page, or by shifting a line so the break falls mid-page. Whatever you choose, use it everywhere in the book.' },
-                        { kind: 'code', lang: 'css', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
+                        { kind: 'code', text: '.poem { max-inline-size: 30em; font: 10.5pt/14pt "EB Garamond", Garamond, serif; }\n.poem .line { padding-inline-start: 1.5em; text-indent: -1.5em; }\n.poem .stanza { margin-block-end: 14pt; break-inside: avoid-page; }' }
                     ]
                 },
                 {

@@ -52,7 +52,7 @@ export function Feature({ lang, n }: { lang: StoreLang; n: number }) {
     const demo = useMemo(() => demoStateOf(state), [state]);
     if (n === 1) {
         return (
-            <div className="promo promo--shot" data-feature="width">
+            <div className="promo promo--shot">
                 <Head lang={lang} n={n} />
                 <div className="promo__scene">
                     <Ripples />
@@ -64,7 +64,7 @@ export function Feature({ lang, n }: { lang: StoreLang; n: number }) {
     }
     if (n === 2) {
         return (
-            <div className="promo promo--shot" data-feature="reading">
+            <div className="promo promo--shot">
                 <Head lang={lang} n={n} />
                 <div className="promo__scene promo__scene--split">
                     <Ripples />
@@ -76,7 +76,7 @@ export function Feature({ lang, n }: { lang: StoreLang; n: number }) {
     }
     if (n === 3) {
         return (
-            <div className="promo promo--shot" data-feature="timeline">
+            <div className="promo promo--shot">
                 <Head lang={lang} n={n} />
                 <div className="promo__scene">
                     <Ripples />
@@ -92,7 +92,7 @@ export function Feature({ lang, n }: { lang: StoreLang; n: number }) {
 function DarkFeature({ lang, state }: { lang: StoreLang; state: PopupState }) {
     const [settings, dispatch] = useReducer(reduce, state);
     return (
-        <div className="promo promo--shot" data-feature="dark" data-theme="dark">
+        <div className="promo promo--shot" data-theme="dark">
             <Head lang={lang} n={4} />
             <div className="promo__scene">
                 <Ripples />
@@ -106,7 +106,7 @@ function DarkFeature({ lang, state }: { lang: StoreLang; state: PopupState }) {
 function SitesFeature({ lang, state }: { lang: StoreLang; state: PopupState }) {
     const t = STRINGS[lang];
     return (
-        <div className="promo promo--shot" data-feature="sites">
+        <div className="promo promo--shot">
             <Head lang={lang} n={5} />
             <div className="promo__scene promo__scene--sites">
                 <Ripples />

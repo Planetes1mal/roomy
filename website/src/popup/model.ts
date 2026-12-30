@@ -1,10 +1,10 @@
 import manifest from '../../../manifest.json';
-import { DEFAULTS, FONT_SIZE_RANGE, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, UI_THEMES, normalizeWidthFields, switchWidthUnit, type UiLanguage, type UiTheme, type Unit, type WidthFields, type WidthSetting } from '../../../src/shared/settings.ts';
+import { DEFAULTS, FONT_SIZE_RANGE, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, UI_THEMES, deriveDensityFromCompactness, normalizeWidthFields, switchWidthUnit, type UiLanguage, type UiTheme, type Unit, type WidthFields, type WidthSetting } from '../../../src/shared/settings.ts';
 import { SITES as REGISTRY, type Capability } from '../../../src/shared/sites.ts';
+import { SPACING_STEPS, spacingStep, type SpacingStep } from '../../../src/ui/model.ts';
 
-export { FONT_SIZE_RANGE, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, UI_THEMES, type UiLanguage, type UiTheme, type Unit };
+export { FONT_SIZE_RANGE, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, UI_THEMES, type Capability, type UiLanguage, type UiTheme, type Unit };
 export type SiteId = 'gemini' | 'chatgpt' | 'claude' | 'deepseek' | 'googleaimode' | 'notebooklm' | 'grok';
-export type SpacingStep = 'original' | 'compact' | 'tighter';
 export type PageCondition = 'ok' | 'outdated' | 'layoutUnknown';
 export type PageState = 'ready' | 'needsAccess' | 'off' | 'unsupportedPage' | 'pageOutdated' | 'layoutUnknown';
 export type StateId = PageState | 'gemini' | 'readyFresh';
@@ -28,13 +28,6 @@ export const SITES: SiteInfo[] = REGISTRY.map(site => ({
     capabilities: site.capabilities
 }));
 
-export const FONT_STEPS = [100, 110, 125, 140];
-export const SPACING_STEPS: Record<SpacingStep, number> = { original: 0, compact: 50, tighter: 100 };
-export const UI_LANGUAGES: { id: UiLanguage; name: string }[] = [
-    { id: 'auto', name: '' }, { id: 'en', name: 'English' }, { id: 'zh_CN', name: '简体中文' }, { id: 'zh_TW', name: '繁體中文' },
-    { id: 'ja', name: '日本語' }, { id: 'ko', name: '한국어' }, { id: 'es', name: 'Español' }
-];
-export const WINDOW_PX = 1440;
 export const VERSION = manifest.version;
 
 function siteWidths({ widthEnabled, chatWidthSetting, ...fields }: WidthFields) {
@@ -72,9 +65,8 @@ export interface PopupState {
 }
 
 export function density(compactness: number): { lineHeight: number; paragraphSpacing: number } {
-    if (compactness === 0) return { lineHeight: 1.42, paragraphSpacing: 12 };
-    const ratio = compactness / 100;
-    return { lineHeight: Number((1.4 - ratio * 0.16).toFixed(2)), paragraphSpacing: Math.round(11 - ratio * 9) };
+    const { messageLineHeight: lineHeight, messageParagraphSpacing: paragraphSpacing } = deriveDensityFromCompactness(compactness);
+    return { lineHeight, paragraphSpacing };
 }
 
 const fresh = (granted: boolean, patch: Partial<SiteState> = {}): SiteState => ({
@@ -137,22 +129,14 @@ export const missingAccess = (state: PopupState) => SITES.filter(site => !state.
 export const freshSites = (state: PopupState) => state.fresh.filter(id => !state.sites[id].granted).map(siteInfo);
 export const formatWidth = (s: SiteState, original: string) => (!s.width.on ? original : s.width.unit === 'px' ? `${s.width.value} px` : `${s.width.value}%`);
 
-export function spacingStepOf(s: SiteState): SpacingStep | 'custom' | null {
-    if (s.spacingCustom) return 'custom';
-    return (Object.keys(SPACING_STEPS) as SpacingStep[]).find(step => SPACING_STEPS[step] === s.compactness) ?? null;
-}
-
-export function columnShare(s: SiteState): number | null {
-    if (!s.width.on || !s.granted || s.paused) return null;
-    return s.width.unit === 'px' ? Math.min(1, s.width.value / WINDOW_PX) : s.width.value / 100;
-}
+export const spacingStepOf = (s: SiteState) => spacingStep({ messageCompactness: s.compactness, messageSpacingCustom: s.spacingCustom });
 
 export type Action =
-    | { type: 'site'; id?: SiteId; patch: Partial<SiteState> }
+    | { type: 'site'; id: SiteId; patch: Partial<SiteState> }
     | { type: 'width'; id: SiteId; value: number | 'original' }
     | { type: 'unit'; id: SiteId; unit: Unit }
     | { type: 'widthSettings'; id: SiteId; patch: Partial<WidthFields> }
-    | { type: 'spacing'; id?: SiteId; step: SpacingStep | 'custom' }
+    | { type: 'spacing'; id: SiteId; step: SpacingStep | 'custom' }
     | { type: 'ask'; only?: SiteId }
     | { type: 'answer'; allow: boolean }
     | { type: 'reload' }
@@ -164,7 +148,7 @@ export function reduce(state: PopupState, action: Action): PopupState {
         ({ ...state, sites: { ...state.sites, [id]: { ...state.sites[id], ...patch } } });
     switch (action.type) {
         case 'site':
-            return put(action.id ?? state.site, action.patch);
+            return put(action.id, action.patch);
         case 'width': {
             const { width } = state.sites[action.id];
             return put(action.id, { width: action.value === 'original' ? { ...width, on: false } : { ...width, on: true, value: action.value } });
@@ -177,11 +161,9 @@ export function reduce(state: PopupState, action: Action): PopupState {
             return put(action.id, siteWidths(normalizeWidthFields({ ...fields, ...patch })));
         }
         case 'spacing': {
-            const id = action.id ?? state.site;
-            const s = state.sites[id];
-            if (action.step === 'custom') return put(id, { spacingCustom: true, lineHeight: s.lineHeight, paragraphSpacing: s.paragraphSpacing });
+            if (action.step === 'custom') return put(action.id, { spacingCustom: true });
             const compactness = SPACING_STEPS[action.step];
-            return put(id, { spacingCustom: false, compactness, ...density(compactness) });
+            return put(action.id, { spacingCustom: false, compactness, ...density(compactness) });
         }
         case 'ask':
             return { ...state, asking: action.only ? [action.only] : missingAccess(state).map(site => site.id), denied: false };
