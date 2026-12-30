@@ -109,17 +109,4 @@ export const STRINGS: Record<Lang, Strings> = {
     })
 };
 
-export const fill = (text: string, vars: Record<string, string | number> = {}) =>
-    text.replace(/\{(\w+)\}/g, (_, key: string) => String(vars[key] ?? ''));
-
-const HAN_LATIN = /(?<=\p{Script=Han})(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])(?=\p{Script=Han})/gu;
-
-export function names(list: string[], lang: Lang): string {
-    const joined = new Intl.ListFormat(lang, { style: 'long', type: 'conjunction' }).format(list);
-    return lang.startsWith('zh') ? joined.replace(HAN_LATIN, ' ') : joined;
-}
-
-export function helpUrl(lang: Lang, section?: 'report'): string {
-    const siteLang = lang === 'zh-CN' || lang === 'zh-TW' ? lang : 'en';
-    return `https://planetes1mal.github.io/roomy/?lang=${siteLang}#/help${section ? `/${section}` : ''}`;
-}
+export { fill, helpUrl, names } from '../../../src/ui/text.ts';

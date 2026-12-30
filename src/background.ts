@@ -59,7 +59,7 @@ function isCurrent(registered: chrome.scripting.RegisteredContentScript, wanted:
 }
 
 async function reconcile(site: Site) {
-    const contentScript = getContentScript(site.id)!;
+    const contentScript = getContentScript(site);
     if (site.access === 'required') {
         await injectIntoOpenTabs(contentScript);
         return;
@@ -130,7 +130,7 @@ async function isOff(site: Site): Promise<boolean> {
 }
 
 async function paintSite(site: Site, off: boolean) {
-    const tabs = await chrome.tabs.query({ url: getContentScript(site.id)!.matches });
+    const tabs = await chrome.tabs.query({ url: getContentScript(site).matches });
     await Promise.all(tabs.filter(tab => tab.id !== undefined && forUrl(tab.url) === site)
         .map(tab => paintTab(tab.id!, off)));
 }

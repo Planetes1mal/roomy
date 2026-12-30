@@ -27,12 +27,12 @@ view = model.popupView(inputs({ tabSite: 'unknown-site' }));
 assert.strictEqual(view.kind, 'unsupportedPage', 'an unregistered site id falls back to the unsupported page');
 
 view = model.popupView(inputs({ granted: onlyGemini, settings: settingsFrom({ chatgptEnabled: false }), page: 'outdated' }));
-assert.deepStrictEqual(plain(view), { kind: 'needsAccess', site: 'chatgpt', missing: ids.slice(1) },
+assert.deepStrictEqual(plain(view), { kind: 'needsAccess', site: 'chatgpt' },
     'missing access wins over a paused site and an outdated page');
 
 const withheld = { ...allGranted, gemini: false };
 view = model.popupView(inputs({ tabSite: 'gemini', granted: withheld }));
-assert.deepStrictEqual(plain(view), { kind: 'needsAccess', site: 'gemini', missing: ['gemini'] },
+assert.deepStrictEqual(plain(view), { kind: 'needsAccess', site: 'gemini' },
     'a required site whose access the user withheld needs access again');
 
 view = model.popupView(inputs({ settings: settingsFrom({ chatgptEnabled: false }), page: 'widthUnknown' }));
@@ -42,17 +42,15 @@ view = model.popupView(inputs({}));
 assert.strictEqual(view.kind, 'ready');
 assert.strictEqual(view.panel.site, 'chatgpt');
 assert.strictEqual(view.panel.reading, true);
-assert.strictEqual(view.panel.width, 1, 'the default 1000 px width is the second shortcut');
-assert.strictEqual(view.panel.spacing, 'original');
 assert.strictEqual(view.reloaded, false);
 
 view = model.popupView(inputs({ page: 'outdated' }));
 assert.deepStrictEqual([view.kind, view.cause], ['pageOutdated', 'outdated']);
 view = model.popupView(inputs({ page: 'unavailable' }));
 assert.deepStrictEqual([view.kind, view.cause], ['pageOutdated', 'unavailable'], 'an unreachable page also asks for a reload');
-for (const [page, reason] of [['widthUnknown', 'width'], ['readingUnknown', 'reading'], ['notApplicable', 'notApplicable'], ['loading', 'loading']]) {
+for (const page of ['widthUnknown', 'readingUnknown', 'notApplicable', 'loading']) {
     view = model.popupView(inputs({ page }));
-    assert.deepStrictEqual([view.kind, view.reason], ['layoutUnknown', reason], `${page} maps to layoutUnknown/${reason}`);
+    assert.deepStrictEqual([view.kind, view.reason], ['layoutUnknown', page], `${page} keeps its reason`);
 }
 
 view = model.popupView(inputs({ fresh: ['claude', 'deepseek'], granted: { ...allGranted, deepseek: false }, reloaded: true }));
@@ -63,6 +61,7 @@ view = model.popupView(inputs({ tabSite: 'googleaimode' }));
 assert.strictEqual(view.panel.reading, false, 'width-only sites have no text controls');
 
 const width = stored => model.widthChoice(normalizeSiteSettings(stored, 'chatgpt'));
+assert.strictEqual(width({}), 1, 'the default 1000 px width is the second shortcut');
 assert.strictEqual(width({ chatgptWidthSettings: { widthEnabled: false } }), 'original');
 assert.strictEqual(width({ chatgptWidthSettings: { chatWidthSetting: { value: 2000, unit: 'px' } } }), 4);
 assert.strictEqual(width({ chatgptWidthSettings: { chatWidthSetting: { value: 1500, unit: 'px' } } }), null);
@@ -104,13 +103,12 @@ assert.deepStrictEqual([settings.page, plain(settings.missing)], [null, []]);
 
 const chatgpt = normalizeSiteSettings({}, 'chatgpt');
 const styled = normalizeSiteSettings({ chatgptReadingSettings: { messageFontSize: 120 } }, 'chatgpt');
-const status = patch => ({ site: 'chatgpt', protocolVersion: 2, capabilities: {}, siteEnabled: true, widthEnabled: true, status: 'active', ...patch });
+const status = patch => ({ site: 'chatgpt', protocolVersion: 2, siteEnabled: true, widthEnabled: true, status: 'active', ...patch });
 for (const [read, settings, expected, label] of [
     [undefined, chatgpt, 'ok', 'no reply'],
     ['failed', chatgpt, 'unavailable', 'the page did not answer'],
     [status({ site: 'claude' }), chatgpt, 'ok', 'another site answered'],
     [status({ protocolVersion: 1 }), chatgpt, 'outdated', 'an older protocol'],
-    [status({ capabilities: undefined }), chatgpt, 'outdated', 'no capabilities while the Timeline is on'],
     [status({ status: 'unsupported' }), chatgpt, 'widthUnknown', 'unknown width layout'],
     [status({ status: 'unsupported', widthEnabled: false }), chatgpt, 'ok', 'Original width hides the width layout state'],
     [status({ status: 'loading' }), chatgpt, 'loading', 'loading'],
@@ -125,9 +123,8 @@ for (const [read, settings, expected, label] of [
 console.log('ui model tests passed');
 
 {
-    globalThis.chrome = { i18n: { getMessage: () => '' } };
-    const { spaceMixed } = require('../src/ui/i18n.ts');
-    assert.strictEqual(spaceMixed('ChatGPT、DeepSeek和NotebookLM', 'zh-CN'), 'ChatGPT、DeepSeek 和 NotebookLM', 'Chinese lists space Latin names from Han text');
-    assert.strictEqual(spaceMixed('DeepSeek和NotebookLM', 'zh-TW'), 'DeepSeek 和 NotebookLM');
-    assert.strictEqual(spaceMixed('DeepSeek、NotebookLM', 'ja'), 'DeepSeek、NotebookLM', 'other languages keep the list as formatted');
+    const { names } = require('../src/ui/text.ts');
+    assert.strictEqual(names(['ChatGPT', 'DeepSeek', 'NotebookLM'], 'zh-CN'), 'ChatGPT、DeepSeek 和 NotebookLM', 'Chinese lists space Latin names from Han text');
+    assert.strictEqual(names(['DeepSeek', 'NotebookLM'], 'zh-TW'), 'DeepSeek 和 NotebookLM');
+    assert.strictEqual(names(['DeepSeek', 'NotebookLM'], 'ja'), 'DeepSeek、NotebookLM', 'other languages keep the list as formatted');
 }

@@ -28,7 +28,7 @@ function page(site, reverse = false) {
     const harness = script('window.chrome = { runtime:{ id:"reading-scroll", onMessage:{ addListener(){} } },' +
         'i18n:{ getMessage(){return "";} }, storage:{sync:{get(keys,cb){cb(' + JSON.stringify(store) +
         ');}},onChanged:{addListener(){}}} };');
-    const extension = registry.getContentScript(site);
+    const extension = registry.getContentScript(registry.get(site));
     const styles = extension.css.map(file => '<style>' + read('dist/' + file) + '</style>').join('');
     const layout = '<style>body{margin:0}.home[hidden]{display:none}chat-window,model-response,message-content{display:block}' +
         '[data-scroll]{display:flex;flex-direction:' + (reverse ? 'column-reverse' : 'column') +

@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { Slider as SliderPrimitive } from 'radix-ui';
-import { getRangeForUnit, type Range as WidthRange } from '../../../src/shared/settings.ts';
+import { getRangeForUnit, widthError, type Range as WidthRange } from '../../../src/shared/settings.ts';
 import { motion } from 'motion/react';
 import { M, transition } from '@/motion';
 import { Switch } from '@/components/ui/switch';
 import { Icon } from '@/components/Icon';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import {
-    FONT_RANGE, FONT_STEPS, LINE_HEIGHT_RANGE, PARAGRAPH_RANGE, clamp, has, spacingStepOf,
+    FONT_SIZE_RANGE, FONT_STEPS, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, clamp, has, spacingStepOf,
     type Action, type PopupState, type SiteId, type SpacingStep
 } from './model';
 import { fill, type Strings } from './strings';
@@ -65,8 +65,8 @@ export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph 
     };
     const commit = () => {
         if (draft === null) return;
-        const message = invalid(draft, range, t);
-        if (message) { setError(message); return; }
+        const problem = widthError(draft, range);
+        if (problem) { setError(fill(t[problem], range)); return; }
         choose(Number(draft));
     };
     const shortcuts = s.presetsByUnit[unit];
@@ -128,15 +128,15 @@ export function WidthCard({ state, id, t, dispatch, onEdit, focusOnMount, morph 
 export function TextSize({ state, id, t, dispatch }: ControlProps) {
     const s = state.sites[id];
     const label = useId();
-    const step = (delta: number) => dispatch({ type: 'site', id, patch: { fontSize: clamp(s.fontSize + delta, [FONT_RANGE.min, FONT_RANGE.max]) } });
+    const step = (delta: number) => dispatch({ type: 'site', id, patch: { fontSize: clamp(s.fontSize + delta, [FONT_SIZE_RANGE.min, FONT_SIZE_RANGE.max]) } });
     return (
         <div className="control" data-control="textSize" role="group" aria-labelledby={label}>
             <div className="control__head">
                 <h3 id={label}>{t.textSize}</h3>
                 <span className="stepper">
-                    <button type="button" className="iconbtn" aria-label={t.smaller} onClick={() => step(-FONT_RANGE.step)} disabled={s.fontSize <= FONT_RANGE.min}><Icon name="minus" size={14} /></button>
+                    <button type="button" className="iconbtn" aria-label={t.smaller} onClick={() => step(-FONT_SIZE_RANGE.step)} disabled={s.fontSize <= FONT_SIZE_RANGE.min}><Icon name="minus" size={14} /></button>
                     <output className="stepper__value num" aria-live="polite">{s.fontSize}%</output>
-                    <button type="button" className="iconbtn" aria-label={t.larger} onClick={() => step(FONT_RANGE.step)} disabled={s.fontSize >= FONT_RANGE.max}><Icon name="plus" size={14} /></button>
+                    <button type="button" className="iconbtn" aria-label={t.larger} onClick={() => step(FONT_SIZE_RANGE.step)} disabled={s.fontSize >= FONT_SIZE_RANGE.max}><Icon name="plus" size={14} /></button>
                 </span>
             </div>
             <ToggleGroup type="single" className="chips chips--even" aria-labelledby={label}
@@ -170,7 +170,7 @@ export function Spacing({ state, id, t, dispatch }: ControlProps) {
                     </div>
                     <div className="custom__row">
                         <span className="custom__label">{t.paragraphSpacing}</span>
-                        <Range label={t.paragraphSpacing} value={s.paragraphSpacing} min={PARAGRAPH_RANGE.min} max={PARAGRAPH_RANGE.max} step={PARAGRAPH_RANGE.step} text={`${s.paragraphSpacing} px`}
+                        <Range label={t.paragraphSpacing} value={s.paragraphSpacing} min={PARAGRAPH_SPACING_RANGE.min} max={PARAGRAPH_SPACING_RANGE.max} step={PARAGRAPH_SPACING_RANGE.step} text={`${s.paragraphSpacing} px`}
                             onChange={v => dispatch({ type: 'site', id, patch: { paragraphSpacing: v } })} />
                         <output className="custom__value num">{s.paragraphSpacing} px</output>
                     </div>
@@ -230,21 +230,14 @@ export function ChromeDialog({ t, hosts, onAnswer }: { t: Strings; hosts: string
     );
 }
 
-function invalid(draft: string, { min, max, step }: WidthRange, t: Strings): string | null {
-    const n = Number(draft);
-    if (!draft || n < min || n > max) return fill(t.outside, { min, max });
-    if (n % step) return fill(t.rangeInvalid, { step, min, max });
-    return null;
-}
-
 export function NumberField({ label, value, limits, t, onCommit, index }: { label: string; value: number; limits: WidthRange; t: Strings; onCommit: (v: number) => void; index?: number }) {
     const [draft, setDraft] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
     const errorId = useId();
     const commit = () => {
         if (draft === null) return;
-        const message = invalid(draft, limits, t);
-        if (message) { setError(message); return; }
+        const problem = widthError(draft, limits);
+        if (problem) { setError(fill(t[problem], limits)); return; }
         setError(null); setDraft(null);
         if (Number(draft) !== value) onCommit(Number(draft));
     };

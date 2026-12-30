@@ -1,5 +1,5 @@
-import { getContentMessagePatch, getSiteKeys, getStorageChangePatch, getSiteStorageKeys, getSiteWidthStoragePayload, normalizeSiteSettings,
-    normalizeSiteWidthSettings, type SiteSettings } from '../../shared/codecs.ts';
+import { getStorageChangePatch, getSiteStorageKeys, getSiteWidthStoragePayload, normalizeSiteSettings, normalizeSiteWidthSettings,
+    type SiteSettings } from '../../shared/codecs.ts';
 import { ATTRIBUTES, CLASSES, LEGACY, type LegacyMarkers } from '../../shared/markers.ts';
 import { LAYOUT_PORT, PROTOCOL_VERSION } from '../../shared/protocol.ts';
 import { CORE_LOADED_FLAG, CORE_TAKEOVER_EVENT, LEGACY_TAKEOVER_EVENTS, get as siteById, hasCapability } from '../../shared/sites.ts';
@@ -48,7 +48,6 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     flags[CORE_LOADED_FLAG] = true;
     const site = siteById(adapter.id);
     const STORAGE_KEYS = getSiteStorageKeys(adapter.id);
-    const KEYS = getSiteKeys(adapter.id);
     const exclusion = adapter.isExcluded;
     const rules = readingRules(adapter.reading, exclusion ? (node, hit) => exclusion(node, hit, surface) : null);
     const insetsOf = (value: ChatSurface) => value.insets ?? adapter.rail ?? DEFAULT_INSETS;
@@ -357,18 +356,9 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
     function onMessage(request: unknown, _sender: chrome.runtime.MessageSender, sendResponse: (reply: unknown) => void) {
         if (!contextValid() || retired || !request || typeof request !== 'object') return;
         const message = request as { action?: unknown; enabled?: unknown; ranges?: unknown; setting?: unknown; values?: unknown };
-        const patch = getContentMessagePatch(adapter.id, message);
         if (message.action === 'getLayoutStatus') {
             scheduler.flush('status');
             sendResponse(status());
-        } else if (patch) {
-            if (loaded) {
-                Object.assign(stored, patch);
-                applySettings();
-            } else {
-                Object.assign(pendingChanges, patch);
-            }
-            sendResponse({ success: true });
         } else if (message.action === 'previewSettings') {
             if (message.values && typeof message.values === 'object') {
                 onStorage(Object.fromEntries(Object.entries(message.values).map(([key, newValue]) => [key, { newValue }])), 'sync');
@@ -377,15 +367,12 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         } else if (message.action === 'updateSiteEnabled' || message.action === 'updateReadingSettings' || message.action === 'refreshSettings') {
             if (loaded) readSettings();
             sendResponse({ success: true, protocolVersion: PROTOCOL_VERSION });
-        } else if (message.action === 'updateWidthEnabled' || message.action === 'updateWidthSetting') {
+        } else if (message.action === 'updateWidthSetting') {
             if (loaded) {
                 const next: Stored = { ...normalizeSiteWidthSettings(stored, adapter.id) };
                 if (typeof message.enabled === 'boolean') next.widthEnabled = message.enabled;
-                if (message.action === 'updateWidthSetting') {
-                    Object.assign(next, message.ranges && typeof message.ranges === 'object' ? message.ranges : {}, { chatWidthSetting: message.setting });
-                }
-                if (KEYS.width) stored[KEYS.width] = next;
-                else Object.assign(stored, getSiteWidthStoragePayload(next, adapter.id));
+                Object.assign(next, message.ranges && typeof message.ranges === 'object' ? message.ranges : {}, { chatWidthSetting: message.setting });
+                Object.assign(stored, getSiteWidthStoragePayload(next, adapter.id));
                 applySettings();
             }
             sendResponse({ success: true });

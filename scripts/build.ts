@@ -2,7 +2,7 @@ import { build as buildAsync, buildSync, type BuildOptions, type Plugin } from '
 import { cpSync, mkdirSync, readdirSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITES, getBundleSources } from '../src/shared/sites.ts';
+import { SHARED_CSS, SITES } from '../src/shared/sites.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const outDir = join(root, 'dist');
@@ -111,9 +111,8 @@ export function build(): string[] {
     emit('ui/theme.js', bundleScript(['src/ui/theme.ts']));
     files.push('ui/theme.js');
     for (const site of SITES) {
-        const sources = getBundleSources(site.id)!;
-        emit(`content/${site.id}.js`, bundleScript(runtimeEntry(sources.adapter)));
-        emit(`content/${site.id}.css`, bundleStyle(sources.css));
+        emit(`content/${site.id}.js`, bundleScript(runtimeEntry(site.adapter.ts)));
+        emit(`content/${site.id}.css`, bundleStyle(site.adapter.css ? [...SHARED_CSS, site.adapter.css] : SHARED_CSS));
         files.push(`content/${site.id}.js`, `content/${site.id}.css`);
     }
     emit('background.js', bundleScript(['src/background.ts']));

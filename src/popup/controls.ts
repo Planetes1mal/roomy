@@ -1,20 +1,21 @@
 import type { SiteSettings } from '../shared/codecs.ts';
-import { FONT_SIZE_RANGE, getRangeForUnit, switchWidthUnit, type Stored, type Unit } from '../shared/settings.ts';
-import { FONT_STEPS, SPACING_STEPS, spacingStep, widthChoice, type SpacingStep, type WidthChoice } from '../ui/model.ts';
+import {
+    FONT_SIZE_RANGE, LINE_HEIGHT_RANGE, PARAGRAPH_SPACING_RANGE, getRangeForUnit, switchWidthUnit, widthError, type Range, type Stored, type Unit
+} from '../shared/settings.ts';
+import { FONT_STEPS, SPACING_LABELS, SPACING_STEPS, spacingStep, widthChoice, widthText, type SpacingStep, type WidthChoice } from '../ui/model.ts';
 import { choiceGroup, h, icon, uid } from '../ui/dom.ts';
 import { fill, t } from '../ui/i18n.ts';
 
-export type Edit = (edit: Stored) => void;
+type Edit = (edit: Stored) => void;
 export interface Control { el: HTMLElement; update(settings: SiteSettings): void }
 
 const unitText = (unit: Unit) => unit === 'px' ? 'px' : '%';
-const widthText = (value: number, unit: Unit) => unit === 'px' ? `${value} px` : `${value}%`;
 
-function setRange(input: HTMLInputElement, min: number, max: number, step: number, value: number, text: string) {
+function setRange(input: HTMLInputElement, { min, max, step }: Range, value: number, text: string) {
     Object.assign(input, { min: String(min), max: String(max), step: String(step) });
     input.value = String(value);
     input.setAttribute('aria-valuetext', text);
-    input.style.setProperty('--fill', `${((value - min) / (max - min || 1)) * 100}%`);
+    input.style.setProperty('--fill', `${((value - min) / (max - min)) * 100}%`);
 }
 
 function slider(label: string, onInput: (value: number) => void): HTMLInputElement {
@@ -72,19 +73,16 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
         const current = settings!;
         const { unit, value } = current.chatWidthSetting;
         if (figure.value === String(value)) return reset();
-        const typed = Number(figure.value);
         const limits = getRangeForUnit(current, unit);
-        let message = '';
-        if (!figure.value || typed < limits.min || typed > limits.max) message = fill(t('outside'), { min: limits.min, max: limits.max });
-        else if (typed % limits.step) message = fill(t('rangeInvalid'), { step: limits.step, min: limits.min, max: limits.max });
-        if (message) {
+        const problem = widthError(figure.value, limits);
+        if (problem) {
             if (pressing) return;
-            error.textContent = message;
+            error.textContent = fill(t(problem), limits);
             error.hidden = false;
             figure.setAttribute('aria-invalid', 'true');
             return;
         }
-        edit({ widthEnabled: true, chatWidthSetting: { unit, value: typed } });
+        edit({ widthEnabled: true, chatWidthSetting: { unit, value: Number(figure.value) } });
     }
     figure.addEventListener('focus', () => {
         const until = new AbortController();
@@ -122,13 +120,13 @@ export function widthCard(edit: Edit, onEditShortcuts: () => void): Control {
             rangeBox.hidden = !on;
             hint.hidden = on;
             units.update(on ? unit : null);
-            setRange(range, limits.min, limits.max, limits.step, value, widthText(value, unit));
+            setRange(range, limits, value, widthText(next.chatWidthSetting));
             low.textContent = String(limits.min);
             high.textContent = String(limits.max);
             chips.update(widthChoice(next), [
                 { value: 'original', label: t('original') },
                 ...next.presetsByUnit[unit].map((preset, index) => ({
-                    value: index, label: String(preset.value), name: widthText(preset.value, unit), title: preset.name || t(preset.nameKey)
+                    value: index, label: String(preset.value), name: widthText(preset), title: preset.name || t(preset.nameKey)
                 }))
             ]);
         }
@@ -145,14 +143,11 @@ export function textCard(edit: Edit): Control {
     const value = h('output', { class: 'stepper__value num', 'aria-live': 'polite' });
     const sizes = choiceGroup<number>('chips chips--even', 'chip num', { 'aria-labelledby': sizeHeading }, size => edit({ messageFontSize: size }));
     sizes.update(null, FONT_STEPS.map(size => ({ value: size, label: `${size}%` })));
-    const labels: Record<SpacingStep | 'custom', string> = {
-        original: t('spacingOriginal'), compact: t('spacingCompact'), tighter: t('spacingTighter'), custom: t('spacingCustom')
-    };
     const steps = choiceGroup<SpacingStep | 'custom'>('segment', 'segment__item', { 'aria-labelledby': spacingHeading }, choice => {
         if (choice === 'custom') edit({ messageSpacingCustom: true });
         else edit({ messageSpacingCustom: false, messageCompactness: SPACING_STEPS[choice] });
     });
-    steps.update(null, (['original', 'compact', 'tighter', 'custom'] as const).map(choice => ({ value: choice, label: labels[choice] })));
+    steps.update(null, (['original', 'compact', 'tighter', 'custom'] as const).map(choice => ({ value: choice, label: t(SPACING_LABELS[choice]) })));
     const lineValue = h('output', { class: 'custom__value num' });
     const line = slider(t('lineHeightLabel'), next => edit({ messageLineHeight: next }));
     const paragraphValue = h('output', { class: 'custom__value num' });
@@ -183,9 +178,9 @@ export function textCard(edit: Edit): Control {
             steps.update(current);
             custom.hidden = current !== 'custom';
             lineValue.textContent = next.messageLineHeight.toFixed(2);
-            setRange(line, 1.15, 1.8, 0.01, next.messageLineHeight, next.messageLineHeight.toFixed(2));
+            setRange(line, LINE_HEIGHT_RANGE, next.messageLineHeight, next.messageLineHeight.toFixed(2));
             paragraphValue.textContent = `${next.messageParagraphSpacing} px`;
-            setRange(paragraph, 0, 24, 1, next.messageParagraphSpacing, `${next.messageParagraphSpacing} px`);
+            setRange(paragraph, PARAGRAPH_SPACING_RANGE, next.messageParagraphSpacing, `${next.messageParagraphSpacing} px`);
         }
     };
 }

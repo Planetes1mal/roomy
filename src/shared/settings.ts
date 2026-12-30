@@ -1,16 +1,16 @@
 export const UNIT_PX = 'px';
-export const UNIT_PERCENT = 'percent';
+const UNIT_PERCENT = 'percent';
 export type Unit = typeof UNIT_PX | typeof UNIT_PERCENT;
 
 export type Stored = Readonly<Record<string, unknown>>;
 export type Range = { min: number; max: number; step: number };
 export type WidthSetting = { value: number; unit: Unit };
 export type Preset = { id: string; nameKey: string; name?: string | undefined; value: number; unit: Unit };
-export type PresetsByUnit = Record<Unit, Preset[]>;
-export type WidthsByUnit = Partial<Record<Unit, number>>;
-export type Ranges = { widthMin: number; widthMax: number; widthPercentMin: number; widthPercentMax: number };
+type PresetsByUnit = Record<Unit, Preset[]>;
+type WidthsByUnit = Partial<Record<Unit, number>>;
+type Ranges = { widthMin: number; widthMax: number; widthPercentMin: number; widthPercentMax: number };
 export type WidthFields = Ranges & { widthEnabled: boolean; chatWidthSetting: WidthSetting; lastWidthByUnit: WidthsByUnit; presetsByUnit: PresetsByUnit };
-export type Density = {
+type Density = {
     messageCompactness: number;
     messageLineHeight: number;
     messageParagraphSpacing: number;
@@ -20,13 +20,6 @@ export type ReadingSettings = Density & { messageFontSize: number; userFullWidth
 export type ReadingKey = keyof ReadingSettings;
 export type UiLanguage = typeof UI_LANGUAGES[number];
 export type UiTheme = typeof UI_THEMES[number];
-export type NormalizedStorage = WidthFields & ReadingSettings & {
-    legacyChatWidth: number;
-    presets: Preset[];
-    codeWrap: boolean;
-    uiLanguage: UiLanguage;
-    uiTheme: UiTheme;
-};
 
 const PRESET_COUNT = 5;
 export const DENSITY_KEYS = ['messageCompactness', 'messageSpacingCustom', 'messageLineHeight', 'messageParagraphSpacing'] as const;
@@ -41,6 +34,8 @@ const DENSITY_APPLIED_MIN_LINE_HEIGHT = 1.24;
 const DENSITY_APPLIED_MAX_PARAGRAPH_SPACING = 11;
 const DENSITY_APPLIED_MIN_PARAGRAPH_SPACING = 2;
 export const FONT_SIZE_RANGE: Range = { min: 75, max: 200, step: 5 };
+export const LINE_HEIGHT_RANGE: Range = { min: 1.15, max: 1.8, step: 0.01 };
+export const PARAGRAPH_SPACING_RANGE: Range = { min: 0, max: 24, step: 1 };
 const UI_LANGUAGES = ['auto', 'en', 'zh_CN', 'zh_TW', 'ko', 'ja', 'es'] as const;
 export const UI_THEMES = ['auto', 'light', 'dark'] as const;
 
@@ -69,13 +64,6 @@ export const DEFAULTS = {
     widthPercentMax: 100,
     chatWidthSetting: { value: 1000, unit: UNIT_PX } as WidthSetting,
     presetsByUnit: DEFAULT_PRESETS_BY_UNIT,
-    presets: DEFAULT_PRESETS_BY_UNIT[UNIT_PX],
-    codeWrap: false,
-    userFullWidth: false,
-    messageCompactness: 0,
-    messageLineHeight: DENSITY_DEFAULT_LINE_HEIGHT,
-    messageParagraphSpacing: DENSITY_DEFAULT_PARAGRAPH_SPACING,
-    messageSpacingCustom: false,
     messageFontSize: 100,
     uiLanguage: 'auto' as UiLanguage,
     uiTheme: 'auto' as UiTheme
@@ -86,7 +74,7 @@ export function asRecord(value: unknown): Stored | null {
     return value && typeof value === 'object' ? value as Stored : null;
 }
 
-export function clampNumber(value: unknown, min: number, max: number): number {
+function clampNumber(value: unknown, min: number, max: number): number {
     const number = Number(value);
     if (!Number.isFinite(number)) return min;
     return Math.min(Math.max(number, min), max);
@@ -97,12 +85,12 @@ function roundForUnit(value: number, unit: Unit): number {
     return Math.round(value / PX_RANGE.step) * PX_RANGE.step;
 }
 
-export function normalizeUnit(unit: unknown): Unit {
+function normalizeUnit(unit: unknown): Unit {
     return unit === UNIT_PERCENT ? UNIT_PERCENT : UNIT_PX;
 }
 
-export function getDefaultPresetsForUnit(unit: unknown): Preset[] {
-    return DEFAULT_PRESETS_BY_UNIT[normalizeUnit(unit)].map(preset => ({ ...preset }));
+export function getDefaultPresetsForUnit(unit: Unit): Preset[] {
+    return DEFAULT_PRESETS_BY_UNIT[unit].map(preset => ({ ...preset }));
 }
 
 function normalizeRangeValue(value: unknown, fallback: number, range: Range): number {
@@ -137,9 +125,8 @@ function normalizeRanges(result: Stored): Ranges {
     return { widthMin, widthMax, widthPercentMin, widthPercentMax };
 }
 
-export function getRangeForUnit(ranges: Ranges, unit: unknown): Range {
-    const normalizedUnit = normalizeUnit(unit);
-    if (normalizedUnit === UNIT_PERCENT) {
+export function getRangeForUnit(ranges: Ranges, unit: Unit): Range {
+    if (unit === UNIT_PERCENT) {
         return {
             min: ranges.widthPercentMin,
             max: ranges.widthPercentMax,
@@ -152,6 +139,12 @@ export function getRangeForUnit(ranges: Ranges, unit: unknown): Range {
         max: ranges.widthMax,
         step: PX_RANGE.step
     };
+}
+
+export function widthError(text: string, { min, max, step }: Range): 'outside' | 'rangeInvalid' | null {
+    const value = Number(text);
+    if (!text || value < min || value > max) return 'outside';
+    return value % step ? 'rangeInvalid' : null;
 }
 
 export function normalizeWidthSetting(input: unknown, ranges: Ranges): WidthSetting {
@@ -188,10 +181,8 @@ export function switchWidthUnit(width: WidthFields, unit: Unit): Pick<WidthField
     };
 }
 
-export function normalizePreset(preset: unknown, index: number, ranges: Ranges, forcedUnit?: unknown): Preset {
-    const unit = forcedUnit ? normalizeUnit(forcedUnit) : normalizeUnit(asRecord(preset)?.unit);
-    const defaults = DEFAULT_PRESETS_BY_UNIT[unit];
-    const fallback = defaults[index] || defaults[0]!;
+function normalizePreset(preset: unknown, index: number, ranges: Ranges, unit: Unit): Preset {
+    const fallback = DEFAULT_PRESETS_BY_UNIT[unit][index]!;
     const source: Stored = asRecord(preset) ?? fallback;
     const valueSource = typeof source.value === 'number' ? source.value : source.width;
     const setting = normalizeWidthSetting({
@@ -208,26 +199,24 @@ export function normalizePreset(preset: unknown, index: number, ranges: Ranges, 
     };
 }
 
-export function normalizePresets(presets: unknown, ranges: Ranges, unit: unknown): Preset[] {
-    const normalizedUnit = normalizeUnit(unit);
-    const defaults = DEFAULT_PRESETS_BY_UNIT[normalizedUnit];
+function normalizePresets(presets: unknown, ranges: Ranges, unit: Unit): Preset[] {
+    const defaults = DEFAULT_PRESETS_BY_UNIT[unit];
 
     if (!Array.isArray(presets) || presets.length !== PRESET_COUNT) {
-        return defaults.map((preset, index) => normalizePreset(preset, index, ranges, normalizedUnit));
+        return defaults.map((preset, index) => normalizePreset(preset, index, ranges, unit));
     }
 
     return presets.map((preset: unknown, index) => {
-        const sourceUnit = (preset as { unit?: unknown } | null | undefined)?.unit ?? normalizedUnit;
-        const source = sourceUnit === normalizedUnit ? preset : defaults[index];
-        return normalizePreset(source, index, ranges, normalizedUnit);
+        const sourceUnit = (preset as { unit?: unknown } | null | undefined)?.unit ?? unit;
+        const source = sourceUnit === unit ? preset : defaults[index];
+        return normalizePreset(source, index, ranges, unit);
     });
 }
 
-export function normalizePresetGroups(source: unknown, ranges: Ranges): PresetsByUnit {
-    const record = asRecord(source);
-    const groups = record && typeof record.presetsByUnit === 'object' ? asRecord(record.presetsByUnit) : null;
+function normalizePresetGroups(source: Stored, ranges: Ranges): PresetsByUnit {
+    const groups = asRecord(source.presetsByUnit);
     return {
-        [UNIT_PX]: normalizePresets(groups ? groups[UNIT_PX] : record?.presets, ranges, UNIT_PX),
+        [UNIT_PX]: normalizePresets(groups ? groups[UNIT_PX] : source.presets, ranges, UNIT_PX),
         [UNIT_PERCENT]: normalizePresets(groups ? groups[UNIT_PERCENT] : undefined, ranges, UNIT_PERCENT)
     };
 }
@@ -246,13 +235,11 @@ export function deriveDensityFromCompactness(compactness: unknown): Omit<Density
     const ratio = normalizedCompactness / 100;
     const lineHeightRange = DENSITY_APPLIED_MAX_LINE_HEIGHT - DENSITY_APPLIED_MIN_LINE_HEIGHT;
     const paragraphRange = DENSITY_APPLIED_MAX_PARAGRAPH_SPACING - DENSITY_APPLIED_MIN_PARAGRAPH_SPACING;
-    const lineHeight = Number((DENSITY_APPLIED_MAX_LINE_HEIGHT - ratio * lineHeightRange).toFixed(2));
-    const paragraphSpacing = Math.round(DENSITY_APPLIED_MAX_PARAGRAPH_SPACING - ratio * paragraphRange);
 
     return {
         messageCompactness: normalizedCompactness,
-        messageLineHeight: clampNumber(lineHeight, 1.15, 1.8),
-        messageParagraphSpacing: clampNumber(paragraphSpacing, 0, 24)
+        messageLineHeight: Number((DENSITY_APPLIED_MAX_LINE_HEIGHT - ratio * lineHeightRange).toFixed(2)),
+        messageParagraphSpacing: Math.round(DENSITY_APPLIED_MAX_PARAGRAPH_SPACING - ratio * paragraphRange)
     };
 }
 
@@ -270,15 +257,14 @@ export function normalizeDensity(result: Stored): Density {
 
     return {
         messageCompactness,
-        messageLineHeight: Number(clampNumber(result.messageLineHeight, 1.15, 1.8).toFixed(2)),
-        messageParagraphSpacing: Math.round(clampNumber(result.messageParagraphSpacing, 0, 24)),
+        messageLineHeight: Number(clampNumber(result.messageLineHeight, LINE_HEIGHT_RANGE.min, LINE_HEIGHT_RANGE.max).toFixed(2)),
+        messageParagraphSpacing: Math.round(clampNumber(result.messageParagraphSpacing, PARAGRAPH_SPACING_RANGE.min, PARAGRAPH_SPACING_RANGE.max)),
         messageSpacingCustom: true
     };
 }
 
 export function normalizeFontSize(value: unknown): number {
-    if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULTS.messageFontSize;
-    return Math.round(clampNumber(value, FONT_SIZE_RANGE.min, FONT_SIZE_RANGE.max));
+    return Math.round(normalizeRangeValue(value, DEFAULTS.messageFontSize, FONT_SIZE_RANGE));
 }
 
 export function normalizeUiLanguage(value: unknown): UiLanguage {
@@ -289,67 +275,23 @@ export function normalizeUiTheme(value: unknown): UiTheme {
     return (UI_THEMES as readonly unknown[]).includes(value) ? value as UiTheme : DEFAULTS.uiTheme;
 }
 
-export function getWidthCssValue(setting: unknown): string {
-    const record = asRecord(setting);
-    const normalizedUnit = normalizeUnit(record?.unit);
-    const value = record && typeof record.value === 'number'
-        ? record.value
-        : DEFAULTS.chatWidthSetting.value;
-    return normalizedUnit === UNIT_PERCENT ? `${value}vw` : `${value}px`;
+export function getWidthCssValue({ value, unit }: WidthSetting): string {
+    return unit === UNIT_PERCENT ? `${value}vw` : `${value}px`;
 }
 
-export function getLegacyChatWidth(setting: unknown): number {
-    const record = asRecord(setting);
-    if (record && record.unit === UNIT_PX && typeof record.value === 'number') {
-        return record.value;
-    }
-
-    return DEFAULTS.chatWidthSetting.value;
+export function getLegacyChatWidth({ value, unit }: WidthSetting): number {
+    return unit === UNIT_PX ? value : DEFAULTS.chatWidthSetting.value;
 }
 
-export function normalizeStorage(result: unknown): NormalizedStorage {
-    const source = asRecord(result) ?? {};
+export function normalizeWidthFields(input: unknown): WidthFields {
+    const source = asRecord(input) ?? {};
     const ranges = normalizeRanges(source);
-    const widthSource = source.chatWidthSetting !== undefined
-        ? source.chatWidthSetting
-        : source.chatWidth;
-    const chatWidthSetting = normalizeWidthSetting(widthSource, ranges);
-    const presetsByUnit = normalizePresetGroups(source, ranges);
-    const presets = presetsByUnit[chatWidthSetting.unit];
-    const density = normalizeDensity(source);
-    const codeWrap = source.codeWrap !== undefined ? source.codeWrap === true : DEFAULTS.codeWrap;
-    const userFullWidth = source.userFullWidth !== undefined
-        ? source.userFullWidth === true
-        : DEFAULTS.userFullWidth;
-
     return {
-        ...ranges,
         widthEnabled: source.widthEnabled !== false,
-        chatWidthSetting,
+        chatWidthSetting: normalizeWidthSetting(source.chatWidthSetting !== undefined ? source.chatWidthSetting : source.chatWidth, ranges),
         lastWidthByUnit: normalizeLastWidths(source.lastWidthByUnit),
-        legacyChatWidth: getLegacyChatWidth(chatWidthSetting),
-        presetsByUnit,
-        presets,
-        codeWrap,
-        userFullWidth,
-        messageFontSize: normalizeFontSize(source.messageFontSize),
-        uiLanguage: normalizeUiLanguage(source.uiLanguage),
-        uiTheme: normalizeUiTheme(source.uiTheme),
-        ...density
-    };
-}
-
-export function normalizeWidthFields(source: unknown): WidthFields {
-    const settings = normalizeStorage(source);
-    return {
-        widthEnabled: settings.widthEnabled,
-        chatWidthSetting: settings.chatWidthSetting,
-        lastWidthByUnit: settings.lastWidthByUnit,
-        widthMin: settings.widthMin,
-        widthMax: settings.widthMax,
-        widthPercentMin: settings.widthPercentMin,
-        widthPercentMax: settings.widthPercentMax,
-        presetsByUnit: settings.presetsByUnit
+        ...ranges,
+        presetsByUnit: normalizePresetGroups(source, ranges)
     };
 }
 

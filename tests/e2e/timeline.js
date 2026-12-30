@@ -23,7 +23,7 @@
     const bundle = await bundleScriptWith({ contents: `import ${JSON.stringify(path.join(repo, 'src/content/globals.ts').split(path.sep).join('/'))};\n${entry.contents}` },
         'iife', { 'src/shared/sites.ts': read('src/shared/sites.ts').replace('export const SITES: Site[] = [',
             "export const SITES: Site[] = [{ id:'reference', matches:[], capabilities:['width','navigation','reading','userFullWidth'], tasks:[] },") });
-    const style = bundleStyle(['src/content/timeline.css', ...registry.CORE_CSS]);
+    const style = bundleStyle(registry.SHARED_CSS);
 
     const ask = i => i === 3 ? 'Compare these two drafts\nand list what changed in the second one'
         : i === 5 ? '' : `Question ${i + 1}: ${['how wide should a reading column be', 'which colour pairs pass contrast', 'why does the line height matter'][i % 3]}`;

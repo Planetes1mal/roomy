@@ -126,13 +126,13 @@ async function gemini(load, temp) {
         const status = () => send({ action:'getLayoutStatus' });
         const stretched = () => root.matches('.wider-width-active[data-wgx-full]');
         out.active = status().status;
-        send({ action:'updateUserFullWidth', enabled:true });
+        send({ action:'previewSettings', values:{ userFullWidth:true } });
         Object.assign(window.store, { widthEnabled:false, chatWidthSetting:{ value:1400, unit:'px' } });
         change({ widthEnabled:false, chatWidthSetting:{ value:1400, unit:'px' } });
         out.paused = [status().status, fit(), root.hasAttribute('data-wgx-code-wrap'), stretched()];
         send({ action:'updateWidthSetting', setting:{ value:1500, unit:'px' } });
         out.message = status().status;
-        send({ action:'updateWidthEnabled', enabled:true });
+        send({ action:'previewSettings', values:{ widthEnabled:true } });
         out.resumed = [fit(), stretched()];
         const input = document.querySelector('input-container');
         input.remove();
@@ -150,10 +150,10 @@ async function gemini(load, temp) {
     const deferred = await page('deferred', { defer: true, scenario: `
         inject();
         await wait();
-        send({ action:'updateWidthEnabled', enabled:false });
+        send({ action:'previewSettings', values:{ widthEnabled:false } });
         pendingGets.splice(0).forEach(done => done());
         out.loaded = [send({ action:'getLayoutStatus' }).status, fit(), root.hasAttribute('data-wgx-code-wrap')];
-        send({ action:'updateWidthEnabled', enabled:true });
+        send({ action:'previewSettings', values:{ widthEnabled:true } });
         out.resumed = fit();` });
     assert.deepEqual(deferred.loaded, ['paused', '', true], 'a width message before storage loads still applies, and storage loads unrelated preferences');
     assert.equal(deferred.resumed, '1200px', 'late storage retains the saved width');
@@ -161,7 +161,7 @@ async function gemini(load, temp) {
     const sitePaused = await page('site-paused', { defer: true, store: { geminiEnabled: false }, scenario: `
         inject();
         await wait();
-        send({ action:'updateWidthSetting', setting:{ value:1400, unit:'px' }, enabled:true });
+        send({ action:'previewSettings', values:{ chatWidthSetting:{ value:1400, unit:'px' }, widthEnabled:true } });
         out.early = root.classList.contains('wider-core-active');
         pendingGets.splice(0).forEach(done => done());
         const paused = send({ action:'getLayoutStatus' });

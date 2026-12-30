@@ -48,10 +48,6 @@ export function requestAccess(sites: readonly string[] = SITES.map(site => site.
     return chrome.permissions.request({ origins });
 }
 
-function track(run: Promise<unknown>) {
-    writes = Promise.all([writes, run.catch(() => {})]);
-}
-
 export function flush(): Promise<unknown> {
     saveDrafts();
     return writes;
@@ -65,10 +61,10 @@ async function readSite(site: string): Promise<Record<string, unknown>> {
     return stored;
 }
 
-function write(site: string, patch: Patch, messages: SiteMessage[]): Promise<boolean> {
+function write(site: string, patch: Patch, message: SiteMessage): Promise<boolean> {
     Object.assign(store.stored, patch);
     const run = chrome.storage.sync.set(patch).then(() => {
-        for (const message of messages) void notifySiteTabs(site, message);
+        void notifySiteTabs(site, message);
         return true;
     }, async error => {
         console.error('[Roomy] Settings could not be saved:', error);
@@ -78,7 +74,7 @@ function write(site: string, patch: Patch, messages: SiteMessage[]): Promise<boo
         failure(site);
         return false;
     });
-    track(run);
+    writes = Promise.all([writes, run]);
     return run;
 }
 
@@ -96,23 +92,11 @@ function draftPatch(site: string, draft: Draft): Patch {
 }
 
 function saveDraft(site: string): Promise<boolean> {
-    const draft = drafts.get(site);
+    const draft = drafts.get(site)!;
     clearTimeout(previews.get(site));
     previews.delete(site);
-    if (!draft) return Promise.resolve(true);
     drafts.delete(site);
-    const messages: SiteMessage[] = [];
-    if (draft.width) {
-        const width = store.settings[site]!;
-        messages.push({
-            action: 'updateWidthSetting',
-            setting: width.chatWidthSetting,
-            ranges: { widthMin: width.widthMin, widthMax: width.widthMax, widthPercentMin: width.widthPercentMin, widthPercentMax: width.widthPercentMax },
-            enabled: width.widthEnabled
-        });
-    }
-    if (draft.reading) messages.push({ action: 'updateReadingSettings' });
-    return write(site, draftPatch(site, draft), messages);
+    return write(site, draftPatch(site, draft), { action: 'refreshSettings' });
 }
 
 function saveDrafts() {
@@ -127,13 +111,8 @@ function preview(site: string) {
     if (previews.has(site)) return;
     previews.set(site, setTimeout(async () => {
         previews.delete(site);
-        const draft = drafts.get(site);
-        if (!draft) return;
-        const message: SiteMessage = { action: 'previewSettings', values: draftPatch(site, draft) };
-        const tabs = await siteTabs(site).catch(() => []);
-        for (const tab of tabs) {
-            if (!tab.discarded && tab.id !== undefined) chrome.tabs.sendMessage(tab.id, message).catch(() => {});
-        }
+        const message: SiteMessage = { action: 'previewSettings', values: draftPatch(site, drafts.get(site)!) };
+        for (const id of await siteTabs(site).catch(() => [])) chrome.tabs.sendMessage(id, message).catch(() => {});
     }, PREVIEW_GAP_MS));
 }
 
@@ -165,31 +144,27 @@ export function applyReading(site: string, edit: Stored): () => Promise<boolean>
 
 export function saveEnabled(site: string, enabled: boolean): Promise<boolean> {
     store.settings[site]!.siteEnabled = enabled;
-    return write(site, getSiteEnabledPatch(site, enabled), [{ action: 'updateSiteEnabled' }]);
+    return write(site, getSiteEnabledPatch(site, enabled), { action: 'updateSiteEnabled' });
 }
 
 export function saveNavigation(site: string, enabled: boolean): Promise<boolean> {
     store.settings[site]!.navigationEnabled = enabled;
-    return write(site, getSiteNavigationPatch(site, enabled), [{ action: 'refreshSettings' }]);
+    return write(site, getSiteNavigationPatch(site, enabled), { action: 'refreshSettings' });
 }
 
 export function saveDotsTimeline(site: string, enabled: boolean): Promise<boolean> {
     store.settings[site]!.dotsTimeline = enabled;
-    return write(site, getSiteDotsTimelinePatch(site, enabled), [{ action: 'refreshSettings' }]);
+    return write(site, getSiteDotsTimelinePatch(site, enabled), { action: 'refreshSettings' });
 }
 
 export function saveLanguage(language: UiLanguage): Promise<void> {
     store.uiLanguage = language;
-    const run = chrome.storage.sync.set({ uiLanguage: language });
-    track(run);
-    return run;
+    return chrome.storage.sync.set({ uiLanguage: language });
 }
 
 export function saveTheme(theme: UiTheme): Promise<void> {
     store.uiTheme = theme;
-    const run = chrome.storage.sync.set({ uiTheme: theme });
-    track(run);
-    return run;
+    return chrome.storage.sync.set({ uiTheme: theme });
 }
 
 function isNoReceiver(error: unknown): boolean {
@@ -219,10 +194,11 @@ export async function readLayoutStatus(site: string, tabId: number): Promise<Lay
     }
 }
 
-async function siteTabs(site: string): Promise<chrome.tabs.Tab[]> {
-    const record = getSite(site);
-    if (!record || !await chrome.permissions.contains({ origins: record.matches })) return [];
-    return chrome.tabs.query({ url: getContentScript(site)!.matches });
+async function siteTabs(site: string): Promise<number[]> {
+    const record = getSite(site)!;
+    if (!await chrome.permissions.contains({ origins: record.matches })) return [];
+    const tabs = await chrome.tabs.query({ url: getContentScript(record).matches });
+    return tabs.flatMap(tab => tab.discarded || tab.id === undefined ? [] : [tab.id]);
 }
 
 const latest = new Map<string, SiteMessage>();
@@ -232,21 +208,19 @@ export function onOutdatedTab(listener: (tabId: number) => void) {
     outdated = listener;
 }
 
-export async function notifySiteTabs(site: string, message: SiteMessage): Promise<void> {
-    if (getSite(site)!.modeUrl && message.action === 'updateWidthSetting') message = { action: 'refreshSettings' };
-    const versioned = message.action !== 'updateWidthSetting';
+async function notifySiteTabs(site: string, message: SiteMessage): Promise<void> {
     const key = `${site}:${message.action}`;
     latest.set(key, message);
     try {
-        const tabs = await siteTabs(site);
+        const ids = await siteTabs(site);
         if (latest.get(key) !== message) return;
-        await Promise.all(tabs.filter(tab => !tab.discarded && tab.id !== undefined).map(async tab => {
+        await Promise.all(ids.map(async id => {
             try {
-                const reply = await chrome.tabs.sendMessage<SiteMessage, LayoutStatus | undefined>(tab.id!, message);
-                if (versioned && !((reply?.protocolVersion ?? 0) >= PROTOCOL_VERSION)) outdated(tab.id!);
+                const reply = await chrome.tabs.sendMessage<SiteMessage, LayoutStatus | undefined>(id, message);
+                if ((reply?.protocolVersion ?? 0) < PROTOCOL_VERSION) outdated(id);
             } catch (error) {
                 if (isNoReceiver(error)) await restoreSiteScript(site);
-                else if (versioned) outdated(tab.id!);
+                else outdated(id);
             }
         }));
     } catch (error) {

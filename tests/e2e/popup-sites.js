@@ -277,7 +277,7 @@
             await popup.click('[data-control="spacing"] [data-value="original"]');
             await popup.evaluate('flush()');
             assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('messageCompactness').then(s => s.messageCompactness)`), 0);
-            assert(await popup.evaluate(`window.sent.includes('updateWidthSetting') && window.sent.includes('updateReadingSettings')`), 'edits reach the open tab');
+            assert(await popup.evaluate(`window.sent.includes('refreshSettings')`), 'edits reach the open tab');
             await popup.click('input.switch[data-control="siteEnabled"]');
             await popup.ready(`document.getElementById('popup').dataset.view === 'off'`);
             assert.strictEqual(await popup.evaluate(`chrome.storage.sync.get('geminiEnabled').then(s => s.geminiEnabled)`), false);
@@ -403,7 +403,7 @@
                 const elapsed = performance.now() - window.started;
                 const slider = document.querySelector('.custom .slider');
                 await new Promise(resolve => setTimeout(resolve, 120));
-                const last = window.messages.filter(m => m.action === 'previewSettings' || m.action === 'updateReadingSettings').at(-1);
+                const last = window.messages.filter(m => m.action === 'previewSettings' || m.action === 'refreshSettings').at(-1);
                 return { elapsed, writes: window.writes, value: slider.valueAsNumber, live: last?.action === 'previewSettings' ? last.values.messageLineHeight : (await chrome.storage.sync.get('messageLineHeight')).messageLineHeight,
                     failed: !!document.querySelector('#body .notice[data-kind="problem"]') };
             })()`);
