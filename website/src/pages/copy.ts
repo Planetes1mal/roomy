@@ -11,7 +11,7 @@ const en = {
     help: 'Help',
     skip: 'Skip to content',
     heroTitle: 'Choose how wide your AI chats are.',
-    heroLead: 'Roomy widens the conversation on Gemini, ChatGPT, Claude and four more sites, and sets the text size on each.',
+    heroLead: 'Roomy widens the conversation on Gemini, ChatGPT, Claude and four more sites, and sets the text size on five of them.',
     stageNote: 'Roomy’s own code runs in this sample chat. Change the width in Roomy, then ask one of the suggested questions.',
     column: 'Conversation width',
     chatTitle: 'Sample AI chat with Roomy running',
@@ -75,7 +75,7 @@ const zh: typeof en = {
     help: '帮助',
     skip: '跳到正文',
     heroTitle: 'AI 对话多宽，由你决定。',
-    heroLead: 'Roomy 能加宽 Gemini、ChatGPT、Claude 等 7\u00a0个网站的对话区，还能分别调字号。',
+    heroLead: 'Roomy 能加宽 Gemini、ChatGPT、Claude 等 7\u00a0个网站的对话区，其中 5\u00a0个还能调字号。',
     stageNote: '下面运行的是 Roomy 的真实代码。在 Roomy 里换个宽度，再点一个推荐问题试试。',
     column: '对话宽度',
     chatTitle: '运行着 Roomy 的 AI 对话示例',
@@ -139,7 +139,7 @@ const zhTW: typeof en = {
     help: '說明',
     skip: '跳到主要內容',
     heroTitle: 'AI 對話要多寬，由你決定。',
-    heroLead: 'Roomy 能加寬 Gemini、ChatGPT、Claude 等七個網站的對話區域，也能分別設定字型大小。',
+    heroLead: 'Roomy 能加寬 Gemini、ChatGPT、Claude 等七個網站的對話區域，其中五個還能調整字型大小。',
     stageNote: '下方執行的是 Roomy 的實際程式碼。先在 Roomy 換個寬度，再點一個建議問題試試看。',
     column: '對話寬度',
     chatTitle: '執行 Roomy 的 AI 對話範例',
@@ -206,4 +206,13 @@ export const STORE_COPY: Record<StoreLang, { tagline: string; title: string; cha
     ja: { tagline: 'AI チャットをワイドに、読みやすく。', title: 'AI チャットの幅を、自分で選べる。', chat: 'Roomy を有効にしたサンプル会話' },
     ko: { tagline: 'AI 채팅은 더 넓게, 읽기는 더 편하게.', title: 'AI 채팅 너비를 직접 정하세요.', chat: 'Roomy가 켜진 샘플 대화' },
     es: { tagline: 'Chats de IA más anchos, lectura más cómoda.', title: 'Elige el ancho de tus chats de IA.', chat: 'Chat de ejemplo con Roomy activado' }
+};
+
+export const HEADLINES: Record<StoreLang, string[]> = {
+    en: ['Choose how wide the conversation is', 'Set the text size and line spacing', 'Point at the Timeline to jump back', 'A dark look for the popup and settings', 'Seven sites, turned on with one click'],
+    'zh-CN': ['对话区多宽，由你决定', '字号和行距，按你的习惯调', '指向时间线，跳回任何一个问题', '弹窗和设置页都有深色外观', '7 个网站，点一次全部启用'],
+    'zh-TW': ['對話區要多寬，由你決定', '字型大小和行距，照你的習慣調', '指向時間軸，跳回任何一個問題', '彈出視窗和設定頁都有深色外觀', '7 個網站，點一次全部啟用'],
+    ja: ['会話の幅を、自分で決められる', '文字サイズと行間を、好みに合わせて', 'タイムラインから質問へジャンプ', 'ポップアップと設定にダークモード', '7 つのサイトを、ワンクリックで有効に'],
+    ko: ['대화 너비를 직접 정하세요', '글자 크기와 줄 간격을 취향대로', '타임라인에 포인터를 올려 질문으로 이동', '팝업과 설정에도 어두운 모양', '사이트 7곳을 한 번에 켜세요'],
+    es: ['Elige el ancho de la conversación', 'Ajusta el tamaño del texto y el interlineado', 'Apunta a la cronología para volver atrás', 'Aspecto oscuro para la ventana y la configuración', 'Siete sitios, activados con un clic']
 };

@@ -33,8 +33,12 @@ export function InstallButton({ c, large, note }: { c: SiteCopy; large?: boolean
                     if (error instanceof DOMException && error.name === 'AbortError') return;
                 }
             }
-            await navigator.clipboard.writeText(url);
-            setCopied(true);
+            try {
+                await navigator.clipboard.writeText(url);
+                setCopied(true);
+            } catch {
+                prompt(c.openOnComputer, url);
+            }
         };
         return (
             <>

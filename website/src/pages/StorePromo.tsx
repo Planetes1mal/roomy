@@ -7,16 +7,8 @@ import { SITES, density, initialState, reduce, seed, type PopupState } from '@/p
 import { STRINGS } from '@/popup/strings';
 import { Settings } from '@/settings/Settings';
 import type { StoreLang } from '@/lib/route';
-import { STORE_COPY } from './copy';
+import { HEADLINES, STORE_COPY } from './copy';
 
-const HEADLINES: Record<StoreLang, string[]> = {
-    en: ['Choose how wide the conversation is', 'Set the text size and line spacing', 'Point at the Timeline to jump back', 'A dark look for the popup and settings', 'Seven sites, turned on with one click'],
-    'zh-CN': ['对话区多宽，由你决定', '字号和行距，按你的习惯调', '指向时间线，跳回任何一个问题', '弹窗和设置页都有深色外观', '7 个网站，点一次全部启用'],
-    'zh-TW': ['對話區要多寬，由你決定', '字型大小和行距，照你的習慣調', '指向時間軸，跳回任何一個問題', '彈出視窗和設定頁都有深色外觀', '7 個網站，點一次全部啟用'],
-    ja: ['会話の幅を、自分で決められる', '文字サイズと行間を、好みに合わせて', 'タイムラインから質問へジャンプ', 'ポップアップと設定にダークモード', '7 つのサイトを、ワンクリックで有効に'],
-    ko: ['대화 너비를 직접 정하세요', '글자 크기와 줄 간격을 취향대로', '타임라인에 포인터를 올려 질문으로 이동', '팝업과 설정에도 어두운 모양', '사이트 7곳을 한 번에 켜세요'],
-    es: ['Elige el ancho de la conversación', 'Ajusta el tamaño del texto y el interlineado', 'Apunta a la cronología para volver atrás', 'Aspecto oscuro para la ventana y la configuración', 'Siete sitios, activados con un clic']
-};
 const README: Record<StoreLang, { before: string; after: string }> = {
     en: { before: 'Without Roomy', after: 'With Roomy' },
     'zh-CN': { before: '没有 Roomy', after: '使用 Roomy' },
