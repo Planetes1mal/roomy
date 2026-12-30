@@ -341,6 +341,13 @@
             await tall.key('ArrowDown', 40);
             const down = await focus();
             assert.deepStrictEqual([up.on, down.on], ['older', '1'], 'ArrowUp from the first question, then ArrowDown');
+            await tall.key('ArrowUp', 38);
+            await tall.key('Enter', 13);
+            await settles(tall, `[document.querySelector('.scroll').scrollTop, document.querySelector('.wg-nav-older').hidden]`, [0, true],
+                'fixture: Enter scrolls to the top and hides the button');
+            const top = [(await focus()).on, await tall.state()];
+            await tall.key('ArrowDown', 40);
+            assert.deepStrictEqual([...top, (await focus()).on], ['1', 'open', '2'], 'the hidden button passes the focus to the first question');
             await tall.close();
         });
 
@@ -395,6 +402,30 @@
             }
             await dark.capture('timeline-open-dark', false);
             await dark.close();
+        });
+
+        await check('reads modern text colours and looks through translucent backgrounds', async () => {
+            const view = await tab('colours', page(4, { dark: true }));
+            const themes = await view.evaluate(`(async () => {
+                const nav = document.querySelector('.wg-nav');
+                const paint = async (color, body, page) => {
+                    Object.assign(document.body.style, { color, backgroundColor: body });
+                    document.documentElement.style.backgroundColor = page;
+                    dispatchEvent(new Event('resize'));
+                    await new Promise(r => setTimeout(r, 100));
+                    return [nav.dataset.tone, nav.style.getPropertyValue('--wg-nav-surface')];
+                };
+                const themes = [];
+                for (const color of ['lab(95 0 0)', 'lch(95 0 0)', 'oklch(0.95 0 0)']) themes.push(await paint(color, '', ''));
+                for (const tint of ['rgba(255, 255, 255, 0.03)', 'oklch(0.2 0 0 / 0)', 'color-mix(in srgb, white 0%, transparent)']) {
+                    themes.push(await paint('', tint, 'rgb(1, 2, 3)'));
+                    await paint('', '', '');
+                }
+                return themes;
+            })()`);
+            await view.close();
+            assert.deepStrictEqual(themes, [...Array(3).fill(['dark', 'rgb(24, 24, 27)']), ...Array(3).fill(['dark', 'rgb(1, 2, 3)'])],
+                `three light text colours, then three tints over an opaque page: ${JSON.stringify(themes)}`);
         });
 
         await check('uses the system UI font when the host text is serif', async () => {
@@ -650,6 +681,23 @@
             }
             await keys.close();
             assert.deepStrictEqual(reached, ['60', '1'], `59 steps down, then 59 up: ${JSON.stringify(reached)}`);
+        });
+
+        await check('the highlight follows a resting pointer while the wheel scrolls the panel', async () => {
+            const view = await tab('wheel-hover', page(100, { answer: 300 }));
+            const point = await view.tick(5);
+            await view.mouse('mouseMoved', point.x, point.y);
+            await view.ready(`document.querySelector('.wg-nav').dataset.state === 'open'`, 'the panel opens');
+            await view.mouse('mouseMoved', point.left, point.y);
+            const rows = [];
+            for (let step = 0; step < 5; step++) {
+                await view.mouse('mouseWheel', point.left, point.y, { deltaX: 0, deltaY: 90 });
+                await sleep(100);
+                rows.push(await view.evaluate(`[document.elementFromPoint(${point.left}, ${point.y}).closest('.wg-nav-row').getAttribute('aria-posinset'),
+                    ...[...document.querySelectorAll('.wg-nav-hover')].map(tick => tick.closest('.wg-nav-row').getAttribute('aria-posinset'))]`));
+            }
+            await view.close();
+            assert.deepStrictEqual(rows, ['9', '12', '15', '18', '21'].map(row => [row, row]), 'the row under the pointer, then the highlighted rows');
         });
 
         await check('a right-to-left page keeps the rail geometry and each question its own direction', async () => {

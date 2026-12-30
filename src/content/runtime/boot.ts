@@ -259,7 +259,6 @@ export function boot(adapter: SiteAdapter): RuntimeHandle | null {
         }
         layoutPorts.clear();
         scheduler.retire(writes => {
-            for (const effect of adapter.effects ?? []) effect.retire?.(writes);
             if (held) writes.release('gutter');
         });
         rail?.destroy();

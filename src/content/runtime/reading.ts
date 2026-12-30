@@ -221,8 +221,10 @@ export function createReading(rules: ReadingRules) {
             const apply = reset || settings !== applied;
             const scopes: Element[] = reset ? [] : pending;
             pending = [];
-            if (reset) measured = new WeakSet();
-            if (next && (reset || (apply && tokens === null))) scopes.push(next);
+            if (reset || (apply && tokens === null)) {
+                measured = new WeakSet();
+                if (next) scopes.push(next);
+            }
             scope = next;
             active = true;
             applied = settings;

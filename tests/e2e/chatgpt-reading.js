@@ -19,6 +19,7 @@ require('./browser.js').withPages({}, async function (load) {
         .max-w-\\(--user-chat-width\\,70\\%\\) { max-width:70%; }
         .user-message-bubble-color, [data-user-message-bubble] { padding:10px 16px; background:#eee; line-height:24px; }
         [data-markdown-text-style] p { margin:0 0 16px; }
+        [data-md] > :last-child { margin-bottom:0; }
         [data-markdown-text-style] pre { margin:0; font-size:12px; line-height:20px; }
         .markdown p { margin:0 0 16px; }
         .markdown h3 { font-size:20px; line-height:28px; margin:16px 0 8px; }
@@ -161,6 +162,22 @@ require('./browser.js').withPages({}, async function (load) {
                 await wait();
                 out.late = px('[data-late]','fontSize');
 
+                const addParagraph = () => {
+                    const node = document.createElement('p');
+                    node.textContent = 'Growing answer';
+                    q('[data-md]').append(node);
+                    return node;
+                };
+                const last = addParagraph();
+                await reading({ messageCompactness:20 });
+                out.grown = [parseFloat(getComputedStyle(last).marginBottom)];
+                await reading({});
+                addParagraph();
+                await wait();
+                await reading({ messageCompactness:20 });
+                out.grown.push(parseFloat(getComputedStyle(last).marginBottom));
+                await reading({ userFullWidth:true, messageFontSize:125 });
+
                 await save('chatgptEnabled', false);
                 out.paused = snapshot();
                 out.pausedMarkers = document.querySelectorAll('[data-wgx-font],[data-wgx-line],[data-wgx-space]').length;
@@ -199,6 +216,7 @@ require('./browser.js').withPages({}, async function (load) {
     assert.strictEqual(r.nativeWrapOn.whiteSpace, 'pre-wrap', 'native wrap state stays authoritative');
     assert.strictEqual(r.nativeWrapOn.codeScroll, false, 'native wrap removes code overflow');
 
+    assert.deepStrictEqual(r.grown, [0, 13.2], 'a paragraph that stopped being the last one while the settings were off gets its spacing back');
     assert.strictEqual(r.pausedMarkers, 0, 'pause removes node markers');
     assert.deepStrictEqual(r.pausedRoot, [null, '', false], 'pause removes root attributes, variables and width');
     assert.strictEqual(r.unknownStatus.reading.status, 'unsupported', 'unrecognized messages are reported');

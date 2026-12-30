@@ -251,8 +251,10 @@ const captions: Effect<null, StylePlan> = {
                 const image = host.querySelector(selectors.imageButton);
                 const row = host.querySelector(selectors.captionRow);
                 if (!image || !row) continue;
-                const delta = reads.rect(image).left - reads.rect(row).left;
-                if (delta > 1) put(plan, row, 'padding-left', important(`${Math.round(delta)}px`));
+                const rtl = reads.computed(row, 'direction') === 'rtl';
+                const [inner, outer] = [reads.rect(image), reads.rect(row)];
+                const delta = rtl ? outer.right - inner.right : inner.left - outer.left;
+                if (delta > 1) put(plan, row, rtl ? 'padding-right' : 'padding-left', important(`${Math.round(delta)}px`));
             }
             return plan;
         },

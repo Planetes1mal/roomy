@@ -186,9 +186,6 @@ const motion: Effect<Motion, 'enter' | 'clear' | null> = {
             }
             writes.attributes(GROUP, new Map([[host, new Map([[READY, ''], [STATE, 'wide']])]]), 'keep');
         }
-    },
-    retire(writes) {
-        writes.release(GROUP);
     }
 };
 
