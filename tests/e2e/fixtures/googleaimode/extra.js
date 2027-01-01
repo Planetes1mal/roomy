@@ -134,6 +134,19 @@ module.exports.pageScenario = `
             out.edge = await modes('compact edge');
             out.rail = await modes('compact rail');
             out.fixed = await modes('compact rail fixed');
+            await mode('compact', 'template');
+            const earlier = q('[data-scope-id]').cloneNode(true);
+            earlier.classList.add('earlier');
+            q('[data-scope-id]').before(earlier);
+            const turnWidths = () => ['.pWvJNd', '.sources'].flatMap(part => [...document.querySelectorAll('[data-scope-id] ' + part)]
+                .map(node => Math.round(node.getBoundingClientRect().width)));
+            set(key.enabled, false);
+            await wait();
+            out.turns = { native:turnWidths() };
+            set(key.enabled, true);
+            width(1000);
+            await wait();
+            out.turns.on = turnWidths();
             out.stacked = await modes('thirteen stacked');
             width(1000);
             out.resized = [];
@@ -224,6 +237,8 @@ module.exports.check = function (out, expected, { assert, near }) {
     assert.deepStrictEqual(out.resized, [['compact', 'active', false, 'beside'], ['five', 'active', false, null],
         ['thirteen stacked', 'active', true, 'below'], ['thirteen', 'active', false, null], ['single', 'notApplicable', false, null],
         ['compact', 'active', false, 'beside'], ['five', 'active', false, null]], 'the sources stay where Google puts them at each window width');
+    assert.deepStrictEqual(out.turns.native, [708, 664, 276, 320], 'fixture: an earlier answer is wider than the latest one');
+    assert(out.turns.on.every((value, i) => value >= out.turns.native[i]), 'no answer or source gets narrower than Google shows it: ' + JSON.stringify(out.turns));
     const besideRoom = 1294 - 261 - 320 - 48;
     for (const [name, room, card] of [['compact', besideRoom, 728], ['edge', besideRoom, 728], ['rail', 476, 728], ['fixed', 708, 728],
         ['stacked', 1150 - 261 - 48], ['thirteen'], ['nested']]) {
@@ -233,7 +248,7 @@ module.exports.check = function (out, expected, { assert, near }) {
         assert.strictEqual(native.state, 'paused', label('measured with Roomy off'));
         for (const [value, sample] of Object.entries(samples)) {
             assert.deepStrictEqual([sample.kind, sample.state], ['chat', 'active'], label('recognized'));
-            if (room) near(sample.answer, Math.min(Number(value), room), label('answer width'));
+            if (room) near(sample.answer, Math.max(Math.min(Number(value), room), card ? native.answer : 0), label('answer width'));
             else assert(Number(value) === 2000 || Math.abs(sample.answer - Math.max(value, 708)) < 1, label('at least the width of Google, or its sources drop below'));
             near(sample.cardOffset, wide ? -20 : 0, label('input box lines up'));
             near(sample.card, card ?? sample.answer + (wide ? 40 : 0), label('input box follows the answer'));

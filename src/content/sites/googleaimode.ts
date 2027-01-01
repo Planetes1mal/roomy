@@ -40,7 +40,7 @@ type Layout = {
     readonly gap: number;
     readonly sources: number;
 };
-type Native = { readonly tracks: readonly number[]; readonly answer: number; readonly shown: number };
+type Native = { readonly tracks: readonly number[]; readonly answer: number };
 
 type Motion = {
     readonly reset: boolean;
@@ -76,8 +76,7 @@ function native(reads: Reads, element: Element): Native {
     if (measured?.element !== element || measured.width !== width || measured.row !== row) {
         measured = { element, width, row, ...reads.native(() => ({
             tracks: reads.computed(element, 'grid-template-columns').split(' ').map(parseFloat),
-            answer: row ? parseFloat(reads.computed(row, 'max-width')) : NaN,
-            shown: row ? reads.rect(row).width : 0
+            answer: row ? parseFloat(reads.computed(row, 'max-width')) : NaN
         }), null, 'grid') };
     }
     return measured;
@@ -91,9 +90,7 @@ function readLayout(reads: Reads, element: Element, composer: Element | null): L
     const last = composer && reads.computed(composer, 'grid-column-end');
     const compact = (first === '1' || first === '2') && last === '-2';
     if (tracks.length === 5 && gap === '0px' && (compact || (first === '2' && last === '3'))) {
-        const [start, track, space, sources] = tracks as [number, number, number, number];
-        const answer = compact ? Math.min(Math.max(track, native(reads, element).shown), track + sources) : track;
-        return { five: true, compact, span: 0, start, answer, gap: space, sources: sources - (answer - track) };
+        return { five: true, compact, span: 0, start: tracks[0]!, answer: tracks[1]!, gap: tracks[2]!, sources: tracks[3]! };
     }
     if (tracks.length !== TRACKS || gap !== `${LINE_GAP}px`) return null;
     const column = tracks[1]! + LINE_GAP;
@@ -169,6 +166,7 @@ function readMotion(ctx: SiteContext, reads: Reads): Motion {
     variables.set('--wg-aim-native', plain(`${Math.min(answer, available - inset - space - (five ? 0 : MARGIN))}px`));
     variables.set('--wg-aim-source-space', plain(`${space}px`));
     variables.set('--wg-aim-tracks', plain(`var(--wg-aim-${five ? 'five' : TEMPLATES[span]})`));
+    if (form === 'beside') variables.set('--wg-aim-widest', plain(`${native(reads, grid).answer || answer}px`));
     if (five) variables.set('--wg-aim-source-tracks', plain(`${gap}px ${sources}px`));
     const requested = getWidthCssValue(ctx.settings.chatWidthSetting);
     variables.set('--wg-aim-requested', plain(span === 13 ? `max(${requested}, ${answer}px)` : requested));
