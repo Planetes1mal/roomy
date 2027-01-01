@@ -89,7 +89,7 @@ export const LEGACY = {
         ...CURRENT,
         attributes: [...CURRENT.attributes, 'data-wg-aim-motion', GRID, 'data-wg-aim-ready', 'data-wg-aim-form'],
         nodeProperties: [...CURRENT.nodeProperties, '--wg-aim-available', '--wg-aim-sidebar-inset', '--wg-aim-native-bias', '--wg-aim-native',
-            '--wg-aim-source-space', '--wg-aim-tracks', '--wg-aim-source-tracks', '--wg-aim-requested']
+            '--wg-aim-source-space', '--wg-aim-tracks', '--wg-aim-source-tracks', '--wg-aim-requested', '--wg-aim-widest']
     },
     core: CURRENT
 } as const satisfies Record<string, LegacyMarkers>;
