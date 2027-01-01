@@ -12,28 +12,28 @@
     "demo": "node scripts/build-demo.ts"
   },
   "dependencies": {
-    "@fontsource-variable/noto-sans-sc": "^5.3.1",
-    "@fontsource-variable/noto-sans-tc": "^5.3.1",
-    "@fontsource/funnel-display": "^5.3.0",
-    "@fontsource/funnel-sans": "^5.3.0",
+    "@fontsource-variable/noto-sans-sc": "^6.0.1",
+    "@fontsource-variable/noto-sans-tc": "^6.0.1",
+    "@fontsource/funnel-display": "^6.0.0",
+    "@fontsource/funnel-sans": "^6.0.0",
     "@tailwindcss/vite": "^4.3.5",
     "cn": "^0.5.2",
-    "lucide-react": "^1.87.0",
+    "lucide-react": "^1.96.0",
     "lxgw-wenkai-tc-webfont": "^1.2.0",
     "lxgw-wenkai-webfont": "^1.7.0",
-    "motion": "^15.0.1",
-    "radix-ui": "^1.8.2",
+    "motion": "^15.0.3",
+    "radix-ui": "^1.10.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^6.3.0",
-    "oxlint": "^1.94.0",
-    "typescript": "~7.0.2",
-    "vite": "^8.4.0"
+    "@vitejs/plugin-react": "^6.4.0",
+    "oxlint": "^1.100.0",
+    "typescript": "~7.1.2",
+    "vite": "^8.4.6"
   }
 }
