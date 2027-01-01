@@ -43,7 +43,38 @@
     .five .mZJni { max-width: 708px; }
     .five .sources { flex: 1; }
     .five .oRipZb { width: auto; }
-    .across .t0ITR { grid-column: 2 / -2; }
+    .compact { width: 1294px; box-sizing: border-box; }
+    .compact .y4VEUd { right: auto; width: 1294px; box-sizing: border-box; }
+    .compact :is(.DZ13He, .QGG6Id, [data-artifact-opened], .y4VEUd) { column-gap: 0; grid-template-columns: 84px minmax(304px, 708px) 60px 260px 20px; }
+    .compact .t0ITR { grid-column: 2 / -2; margin: 0; box-sizing: border-box; width: 728px; }
+    .compact :is(.ilZyRc, .pWvJNd) { width: auto; max-width: calc(100% - 320px); }
+    .compact .ilZyRc, .compact .pWvJNd { flex: 1 1 auto; }
+    .compact .mZJni { max-width: 708px; }
+    .compact .sources { box-sizing: border-box; flex: 0 0 320px; padding-left: 0; }
+    .compact .oRipZb { width: auto; }
+    .rail, .rail .y4VEUd { width: 900px; }
+    .fixed .pWvJNd { flex: 0 0 708px; max-width: none; }
+    .fixed .sources { flex: 1 1 0; min-width: 0; }
+    .fixed, .fixed .y4VEUd { width: 1100px; }
+    .compact.edge .t0ITR { grid-column: 1 / -2; margin-left: 84px; }
+    .thirteen .t0ITR { grid-column: 2 / span 13; }
+    .thirteen :is(.ilZyRc, .pWvJNd) { width: 708px; }
+    .thirteen :is(.ilZyRc, .mZJni) { max-width: 708px; }
+    .thirteen .oRipZb { width: 316px; }
+    .stacked { width: 1150px; box-sizing: border-box; --lhs: 0px; }
+    .stacked .y4VEUd { right: auto; width: 1150px; box-sizing: border-box; }
+    .stacked :is(.DZ13He, .QGG6Id, .YNk70c, [data-artifact-opened], .y4VEUd) { grid-template-columns: minmax(64px, 1fr) repeat(20, 36px) minmax(0, 1fr); }
+    .stacked .t0ITR { grid-column: 2 / -2; margin: 0; box-sizing: border-box; width: 728px; }
+    .stacked section { max-width: 1150px; }
+    .stacked .row { flex-direction: column; }
+    .stacked .sources { padding-left: 0; }
+    .stacked .oRipZb { width: 708px; position: static; }
+    .nested .results { display: grid; gap: 0 20px; grid-template-columns: minmax(84px,1fr) repeat(20,36px) minmax(10px,1fr); }
+    .nested .results > div { grid-column: 2 / -2; }
+    .nested [data-artifact-opened] { display: contents; }
+    .nested .X5IHHb { position: fixed; inset: 0 0 auto; z-index: 1; display: grid; gap: 0 20px; grid-template-columns: minmax(84px,1fr) repeat(20,36px) minmax(10px,1fr); }
+    .nested .Lrx7Fc { position: fixed; inset: 0 auto 0 0; width: 64px; }
+    .nested { --lhs: 0px; }
     .single .YNk70c { grid-template-columns: 16px 652px 16px; }
 </style>
 </head>
@@ -69,13 +100,28 @@
             <div class="ho072b" role="navigation" data-xid="BVEPif" aria-hidden="false"><button type="button" data-sidebar="close">Close sidebar</button></div>
         </div>
         <div class="question-row"><div class="ilZyRc" data-rfsp><div class="xEFZqe"><div class="tbIZh">A short question</div></div></div></div>
-        <div data-scope-id data-mlbl><div class="row">
+        <div data-scope-id="turn" data-mlbl><div class="row">
             <div class="pWvJNd"><div class="mZJni"><h2>Answer</h2></div></div>
-            <div class="sources"><aside class="oRipZb">Source links</aside></div>
+            <div class="sources ofHStc"><aside class="oRipZb">Source links</aside></div>
         </div></div>
         <div class="y4VEUd"><div class="t0ITR"><textarea></textarea></div></div>
     </div>
     </section></div>
+</div>
+</template>
+<template id="nested">
+<div class="e9EfHf">
+    <div class="Lrx7Fc"></div>
+    <div class="results YNk70c"><div>
+        <div class="X5IHHb YNk70c"><div class="iHLPDe P3mIxe">AI Mode · All</div></div>
+        <div data-scope-id="turn"><div class="row">
+            <div class="pWvJNd"><div class="mZJni"><h2>Overview</h2></div></div>
+            <div class="sources ofHStc"><aside class="oRipZb">Source links</aside></div>
+        </div></div>
+        <div role="main" data-artifact-opened="false">
+            <div class="y4VEUd YNk70c"><div class="t0ITR"><textarea></textarea></div></div>
+        </div>
+    </div></div>
 </div>
 </template>
 </body>

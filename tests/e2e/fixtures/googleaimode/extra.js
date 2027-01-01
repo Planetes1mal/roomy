@@ -98,11 +98,63 @@ module.exports.pageScenario = `
             set(key.enabled, false);
             out.fiveNative = geometry();
             set(key.enabled, true);
-            document.body.classList.add('across');
-            out.across = [status().capabilities.width, marked()];
-            document.body.classList.remove('across');
             document.body.classList.add('single');
             out.single = [status().capabilities.width, marked()];
+            const mode = async (name, template) => {
+                q('.e9EfHf')?.remove();
+                document.body.className = name;
+                await wait();
+                document.body.append(q(template).content.cloneNode(true));
+                await wait();
+            };
+            const place = () => {
+                const [answer, card, sources, tabs] = ['.pWvJNd', '.t0ITR', '.oRipZb', '.P3mIxe'].map(rect);
+                return { kind:status().surface.kind, state:status().capabilities.width, answer:answer.width, left:answer.left,
+                    card:card.width, cardOffset:card.left - answer.left, tabsOffset:tabs.left - answer.left,
+                    below:sources.top >= answer.bottom, beside:sources.left - answer.right, sources:sources.width, end:document.documentElement.clientWidth - sources.right,
+                    form:q('[data-wg-aim-form]')?.dataset.wgAimForm ?? null };
+            };
+            const modes = async (name, template = 'template') => {
+                await mode(name, template);
+                if (name.includes('rail')) q('button[data-sidebar="close"]').click();
+                set(key.enabled, false);
+                await wait();
+                const native = place();
+                set(key.enabled, true);
+                const samples = {};
+                for (const value of [700, 1000, 2000]) { width(value); await wait(); samples[value] = place(); }
+                set(key.enabled, false);
+                await wait();
+                const back = place();
+                set(key.enabled, true);
+                return { native, samples, back };
+            };
+            width(1000);
+            out.compact = await modes('compact');
+            out.edge = await modes('compact edge');
+            out.rail = await modes('compact rail');
+            out.fixed = await modes('compact rail fixed');
+            out.stacked = await modes('thirteen stacked');
+            width(1000);
+            out.resized = [];
+            for (const name of ['compact', 'five', 'thirteen stacked', 'thirteen', 'single', 'compact', 'five']) {
+                document.body.className = name;
+                await wait();
+                out.resized.push([name, status().capabilities.width, place().below, place().form]);
+            }
+            out.thirteen = await modes('thirteen');
+            await mode('thirteen nested', '#nested');
+            q('.t0ITR').style.gridColumn = 'auto';
+            await wait();
+            out.overview = [status().surface.kind, marked()];
+            q('.e9EfHf').remove();
+            const nested = q('#nested').content;
+            const question = document.createElement('div');
+            question.className = 'ilZyRc';
+            question.setAttribute('data-rfsp', '');
+            question.innerHTML = '<div class="xEFZqe"><div class="tbIZh">A follow-up</div></div>';
+            nested.querySelector('[data-artifact-opened]').prepend(question);
+            out.nested = await modes('thirteen nested', '#nested');
             report(out);
         } catch (error) { report({error:String(error.stack || error)}); }
     });
@@ -167,8 +219,32 @@ module.exports.check = function (out, expected, { assert, near }) {
         assert(sample.cardLeft > sample.sidebarRight && sample.sourcesRight < sample.viewport);
         assert.strictEqual(sample.overflow, 0);
     }
-    assert.deepStrictEqual(out.across, ['notApplicable', 0], 'a composer spanning the sources keeps its native layout');
-    assert.deepStrictEqual(out.single, ['notApplicable', 0], 'a narrow grid keeps its native layout');
+    assert.deepStrictEqual(out.single, ['notApplicable', 0], 'a single narrow column keeps its native layout');
+    assert.deepStrictEqual(out.overview, ['notApplicable', 0], 'an AI Overview with a follow-up box stays native');
+    assert.deepStrictEqual(out.resized, [['compact', 'active', false, 'beside'], ['five', 'active', false, null],
+        ['thirteen stacked', 'active', true, 'below'], ['thirteen', 'active', false, null], ['single', 'notApplicable', false, null],
+        ['compact', 'active', false, 'beside'], ['five', 'active', false, null]], 'the sources stay where Google puts them at each window width');
+    const besideRoom = 1294 - 261 - 320 - 48;
+    for (const [name, room, card] of [['compact', besideRoom, 728], ['edge', besideRoom, 728], ['rail', 476, 728], ['fixed', 708, 728],
+        ['stacked', 1150 - 261 - 48], ['thirteen'], ['nested']]) {
+        const wide = name === 'thirteen' || name === 'nested';
+        const { native, samples, back } = out[name];
+        const label = text => `${name}: ${text}: ${JSON.stringify(out[name])}`;
+        assert.strictEqual(native.state, 'paused', label('measured with Roomy off'));
+        for (const [value, sample] of Object.entries(samples)) {
+            assert.deepStrictEqual([sample.kind, sample.state], ['chat', 'active'], label('recognized'));
+            if (room) near(sample.answer, Math.min(Number(value), room), label('answer width'));
+            else assert(Number(value) === 2000 || Math.abs(sample.answer - Math.max(value, 708)) < 1, label('at least the width of Google, or its sources drop below'));
+            near(sample.cardOffset, wide ? -20 : 0, label('input box lines up'));
+            near(sample.card, card ?? sample.answer + (wide ? 40 : 0), label('input box follows the answer'));
+            near(sample.tabsOffset, 0, label('tabs line up'));
+            assert.strictEqual(sample.below, native.below, label('sources position'));
+            if (!native.below) near(sample.beside, native.beside, label('sources keep their gap'));
+            near(sample.sources, native.sources, label('sources keep their width'));
+        }
+        if (name === 'nested') near(samples[1000].left - 64, samples[1000].end, label('centered between the rail of the search page and the window edge'));
+        assert.deepStrictEqual({ ...back, state:null }, { ...native, state:null }, label('turning Roomy off restores the page'));
+    }
 };
 
 module.exports.runMotion = require('./motion.cjs');
