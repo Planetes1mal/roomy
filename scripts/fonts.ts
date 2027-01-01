@@ -1,6 +1,6 @@
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { brotliDecompressSync } from 'node:zlib';
 
 const root = join(import.meta.dirname, '..');
@@ -156,52 +156,59 @@ function face(family: string, file: string, weight: string, range: string): stri
         `    src: url("${file}") format("woff2");\n    unicode-range: ${range};\n}\n`;
 }
 
+export function slicesOf(css: string): { file: string; range: string }[] {
+    return [...css.matchAll(/url\(['"]?\.\/files\/([^'")]+\.woff2)['"]?\)[^;]*;\s*unicode-range:\s*([^;}]+)/g)]
+        .map(([, file, range]) => ({ file: file!, range: range! }));
+}
+
 async function generate() {
     const subsetFont = createRequire(import.meta.url)('subset-font') as
         (font: Buffer, text: string, options: { targetFormat: 'woff2'; variationAxes: Record<string, { min: number; max: number }> }) => Promise<Buffer>;
-    rmSync(fontsDir, { recursive: true, force: true });
-    mkdirSync(fontsDir);
+    const output = new Map<string, Buffer | string>();
     const faces: string[] = [];
     for (const font of FUNNEL) {
         for (const weight of font.weights) {
             const file = `${font.file}-${weight}.woff2`;
-            copyFileSync(join(packages, font.package, 'files', `${font.file}-latin-${weight}-normal.woff2`), join(fontsDir, file));
+            output.set(file, readFileSync(join(packages, font.package, 'files', `${font.file}-latin-${weight}-normal.woff2`)));
             faces.push(face(font.family, file, String(weight), FUNNEL_RANGE));
         }
     }
-    writeFileSync(join(fontsDir, 'OFL-Funnel.txt'), readFileSync(join(packages, FUNNEL[0]!.package, 'LICENSE'), 'utf8'));
+    output.set('OFL-Funnel.txt', readFileSync(join(packages, FUNNEL[0]!.package, 'LICENSE'), 'utf8'));
 
     const counts: string[] = [];
     const literals = sourceCharacters();
     const text = (codes: Iterable<number>) => String.fromCodePoint(...codes);
     for (const font of NOTO) {
-        mkdirSync(join(fontsDir, font.file));
         const required = chineseCharacters(font.locale);
         const wanted = new Set([...required, ...literals]);
-        const slices: Record<string, string> = JSON.parse(readFileSync(join(packages, font.package, 'unicode.json'), 'utf8'));
         const remaining = new Set(wanted);
         let notice = '';
-        for (const [key, range] of Object.entries(slices)) {
+        for (const { file: name, range } of slicesOf(readFileSync(join(packages, font.package, 'wght.css'), 'utf8'))) {
             const ranges = parseRange(range);
             const codes = [...remaining].filter(code => ranges.some(([from, to]) => code >= from && code <= to));
             if (!codes.length) continue;
-            const slice = key.replace(/\D/g, '');
-            const source = readFileSync(join(packages, font.package, 'files', `${font.file}-${slice}-wght-normal.woff2`));
+            const source = readFileSync(join(packages, font.package, 'files', name));
             notice ||= copyright(source);
-            const output = await subsetFont(source, String.fromCodePoint(...codes), { targetFormat: 'woff2', variationAxes: { wght: NOTO_WEIGHTS } });
-            const covered = cmapCodePoints(output);
+            const subset = await subsetFont(source, String.fromCodePoint(...codes), { targetFormat: 'woff2', variationAxes: { wght: NOTO_WEIGHTS } });
+            const covered = cmapCodePoints(subset);
             const kept = codes.filter(code => covered.has(code));
+            if (!kept.length) continue;
             for (const code of kept) remaining.delete(code);
-            const file = `${font.file}/${slice}.woff2`;
-            writeFileSync(join(fontsDir, file), output);
+            const file = `${font.file}/${/\d+/.exec(name)?.[0] ?? name.slice(font.file.length + 1).split('-wght')[0]}.woff2`;
+            output.set(file, subset);
             faces.push(face(font.family, file, `${NOTO_WEIGHTS.min} ${NOTO_WEIGHTS.max}`, rangeOf(kept)));
         }
         const lacking = [...remaining].filter(code => required.has(code));
         if (lacking.length) throw new Error(`${font.family} lacks ${text(lacking)}`);
-        writeFileSync(join(fontsDir, font.licence), `${notice}\n\n${oflBody(font.package)}`);
+        output.set(font.licence, `${notice}\n\n${oflBody(font.package)}`);
         counts.push(`${wanted.size - remaining.size} for ${font.locale}` + (remaining.size ? ` (source text the font lacks: ${text(remaining)})` : ''));
     }
-    writeFileSync(join(fontsDir, 'fonts.css'), faces.join('\n'));
+    output.set('fonts.css', faces.join('\n'));
+    rmSync(fontsDir, { recursive: true, force: true });
+    for (const [file, content] of output) {
+        mkdirSync(dirname(join(fontsDir, file)), { recursive: true });
+        writeFileSync(join(fontsDir, file), content);
+    }
     return counts.join(', ');
 }
 
