@@ -1,4 +1,4 @@
-import { ATTRIBUTES, type LegacyMarkers } from '../../shared/markers.ts';
+import { ATTRIBUTES, GRID, type LegacyMarkers } from '../../shared/markers.ts';
 
 export type Priority = '' | 'important';
 export type Declaration = { readonly value: string; readonly priority: Priority };
@@ -6,7 +6,7 @@ export type MutablePlan = Map<HTMLElement, Map<string, Declaration>>;
 export type StylePlan = ReadonlyMap<HTMLElement, ReadonlyMap<string, Declaration>>;
 export type AttributePlan = ReadonlyMap<Element, ReadonlyMap<string, string>>;
 export type Retain = 'replace' | 'keep';
-export type NativeLayer = 'width' | 'reading';
+export type NativeLayer = 'width' | 'reading' | 'grid';
 
 export interface Writes {
     styles(group: string, plan: StylePlan, retain?: Retain): void;
@@ -241,18 +241,17 @@ export function createLedger(onDrift: () => void): Ledger {
             const root = document.documentElement;
             const reading = layer === 'reading' ? root.getAttribute(ATTRIBUTES.reading) : null;
             const full = layer === 'reading' ? root.getAttribute(ATTRIBUTES.full) : null;
-            const owners = layer === 'width'
-                ? [...document.querySelectorAll(`[${ATTRIBUTES.width}]`)].map(element => [element, element.getAttribute(ATTRIBUTES.width)!] as const)
-                : [];
+            const mark = layer === 'width' ? ATTRIBUTES.width : layer === 'grid' ? GRID : null;
+            const owners = mark ? [...document.querySelectorAll(`[${mark}]`)].map(element => [element, element.getAttribute(mark)!] as const) : [];
             if (reading !== null) root.removeAttribute(ATTRIBUTES.reading);
             if (full !== null) root.removeAttribute(ATTRIBUTES.full);
-            for (const [element] of owners) element.removeAttribute(ATTRIBUTES.width);
+            for (const [element] of owners) element.removeAttribute(mark!);
             try {
                 return sample();
             } finally {
                 if (reading !== null) root.setAttribute(ATTRIBUTES.reading, reading);
                 if (full !== null) root.setAttribute(ATTRIBUTES.full, full);
-                for (const [element, value] of owners) element.setAttribute(ATTRIBUTES.width, value);
+                for (const [element, value] of owners) element.setAttribute(mark!, value);
             }
         },
         discard() {
