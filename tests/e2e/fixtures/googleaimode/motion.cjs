@@ -164,7 +164,14 @@ async function exercise() {
     q('[data-artifact-opened]').remove();
     await frame();
     const left = !q('[data-wg-aim-motion]') && !document.documentElement.classList.contains('wider-width-active');
-    return { native, questionFirst, answerFirst, firstFrame, early, duringUpdate, newSnapshot, firstChatFrame,
+    q('.e9EfHf').remove();
+    mount();
+    await frame();
+    save(keys.enabled, true);
+    save(keys.enabled, false);
+    for (let i = 0; i < 6; i++) await frame();
+    const unpainted = document.querySelectorAll('[data-wg-aim-ready]').length;
+    return { unpainted, native, questionFirst, answerFirst, firstFrame, early, duringUpdate, newSnapshot, firstChatFrame,
         narrow, wide, reversed, pause, resume, sidebarClose, sidebarOpen, left, timings };
 }
 
@@ -219,6 +226,7 @@ async function runMotion(temp, page, viewportWidth, scrollbar) {
     }
     assert(data.timings.some(([duration, easing]) => duration === '0.35s' && easing.startsWith('linear(')),
         'Chrome plays the registered length transition with the 350 ms spring');
+    assert.equal(data.unpainted, 0, 'turning the width off before it was painted leaves no animation marker');
     assert(data.left, 'a route exit in the middle of a transition removes animation ownership');
     for (const [name, frames, edge] of [['open', data.sidebarOpen, 261], ['closed', data.sidebarClose, 64]]) {
         assert(new Set(frames.map(f => Math.round(f.sidebarRight))).size > 3, name + ': observed the moving rail');

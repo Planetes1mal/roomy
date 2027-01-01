@@ -36,6 +36,8 @@ export const VARIABLES = {
     manualGap: '--wgx-manual-gap'
 } as const;
 
+export const GRID = 'data-wg-aim-grid';
+
 export const GEMINI_READING = {
     line: 'data-wg-line',
     gap: 'data-wg-gap',
@@ -85,7 +87,7 @@ export const LEGACY = {
     },
     googleaimode: {
         ...CURRENT,
-        attributes: [...CURRENT.attributes, 'data-wg-aim-motion', 'data-wg-aim-grid', 'data-wg-aim-ready'],
+        attributes: [...CURRENT.attributes, 'data-wg-aim-motion', GRID, 'data-wg-aim-ready', 'data-wg-aim-form'],
         nodeProperties: [...CURRENT.nodeProperties, '--wg-aim-available', '--wg-aim-sidebar-inset', '--wg-aim-native-bias', '--wg-aim-native',
             '--wg-aim-source-space', '--wg-aim-tracks', '--wg-aim-source-tracks', '--wg-aim-requested']
     },
