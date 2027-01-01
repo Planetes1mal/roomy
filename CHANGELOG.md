@@ -4,6 +4,15 @@ Earlier versions of Roomy were called Wider Gemini.
 
 Release notes on GitHub are generated from the matching `## <release-version>` section when a `v<release-version>` tag is pushed. Candidate versions such as `2.6.0-rc.1` are marked as prereleases.
 
+## Unreleased
+
+### Fixes
+
+- **Google AI Mode** conversations widen when you are signed out.
+- When you ask a follow-up under an AI Overview in Google Search, the conversation widens at once, without a reload.
+- In smaller windows, Roomy adjusts **Google AI Mode** conversations instead of saying that it doesn't change the page. The sources stay where Google puts them, so an answer beside them may barely get wider.
+- After you enlarge a small window, the open **Google AI Mode** conversation widens without a reload.
+
 ## 4.0.5 (2026-12-30)
 
 ### Fixes
